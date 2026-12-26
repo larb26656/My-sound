@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -40,9 +39,6 @@ func (s *Service) Verify(ctx context.Context, id string) (Verified, error) {
 	v, err := s.repo.Verification(ctx, id)
 	state, allowedJSON, validatorID, reason, media := v.State, v.Allowed, v.Validator, v.Reason, v.Media
 	storedSize, deadline := v.Size, v.Deadline
-	if errors.Is(err, sql.ErrNoRows) {
-		return Verified{}, ErrNotFound
-	}
 	if err != nil {
 		return Verified{}, err
 	}
@@ -137,9 +133,6 @@ func (s *Service) Confirm(ctx context.Context, verified Verified) error {
 		return ErrInvalidPolicy
 	}
 	current, err := s.repo.Verification(ctx, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return ErrNotFound
-	}
 	if err != nil {
 		return err
 	}
@@ -158,9 +151,6 @@ func (s *Service) Confirm(ctx context.Context, verified Verified) error {
 		return nil
 	}
 	state, err := s.repo.State(ctx, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return ErrNotFound
-	}
 	if err != nil {
 		return err
 	}

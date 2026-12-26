@@ -2,8 +2,6 @@ package service
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 
 	"github.com/larb26656/plot/backend/internal/modules/file/domain"
 )
@@ -15,10 +13,6 @@ func (s *Service) BeginUpload(ctx context.Context, id string) (int64, func(), er
 	lock.Lock()
 	release := lock.Unlock
 	limit, state, err := s.repo.UploadAccess(ctx, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		release()
-		return 0, nil, ErrNotFound
-	}
 	if err != nil {
 		release()
 		return 0, nil, err
@@ -42,9 +36,6 @@ func (s *Service) BeginUpload(ctx context.Context, id string) (int64, func(), er
 // ReadAccess checks bucket and ready state before the local handler serves bytes.
 func (s *Service) ReadAccess(ctx context.Context, id string, bucket Bucket) (string, error) {
 	mediaType, err := s.repo.ReadAccess(ctx, id, domain.Bucket(bucket))
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", ErrNotFound
-	}
 	if err != nil {
 		return "", err
 	}

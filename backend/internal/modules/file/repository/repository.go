@@ -22,6 +22,9 @@ type Candidate struct {
 	State    domain.State
 	Deadline int64
 }
+// Repository persists Files. Lookups that do not return a File expose
+// domain.ErrNotFound instead of persistence-specific errors such as
+// sql.ErrNoRows.
 type Repository interface {
 	Create(context.Context, Record) error
 	UploadAccess(context.Context, string) (int64, domain.State, error)

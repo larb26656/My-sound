@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"time"
 
@@ -13,11 +12,11 @@ import (
 // PublicURL returns a same-origin URL for a ready public file.
 func (s *Service) PublicURL(ctx context.Context, id string) (string, error) {
 	bucket, state, err := s.repo.ReadPolicy(ctx, id)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && !(domain.File{Bucket: bucket, State: state}).CanRead(domain.Public)) {
-		return "", ErrNotFound
-	}
 	if err != nil {
 		return "", err
+	}
+	if !(domain.File{Bucket: bucket, State: state}).CanRead(domain.Public) {
+		return "", ErrNotFound
 	}
 	return "/media/public/" + id, nil
 }
@@ -34,11 +33,11 @@ func (s *Service) PresignGET(ctx context.Context, id string, lifetime time.Durat
 		return Download{}, ErrInvalidPolicy
 	}
 	bucket, state, err := s.repo.ReadPolicy(ctx, id)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && !(domain.File{Bucket: bucket, State: state}).CanRead(domain.Private)) {
-		return Download{}, ErrNotFound
-	}
 	if err != nil {
 		return Download{}, err
+	}
+	if !(domain.File{Bucket: bucket, State: state}).CanRead(domain.Private) {
+		return Download{}, ErrNotFound
 	}
 	expires := s.now().Add(lifetime)
 	target, err := s.storage.PresignGet(id, expires)

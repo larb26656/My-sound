@@ -2,8 +2,6 @@ package service
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"time"
 
 	"github.com/larb26656/plot/backend/internal/modules/file/domain"
@@ -23,9 +21,6 @@ func (s *Service) Renew(ctx context.Context, id string, lifetime time.Duration) 
 	lock.Lock()
 	defer lock.Unlock()
 	state, deadline, err := s.repo.Renewal(ctx, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return Upload{}, ErrNotFound
-	}
 	if err != nil {
 		return Upload{}, err
 	}

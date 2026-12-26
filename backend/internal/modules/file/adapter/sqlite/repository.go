@@ -3,6 +3,8 @@ package sqlite
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 
 	"github.com/larb26656/plot/backend/internal/modules/file/domain"
 	"github.com/larb26656/plot/backend/internal/modules/file/repository"
@@ -19,12 +21,12 @@ func (r *Repository) Create(ctx context.Context, v repository.Record) error {
 
 func (r *Repository) UploadAccess(ctx context.Context, id string) (limit int64, state domain.State, err error) {
 	err = r.db.QueryRowContext(ctx, `SELECT byte_limit,state FROM files WHERE id=?`, id).Scan(&limit, &state)
-	return
+	return limit, state, translateNotFound(err)
 }
 
 func (r *Repository) Verification(ctx context.Context, id string) (v repository.Verification, err error) {
 	err = r.db.QueryRowContext(ctx, `SELECT state,allowed_media_types,validator_id,rejection_reason,verified_media_type,actual_size,confirmation_deadline FROM files WHERE id=?`, id).Scan(&v.State, &v.Allowed, &v.Validator, &v.Reason, &v.Media, &v.Size, &v.Deadline)
-	return
+	return v, translateNotFound(err)
 }
 
 func (r *Repository) Reject(ctx context.Context, id, reason string) (bool, error) {
@@ -47,25 +49,32 @@ func (r *Repository) Confirm(ctx context.Context, id, media string, size, now in
 
 func (r *Repository) State(ctx context.Context, id string) (v domain.State, e error) {
 	e = r.db.QueryRowContext(ctx, `SELECT state FROM files WHERE id=?`, id).Scan(&v)
-	return
+	return v, translateNotFound(e)
 }
 
 func (r *Repository) ReadPolicy(ctx context.Context, id string) (bucket domain.Bucket, state domain.State, err error) {
 	err = r.db.QueryRowContext(ctx, `SELECT bucket,state FROM files WHERE id=?`, id).Scan(&bucket, &state)
-	return
+	return bucket, state, translateNotFound(err)
 }
 
 func (r *Repository) ReadAccess(ctx context.Context, id string, bucket domain.Bucket) (media string, err error) {
 	err = r.db.QueryRowContext(ctx, `SELECT verified_media_type FROM files WHERE id=? AND bucket=? AND state='ready'`, id, bucket).Scan(&media)
-	return
+	return media, translateNotFound(err)
 }
 
 func (r *Repository) Renewal(ctx context.Context, id string) (state domain.State, deadline int64, err error) {
 	err = r.db.QueryRowContext(ctx, `SELECT state, confirmation_deadline FROM files WHERE id = ?`, id).Scan(&state, &deadline)
-	return
+	return state, deadline, translateNotFound(err)
 }
 
 const condition = `(f.state = 'rejected' OR (f.state = 'pending' AND f.confirmation_deadline <= ?))`
+
+func translateNotFound(err error) error {
+	if errors.Is(err, sql.ErrNoRows) {
+		return domain.ErrNotFound
+	}
+	return err
+}
 
 func (r *Repository) Candidates(ctx context.Context, pendingDeadline int64) ([]repository.Candidate, error) {
 	rows, e := r.db.QueryContext(ctx, `SELECT f.id, f.state, f.confirmation_deadline FROM files f WHERE `+condition, pendingDeadline)
