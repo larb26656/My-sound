@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"sync"
@@ -17,6 +18,10 @@ import (
 	authhttp "github.com/larb26656/plot/backend/internal/modules/auth/adapter/http"
 	authsqlite "github.com/larb26656/plot/backend/internal/modules/auth/adapter/sqlite"
 	authsvc "github.com/larb26656/plot/backend/internal/modules/auth/service"
+	filelocalstorage "github.com/larb26656/plot/backend/internal/modules/file/adapter/localstorage"
+	filesqlite "github.com/larb26656/plot/backend/internal/modules/file/adapter/sqlite"
+	fileapi "github.com/larb26656/plot/backend/internal/modules/file/api"
+	fileservice "github.com/larb26656/plot/backend/internal/modules/file/service"
 	noteshttp "github.com/larb26656/plot/backend/internal/modules/notes/adapter/http"
 	notessqlite "github.com/larb26656/plot/backend/internal/modules/notes/adapter/sqlite"
 	notessvc "github.com/larb26656/plot/backend/internal/modules/notes/service"
@@ -35,8 +40,12 @@ import (
 
 // App owns the process-wide dependencies of the running API.
 type App struct {
-	Pool   *database.Pool
-	Router *gin.Engine
+	Pool        *database.Pool
+	Router      *gin.Engine
+	Files       fileapi.Provider
+	stopCleanup context.CancelFunc
+	cleanupDone chan struct{}
+	closeOnce   sync.Once
 }
 
 var configureJSONValidator sync.Once
@@ -53,6 +62,24 @@ func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 	pool, err := database.NewPool(ctx, cfg.DatabasePath)
 	if err != nil {
 		return nil, err
+	}
+	root := cfg.FileStorageRoot
+	if root == "" {
+		root = filepath.Join(filepath.Dir(cfg.DatabasePath), "files")
+	}
+	storage, err := filelocalstorage.New(root)
+	if err != nil {
+		_ = pool.Close()
+		return nil, err
+	}
+	files, err := fileservice.New(pool, filesqlite.NewRepository(pool), storage, fileservice.Config{ByteLimit: cfg.FileByteLimit, MaxLifetime: cfg.FileMaxLifetime})
+	if err != nil {
+		_ = pool.Close()
+		return nil, err
+	}
+
+	if err := files.Cleanup(ctx); err != nil {
+		slog.Error("cleanup file storage at startup", "error", err)
 	}
 
 	configureJSONValidator.Do(func() {
@@ -85,6 +112,12 @@ func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 	apidocs.Register(r)
 
 	r.GET("/healthz", health)
+	fileHandler := storage.Handler(files, time.Now)
+	r.PUT("/media/upload/:id", gin.WrapH(fileHandler))
+	r.GET("/media/public/:id", gin.WrapH(fileHandler))
+	r.HEAD("/media/public/:id", gin.WrapH(fileHandler))
+	r.GET("/media/private/:id", gin.WrapH(fileHandler))
+	r.HEAD("/media/private/:id", gin.WrapH(fileHandler))
 
 	api := r.Group("/api/v1")
 	authhttp.NewHandler(authService).RegisterRoutes(api.Group("/auth"))
@@ -97,15 +130,38 @@ func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 	producthttp.NewHandler(productService).RegisterRoutes(protected.Group("/products"))
 	orderhttp.NewHandler(orderService).RegisterRoutes(protected.Group("/orders"))
 
-	return &App{Pool: pool, Router: r}, nil
+	cleanupCtx, cancelCleanup := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(time.Hour)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-cleanupCtx.Done():
+				return
+			case <-ticker.C:
+				if err := files.Cleanup(cleanupCtx); err != nil {
+					slog.Error("cleanup file storage", "error", err)
+				}
+			}
+		}
+	}()
+	return &App{Pool: pool, Router: r, Files: files, stopCleanup: cancelCleanup, cleanupDone: done}, nil
 }
 
 func (a *App) Close() {
-	if a.Pool != nil {
-		if err := a.Pool.Close(); err != nil {
-			slog.Error("close database pool", "error", err)
+	a.closeOnce.Do(func() {
+		if a.stopCleanup != nil {
+			a.stopCleanup()
+			<-a.cleanupDone
 		}
-	}
+		if a.Pool != nil {
+			if err := a.Pool.Close(); err != nil {
+				slog.Error("close database pool", "error", err)
+			}
+		}
+	})
 }
 
 func Run(ctx context.Context) error {

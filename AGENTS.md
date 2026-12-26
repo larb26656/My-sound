@@ -1,3 +1,7 @@
+## Coding standards
+
+For implementation or test changes, use the [coding standards index](CODING_STANDARDS.md) to find guidance for the affected code. Read the shared HTTP contract workflow when a change affects both sides of the API.
+
 ## Agent skills
 
 ### Issue tracker

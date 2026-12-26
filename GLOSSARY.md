@@ -29,3 +29,35 @@ A Goose SQL file under `backend/migrations/` that moves the SQLite schema forwar
 ## Module
 
 A self-contained unit under `backend/internal/modules/` with `api`, `domain`, `repository`, `service`, and `adapter` packages. The public boundary for other modules is the `api` package.
+
+## Bucket
+
+A named collection of stored files that share a read access policy.
+
+## Object Key
+
+The identifier chosen by the feature module for a storage location within a **Bucket**. The **Bucket** and **Object Key** together identify the location.
+
+## Public Bucket
+
+A **Bucket** whose files anyone can read using their public URLs.
+
+## Private Bucket
+
+A **Bucket** whose files require a valid **Presigned Get URL** for a direct read.
+
+## Presigned Put URL
+
+A time-limited URL that grants its holder permission to upload to a specific file location in a **Bucket**.
+
+## Presigned Get URL
+
+A time-limited URL that grants its holder permission to read a specific file in a **Bucket**.
+
+## File
+
+An upload tracked by Plot using a stable **File ID**. A pending **File** awaits verification, a ready **File** is available for a feature to use, and a rejected **File** failed verification.
+
+## File ID
+
+The stable identifier a feature uses to refer to a **File** in Plot.

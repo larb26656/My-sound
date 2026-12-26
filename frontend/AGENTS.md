@@ -1,11 +1,22 @@
-## Server state and forms
+# Frontend coding standards
 
-- Use TanStack Query for asynchronous server state. When introducing queries, provide a stable `QueryClient` through `QueryClientProvider`, use keys that include the data's dependencies, and invalidate affected queries after mutations.
-- Use Zustand for shared client state when it needs to be accessed across components; keep server state in TanStack Query.
-- Use React Hook Form for forms that need validation or submission state. Keep validation errors associated with their fields and expose submission errors to the user.
+## Routes and components
 
-- For new or changed form fields, follow the [shadcn React Hook Form pattern](https://ui.shadcn.com/docs/forms/react-hook-form): compose `Controller` with `Field`, `FieldLabel`, and `FieldError`, and associate validation errors with their controls. Use `FieldGroup` for form layout instead of the custom `FormField` wrapper.
+- Define routes in `src/routes` with TanStack Router. Keep route wiring and guards in route files and feature UI in `src/features`. Regenerate `src/routeTree.gen.ts` with `pnpm generate-routes` after changing the route tree.
+- Keep shared components in `src/components` and shadcn primitives in `src/components/ui`. Check the shadcn registry for a suitable primitive before implementing one and prefer it when it fits. Use the existing Tailwind styles and component variants.
+- Follow the strict TypeScript and Biome settings in [tsconfig.json](tsconfig.json) and [biome.json](biome.json). Use `#/` for imports across `src` areas and relative imports within a feature.
 
-## UI components
+## API and state
 
-Before implementing a UI component, search the shadcn registry for a suitable component, including components not yet installed. Prefer an existing or newly added shadcn component when it fits.
+- Use the shared client in `src/lib/api` for HTTP requests and derive request and response types from `src/lib/api/schema.d.ts`. Handle API failures through `ApiError` or `isApiError`. For wire changes, follow the [shared HTTP contract workflow](../CODING_STANDARDS.md#shared-http-contract).
+- Use TanStack Query for server state. Reuse the application's `QueryClientProvider`, locate query hooks in `src/hooks/queries`, and share key factories in `src/lib/query-keys.ts`. Include every input that changes the result in its query key. Invalidate affected keys after successful mutations.
+- Use React state for state local to a component and Zustand for shared client state. Give data-driven views distinct pending, empty, error, and success states when each is possible.
+
+## Forms
+
+- Use React Hook Form for forms that need validation or submission state. Show submission failures to the user and keep field errors associated with their input.
+- Follow the [shadcn React Hook Form pattern](https://ui.shadcn.com/docs/forms/react-hook-form) for new or changed fields. Compose `Controller` with `Field`, `FieldLabel`, and `FieldError`, and group controls with `FieldGroup`.
+
+## Verification
+
+Run `pnpm check .`, `pnpm typecheck`, and `pnpm test` from `frontend/`. See the [frontend testing pattern](../docs/patterns/frontend-testing.md) for Vitest, Testing Library, and API mocks.
