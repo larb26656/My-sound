@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"os"
 	"time"
 )
 
@@ -28,9 +27,7 @@ func (s *Service) Renew(ctx context.Context, id string, lifetime time.Duration) 
 	lock := s.fileLock(id)
 	lock.Lock()
 	defer lock.Unlock()
-	var state string
-	var deadline int64
-	err = s.DB.QueryRowContext(ctx, `SELECT state, confirmation_deadline FROM files WHERE id = ?`, id).Scan(&state, &deadline)
+	state, deadline, err := s.repo.Renewal(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Upload{}, ErrNotFound
 	}
@@ -40,12 +37,14 @@ func (s *Service) Renew(ctx context.Context, id string, lifetime time.Duration) 
 	if state != "pending" || !now.Before(time.Unix(0, deadline)) {
 		return Upload{}, ErrUploadIneligible
 	}
-	if _, err := os.Stat(s.ObjectPath(id)); err == nil {
-		return Upload{}, ErrObjectExists
-	} else if !errors.Is(err, os.ErrNotExist) {
+	exists, err := s.storage.Exists(id)
+	if err != nil {
 		return Upload{}, err
 	}
-	_, err = s.DB.ExecContext(ctx, `INSERT INTO file_put_tokens(token,file_id,expires_at) VALUES(?,?,?)`, token, id, expires.UnixNano())
+	if exists {
+		return Upload{}, ErrObjectExists
+	}
+	err = s.repo.AddPut(ctx, token, id, expires.UnixNano())
 	if err != nil {
 		return Upload{}, err
 	}

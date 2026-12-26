@@ -18,14 +18,17 @@ import (
 	"time"
 	"unicode/utf8"
 
+	filesqlite "github.com/larb26656/plot/backend/internal/modules/file/adapter/sqlite"
+	fileapi "github.com/larb26656/plot/backend/internal/modules/file/api"
+	"github.com/larb26656/plot/backend/internal/modules/file/repository"
 	"github.com/larb26656/plot/backend/internal/platform/database"
 )
 
-type Bucket string
+type Bucket = fileapi.Bucket
 
 const (
-	Public  Bucket = "public"
-	Private Bucket = "private"
+	Public  = fileapi.Public
+	Private = fileapi.Private
 )
 const DefaultByteLimit int64 = 50 << 20
 const DefaultLifetime = 15 * time.Minute
@@ -40,21 +43,11 @@ type Config struct {
 	MaxLifetime time.Duration
 	Now         func() time.Time
 	Validators  map[string]Validator
+	Storage     Storage
+	Repository  repository.Repository
 }
-type StartRequest struct {
-	Bucket            Bucket
-	Key               string
-	OriginalName      string
-	AllowedMediaTypes []string
-	ValidatorID       string
-	ByteLimit         int64
-	Lifetime          time.Duration
-}
-type Upload struct {
-	ID        string
-	URL       string
-	ExpiresAt time.Time
-}
+type StartRequest = fileapi.StartRequest
+type Upload = fileapi.Upload
 type Service struct {
 	DB          *database.Pool
 	Root        string
@@ -62,11 +55,13 @@ type Service struct {
 	MaxLifetime time.Duration
 	Now         func() time.Time
 	validators  map[string]Validator
+	storage     Storage
+	repo        repository.Repository
 	locks       [256]sync.Mutex
 }
 
 func New(db *database.Pool, cfg Config) (*Service, error) {
-	if db == nil || cfg.Root == "" {
+	if db == nil || (cfg.Root == "" && cfg.Storage == nil) {
 		return nil, errors.New("file storage requires database and root")
 	}
 	if cfg.ByteLimit == 0 {
@@ -81,8 +76,15 @@ func New(db *database.Pool, cfg Config) (*Service, error) {
 	if cfg.ByteLimit < 1 || cfg.MaxLifetime < DefaultLifetime {
 		return nil, ErrInvalidPolicy
 	}
-	if err := os.MkdirAll(cfg.Root, 0700); err != nil {
-		return nil, err
+	if cfg.Storage == nil {
+		var err error
+		cfg.Storage, err = NewLocalStorage(cfg.Root)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if cfg.Repository == nil {
+		cfg.Repository = filesqlite.NewRepository(db)
 	}
 	validators := make(map[string]Validator, len(cfg.Validators))
 	for id, validator := range cfg.Validators {
@@ -91,7 +93,7 @@ func New(db *database.Pool, cfg Config) (*Service, error) {
 		}
 		validators[id] = validator
 	}
-	return &Service{DB: db, Root: cfg.Root, ByteLimit: cfg.ByteLimit, MaxLifetime: cfg.MaxLifetime, Now: cfg.Now, validators: validators}, nil
+	return &Service{DB: db, Root: cfg.Root, ByteLimit: cfg.ByteLimit, MaxLifetime: cfg.MaxLifetime, Now: cfg.Now, validators: validators, storage: cfg.Storage, repo: cfg.Repository}, nil
 }
 func randomID() (string, error) {
 	var b [32]byte
@@ -152,14 +154,7 @@ func (s *Service) Start(ctx context.Context, req StartRequest) (Upload, error) {
 	}
 	now := s.Now()
 	expires := now.Add(lifetime)
-	err = s.DB.WithinTransaction(ctx, func(ctx context.Context) error {
-		_, err := s.DB.ExecContext(ctx, `INSERT INTO files(id,bucket,object_key,original_name,allowed_media_types,validator_id,byte_limit,created_at,confirmation_deadline) VALUES(?,?,?,?,?,?,?,?,?)`, id, req.Bucket, req.Key, req.OriginalName, string(allowed), req.ValidatorID, limit, now.UnixNano(), now.Add(24*time.Hour).UnixNano())
-		if err != nil {
-			return err
-		}
-		_, err = s.DB.ExecContext(ctx, `INSERT INTO file_put_tokens(token,file_id,expires_at) VALUES(?,?,?)`, token, id, expires.UnixNano())
-		return err
-	})
+	err = s.repo.Create(ctx, repository.Record{ID: id, Bucket: string(req.Bucket), Key: req.Key, OriginalName: req.OriginalName, Allowed: string(allowed), Validator: req.ValidatorID, Limit: limit, Created: now.UnixNano(), Deadline: now.Add(24 * time.Hour).UnixNano()}, token, expires.UnixNano())
 	if err != nil {
 		return Upload{}, err
 	}
@@ -181,14 +176,13 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := strings.TrimPrefix(r.URL.Path, "/media/upload/")
+	admittedAt := s.Now()
 	lock := s.fileLock(id)
 	lock.Lock()
 	defer lock.Unlock()
 	token := r.URL.Query().Get("token")
-	var limit, expires int64
-	var state string
-	err := s.DB.QueryRowContext(r.Context(), `SELECT f.byte_limit,t.expires_at,f.state FROM files f JOIN file_put_tokens t ON t.file_id=f.id WHERE f.id=? AND t.token=?`, id, token).Scan(&limit, &expires, &state)
-	if err != nil || state != "pending" || !s.Now().Before(time.Unix(0, expires)) {
+	limit, expires, state, err := s.repo.PutAccess(r.Context(), id, token)
+	if err != nil || state != "pending" || !admittedAt.Before(time.Unix(0, expires)) {
 		http.NotFound(w, r)
 		return
 	}
@@ -196,20 +190,21 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "file too large", http.StatusRequestEntityTooLarge)
 		return
 	}
-	path := s.ObjectPath(id)
-	if _, err := os.Stat(path); err == nil {
-		http.Error(w, "object already exists", http.StatusConflict)
-		return
-	} else if !errors.Is(err, os.ErrNotExist) {
-		http.Error(w, "storage error", 500)
-		return
-	}
-	tmp, err := os.CreateTemp(s.Root, ".upload-")
+	exists, err := s.storage.Exists(id)
 	if err != nil {
 		http.Error(w, "storage error", 500)
 		return
 	}
-	defer os.Remove(tmp.Name())
+	if exists {
+		http.Error(w, "object already exists", http.StatusConflict)
+		return
+	}
+	tmp, err := s.storage.Create()
+	if err != nil {
+		http.Error(w, "storage error", 500)
+		return
+	}
+	defer tmp.Discard()
 	written, err := io.Copy(tmp, io.LimitReader(r.Body, limit+1))
 	closeErr := tmp.Close()
 	if err != nil || closeErr != nil || r.Context().Err() != nil {
@@ -224,7 +219,7 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "upload interrupted", 400)
 		return
 	}
-	if err := os.Link(tmp.Name(), path); err != nil {
+	if err := tmp.Publish(id); err != nil {
 		if errors.Is(err, os.ErrExist) {
 			http.Error(w, "object already exists", 409)
 		} else {

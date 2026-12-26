@@ -3,6 +3,7 @@ package file_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -133,9 +134,49 @@ func TestCleanupSkipsActiveTransfer(t *testing.T) {
 	require.NoError(t, writer.Close())
 	<-done
 	require.Equal(t, http.StatusCreated, response.Code)
-	_, err = s.Verify(ctx, u.ID)
+	_, err = os.Stat(s.ObjectPath(u.ID))
 	require.NoError(t, err)
+	_, err = s.Verify(ctx, u.ID)
+	require.ErrorIs(t, err, file.ErrUploadIneligible)
 	require.NoError(t, s.Cleanup(ctx))
 	_, err = s.Verify(ctx, u.ID)
 	require.ErrorIs(t, err, file.ErrNotFound)
+}
+
+func TestRestartRemovesInterruptedUploadTemporaryFiles(t *testing.T) {
+	root := t.TempDir()
+	db := testkit.NewDatabase(t)
+	_, err := file.New(db, file.Config{Root: root})
+	require.NoError(t, err)
+	orphan := filepath.Join(root, ".upload-interrupted")
+	require.NoError(t, os.WriteFile(orphan, []byte("partial"), 0600))
+	_, err = file.New(db, file.Config{Root: root})
+	require.NoError(t, err)
+	_, err = os.Stat(orphan)
+	require.True(t, errors.Is(err, os.ErrNotExist))
+}
+
+func TestRestartCleanupPreservesActiveUpload(t *testing.T) {
+	root := t.TempDir()
+	db := testkit.NewDatabase(t)
+	s, err := file.New(db, file.Config{Root: root})
+	require.NoError(t, err)
+	u, err := s.Start(context.Background(), file.StartRequest{Bucket: file.Public, Key: "active-restart", OriginalName: "x", AllowedMediaTypes: []string{"text/plain"}})
+	require.NoError(t, err)
+	reader, writer := io.Pipe()
+	done := make(chan int, 1)
+	go func() {
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, httptest.NewRequest(http.MethodPut, u.URL, reader))
+		done <- w.Code
+	}()
+	_, err = writer.Write([]byte("hello"))
+	require.NoError(t, err)
+	_, err = file.New(db, file.Config{Root: root})
+	require.NoError(t, err)
+	require.NoError(t, writer.Close())
+	require.Equal(t, http.StatusCreated, <-done)
+	data, err := os.ReadFile(s.ObjectPath(u.ID))
+	require.NoError(t, err)
+	require.Equal(t, "hello", string(data))
 }

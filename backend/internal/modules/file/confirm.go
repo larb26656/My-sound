@@ -12,6 +12,7 @@ import (
 	"os"
 	"strings"
 
+	fileapi "github.com/larb26656/plot/backend/internal/modules/file/api"
 	"github.com/larb26656/plot/backend/internal/platform/database"
 )
 
@@ -28,12 +29,8 @@ type Rejection struct{ Reason string }
 
 func (r *Rejection) Error() string { return r.Reason }
 
-// Verified represents content verified outside the attachment transaction.
-// Its fields are private so only this service can issue confirmation evidence.
-type Verified struct {
-	id, mediaType string
-	size          int64
-}
+// Verified is evidence obtained from the File provider.
+type Verified = fileapi.Verified
 
 // Verify validates the immutable uploaded object before the caller starts its
 // attachment transaction. This ensures rejected content is recorded durably.
@@ -41,9 +38,9 @@ func (s *Service) Verify(ctx context.Context, id string) (Verified, error) {
 	if database.InTransaction(ctx) {
 		return Verified{}, ErrTransactionBoundary
 	}
-	var state, allowedJSON, validatorID, reason, media string
-	var storedSize int64
-	err := s.DB.QueryRowContext(ctx, `SELECT state,allowed_media_types,validator_id,rejection_reason,verified_media_type,actual_size FROM files WHERE id=?`, id).Scan(&state, &allowedJSON, &validatorID, &reason, &media, &storedSize)
+	v, err := s.repo.Verification(ctx, id)
+	state, allowedJSON, validatorID, reason, media := v.State, v.Allowed, v.Validator, v.Reason, v.Media
+	storedSize, deadline := v.Size, v.Deadline
 	if errors.Is(err, sql.ErrNoRows) {
 		return Verified{}, ErrNotFound
 	}
@@ -54,12 +51,15 @@ func (s *Service) Verify(ctx context.Context, id string) (Verified, error) {
 		return Verified{}, &Rejection{Reason: reason}
 	}
 	if state == "ready" {
-		return Verified{id: id, mediaType: media, size: storedSize}, nil
+		return Verified{ID: id, MediaType: media, Size: storedSize}, nil
 	}
 	if state != "pending" {
 		return Verified{}, ErrNotFound
 	}
-	f, err := os.Open(s.ObjectPath(id))
+	if s.Now().UnixNano() >= deadline {
+		return Verified{}, ErrUploadIneligible
+	}
+	f, err := s.storage.Open(id)
 	if errors.Is(err, os.ErrNotExist) {
 		return Verified{}, ErrMissingObject
 	}
@@ -108,20 +108,16 @@ func (s *Service) Verify(ctx context.Context, id string) (Verified, error) {
 	}
 	if !valid || !found {
 		reason = "content does not match allowed media types"
-		res, e := s.DB.ExecContext(ctx, `UPDATE files SET state='rejected', rejection_reason=? WHERE id=? AND state='pending'`, reason, id)
+		updated, e := s.repo.Reject(ctx, id, reason)
 		if e != nil {
 			return Verified{}, e
 		}
-		n, e := res.RowsAffected()
-		if e != nil {
-			return Verified{}, e
-		}
-		if n == 0 {
+		if !updated {
 			return s.Verify(ctx, id)
 		}
 		return Verified{}, &Rejection{Reason: reason}
 	}
-	return Verified{id: id, mediaType: parsed, size: info.Size()}, nil
+	return Verified{ID: id, MediaType: parsed, Size: info.Size()}, nil
 }
 
 // Confirm commits the ready transition in the caller's attachment transaction.
@@ -129,22 +125,17 @@ func (s *Service) Confirm(ctx context.Context, verified Verified) error {
 	if !database.InTransaction(ctx) {
 		return ErrTransactionBoundary
 	}
-	if verified.id == "" {
+	if verified.ID == "" {
 		return ErrInvalidPolicy
 	}
-	res, err := s.DB.ExecContext(ctx, `UPDATE files SET state='ready',verified_media_type=?,actual_size=? WHERE id=? AND state='pending'`, verified.mediaType, verified.size, verified.id)
+	updated, err := s.repo.Confirm(ctx, verified.ID, verified.MediaType, verified.Size, s.Now().UnixNano())
 	if err != nil {
 		return err
 	}
-	n, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if n > 0 {
+	if updated {
 		return nil
 	}
-	var state string
-	err = s.DB.QueryRowContext(ctx, `SELECT state FROM files WHERE id=?`, verified.id).Scan(&state)
+	state, err := s.repo.State(ctx, verified.ID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}
@@ -154,5 +145,5 @@ func (s *Service) Confirm(ctx context.Context, verified Verified) error {
 	if state == "ready" {
 		return nil
 	}
-	return ErrInvalidContent
+	return ErrUploadIneligible
 }

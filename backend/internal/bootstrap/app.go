@@ -19,6 +19,8 @@ import (
 	authsqlite "github.com/larb26656/plot/backend/internal/modules/auth/adapter/sqlite"
 	authsvc "github.com/larb26656/plot/backend/internal/modules/auth/service"
 	filestorage "github.com/larb26656/plot/backend/internal/modules/file"
+	filesqlite "github.com/larb26656/plot/backend/internal/modules/file/adapter/sqlite"
+	fileapi "github.com/larb26656/plot/backend/internal/modules/file/api"
 	noteshttp "github.com/larb26656/plot/backend/internal/modules/notes/adapter/http"
 	notessqlite "github.com/larb26656/plot/backend/internal/modules/notes/adapter/sqlite"
 	notessvc "github.com/larb26656/plot/backend/internal/modules/notes/service"
@@ -39,7 +41,7 @@ import (
 type App struct {
 	Pool        *database.Pool
 	Router      *gin.Engine
-	Files       *filestorage.Service
+	Files       fileapi.Provider
 	stopCleanup context.CancelFunc
 	cleanupDone chan struct{}
 	closeOnce   sync.Once
@@ -64,7 +66,12 @@ func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 	if root == "" {
 		root = filepath.Join(filepath.Dir(cfg.DatabasePath), "files")
 	}
-	files, err := filestorage.New(pool, filestorage.Config{Root: root, ByteLimit: cfg.FileByteLimit, MaxLifetime: cfg.FileMaxLifetime})
+	storage, err := filestorage.NewLocalStorage(root)
+	if err != nil {
+		pool.Close()
+		return nil, err
+	}
+	files, err := filestorage.New(pool, filestorage.Config{Root: root, Storage: storage, Repository: filesqlite.NewRepository(pool), ByteLimit: cfg.FileByteLimit, MaxLifetime: cfg.FileMaxLifetime})
 	if err != nil {
 		pool.Close()
 		return nil, err

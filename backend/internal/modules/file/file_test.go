@@ -3,9 +3,11 @@ package file_test
 import (
 	"bytes"
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -85,4 +87,49 @@ func TestUploadExpiryAndConcurrentWrites(t *testing.T) {
 	response := httptest.NewRecorder()
 	service.ServeHTTP(response, httptest.NewRequest(http.MethodPut, upload.URL, bytes.NewBufferString("two")))
 	require.Equal(t, http.StatusNotFound, response.Code)
+}
+
+type blockingFailureReader struct {
+	started chan struct{}
+	release chan struct{}
+}
+
+func (b blockingFailureReader) Read([]byte) (int, error) {
+	close(b.started)
+	<-b.release
+	return 0, io.ErrUnexpectedEOF
+}
+
+func TestPutAdmittedBeforeExpiryWhileAnotherTransferIsActive(t *testing.T) {
+	db := testkit.NewDatabase(t)
+	base := time.Now()
+	var expired atomic.Bool
+	s, err := file.New(db, file.Config{Root: t.TempDir(), Now: func() time.Time {
+		if expired.Load() {
+			return base.Add(2 * time.Second)
+		}
+		return base
+	}})
+	require.NoError(t, err)
+	u, err := s.Start(context.Background(), file.StartRequest{Bucket: file.Public, Key: "queue", OriginalName: "x", AllowedMediaTypes: []string{"text/plain"}, Lifetime: time.Second})
+	require.NoError(t, err)
+	reader := blockingFailureReader{started: make(chan struct{}), release: make(chan struct{})}
+	first := make(chan int, 1)
+	go func() {
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, httptest.NewRequest(http.MethodPut, u.URL, reader))
+		first <- w.Code
+	}()
+	<-reader.started
+	second := make(chan int, 1)
+	go func() {
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, httptest.NewRequest(http.MethodPut, u.URL, bytes.NewBufferString("hello")))
+		second <- w.Code
+	}()
+	time.Sleep(100 * time.Millisecond)
+	expired.Store(true)
+	close(reader.release)
+	require.Equal(t, http.StatusBadRequest, <-first)
+	require.Equal(t, http.StatusCreated, <-second)
 }

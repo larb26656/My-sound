@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/larb26656/plot/backend/internal/modules/file"
 	"github.com/larb26656/plot/backend/internal/testkit"
@@ -182,4 +183,24 @@ func TestMissingRegisteredValidatorLeavesFilePending(t *testing.T) {
 	v, err := s.Verify(ctx, u.ID)
 	require.NoError(t, err)
 	require.NoError(t, db.WithinTransaction(ctx, func(tx context.Context) error { return s.Confirm(tx, v) }))
+}
+
+func TestConfirmationDeadline(t *testing.T) {
+	db := testkit.NewDatabase(t)
+	ctx := context.Background()
+	now := time.Now()
+	s, err := file.New(db, file.Config{Root: t.TempDir(), Now: func() time.Time { return now }})
+	require.NoError(t, err)
+	u, err := s.Start(ctx, file.StartRequest{Bucket: file.Public, Key: "deadline", OriginalName: "x.txt", AllowedMediaTypes: []string{"text/plain"}})
+	require.NoError(t, err)
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, httptest.NewRequest(http.MethodPut, u.URL, bytes.NewBufferString("hello")))
+	require.Equal(t, http.StatusCreated, w.Code)
+	verified, err := s.Verify(ctx, u.ID)
+	require.NoError(t, err)
+	now = now.Add(24 * time.Hour)
+	_, err = s.Verify(ctx, u.ID)
+	require.Error(t, err)
+	err = db.WithinTransaction(ctx, func(tx context.Context) error { return s.Confirm(tx, verified) })
+	require.Error(t, err)
 }
