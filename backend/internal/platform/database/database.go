@@ -153,3 +153,9 @@ func (p *Pool) WithinTransaction(ctx context.Context, fn func(ctx context.Contex
 	}
 	return nil
 }
+
+// InTransaction reports whether ctx carries an ambient transaction.
+func InTransaction(ctx context.Context) bool {
+	state, ok := ctx.Value(txKey{}).(*txState)
+	return ok && state != nil
+}

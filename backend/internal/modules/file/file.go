@@ -38,6 +38,7 @@ type Config struct {
 	ByteLimit   int64
 	MaxLifetime time.Duration
 	Now         func() time.Time
+	Validators  map[string]Validator
 }
 type StartRequest struct {
 	Bucket            Bucket
@@ -59,6 +60,7 @@ type Service struct {
 	ByteLimit   int64
 	MaxLifetime time.Duration
 	Now         func() time.Time
+	validators  map[string]Validator
 	mu          sync.Mutex
 }
 
@@ -81,7 +83,14 @@ func New(db *database.Pool, cfg Config) (*Service, error) {
 	if err := os.MkdirAll(cfg.Root, 0700); err != nil {
 		return nil, err
 	}
-	return &Service{DB: db, Root: cfg.Root, ByteLimit: cfg.ByteLimit, MaxLifetime: cfg.MaxLifetime, Now: cfg.Now}, nil
+	validators := make(map[string]Validator, len(cfg.Validators))
+	for id, validator := range cfg.Validators {
+		if id == "" || validator == nil {
+			return nil, ErrInvalidPolicy
+		}
+		validators[id] = validator
+	}
+	return &Service{DB: db, Root: cfg.Root, ByteLimit: cfg.ByteLimit, MaxLifetime: cfg.MaxLifetime, Now: cfg.Now, validators: validators}, nil
 }
 func randomID() (string, error) {
 	var b [32]byte
@@ -103,6 +112,9 @@ func validKey(key string) bool {
 }
 func (s *Service) Start(ctx context.Context, req StartRequest) (Upload, error) {
 	if (req.Bucket != Public && req.Bucket != Private) || !validKey(req.Key) || req.OriginalName == "" || len(req.AllowedMediaTypes) == 0 {
+		return Upload{}, ErrInvalidPolicy
+	}
+	if req.ValidatorID != "" && s.validators[req.ValidatorID] == nil {
 		return Upload{}, ErrInvalidPolicy
 	}
 	for _, t := range req.AllowedMediaTypes {
