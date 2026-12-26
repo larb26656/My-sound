@@ -40,6 +40,7 @@ type Verified struct {
 func NewVerified(id, mediaType string, size int64, proof *byte) Verified {
 	return Verified{id: id, mediaType: mediaType, size: size, proof: proof}
 }
+
 func (v Verified) Values(proof *byte) (id, mediaType string, size int64, valid bool) {
 	if proof == nil || v.proof != proof {
 		return "", "", 0, false

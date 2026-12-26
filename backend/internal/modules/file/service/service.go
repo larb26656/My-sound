@@ -27,14 +27,19 @@ const (
 	Public  = fileapi.Public
 	Private = fileapi.Private
 )
-const DefaultByteLimit int64 = 50 << 20
-const DefaultLifetime = 15 * time.Minute
-const DefaultMaxLifetime = 24 * time.Hour
 
-var ErrInvalidPolicy = domain.ErrInvalidPolicy
-var ErrNotFound = domain.ErrNotFound
-var ErrUploadIneligible = domain.ErrUploadIneligible
-var ErrObjectExists = domain.ErrObjectExists
+const (
+	DefaultByteLimit   int64 = 50 << 20
+	DefaultLifetime          = 15 * time.Minute
+	DefaultMaxLifetime       = 24 * time.Hour
+)
+
+var (
+	ErrInvalidPolicy    = domain.ErrInvalidPolicy
+	ErrNotFound         = domain.ErrNotFound
+	ErrUploadIneligible = domain.ErrUploadIneligible
+	ErrObjectExists     = domain.ErrObjectExists
+)
 
 type Rejection = domain.Rejection
 
@@ -44,19 +49,21 @@ type Config struct {
 	Now         func() time.Time
 	Validators  map[string]Validator
 }
-type StartRequest = fileapi.StartRequest
-type Upload = fileapi.Upload
-type Service struct {
-	db          *database.Pool
-	byteLimit   int64
-	maxLifetime time.Duration
-	now         func() time.Time
-	validators  map[string]Validator
-	storage     Storage
-	repo        repository.Repository
-	proof       *byte
-	locks       [256]sync.Mutex
-}
+type (
+	StartRequest = fileapi.StartRequest
+	Upload       = fileapi.Upload
+	Service      struct {
+		db          *database.Pool
+		byteLimit   int64
+		maxLifetime time.Duration
+		now         func() time.Time
+		validators  map[string]Validator
+		storage     Storage
+		repo        repository.Repository
+		proof       *byte
+		locks       [256]sync.Mutex
+	}
+)
 
 func New(db *database.Pool, repo repository.Repository, storage Storage, cfg Config) (*Service, error) {
 	if db == nil || repo == nil || storage == nil {
@@ -83,6 +90,7 @@ func New(db *database.Pool, repo repository.Repository, storage Storage, cfg Con
 	}
 	return &Service{db: db, byteLimit: cfg.ByteLimit, maxLifetime: cfg.MaxLifetime, now: cfg.Now, validators: validators, storage: storage, repo: repo, proof: new(byte)}, nil
 }
+
 func randomID() (string, error) {
 	var b [32]byte
 	if _, err := rand.Read(b[:]); err != nil {
@@ -90,6 +98,7 @@ func randomID() (string, error) {
 	}
 	return hex.EncodeToString(b[:]), nil
 }
+
 func (s *Service) Start(ctx context.Context, req StartRequest) (Upload, error) {
 	if err := domain.ValidateUploadPolicy(domain.Bucket(req.Bucket), req.Key, req.OriginalName, req.AllowedMediaTypes); err != nil {
 		return Upload{}, ErrInvalidPolicy
@@ -131,11 +140,13 @@ func (s *Service) Start(ctx context.Context, req StartRequest) (Upload, error) {
 	}
 	return Upload{ID: id, URL: "/media/upload/" + id + "?token=" + token, ExpiresAt: expires}, nil
 }
+
 func (s *Service) fileLock(id string) *sync.Mutex {
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(id))
 	return &s.locks[h.Sum32()%uint32(len(s.locks))]
 }
+
 func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet || r.Method == http.MethodHead {
 		s.serveRead(w, r)
@@ -200,5 +211,7 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 }
 
-var _ http.Handler = (*Service)(nil)
-var _ fileapi.Provider = (*Service)(nil)
+var (
+	_ http.Handler     = (*Service)(nil)
+	_ fileapi.Provider = (*Service)(nil)
+)

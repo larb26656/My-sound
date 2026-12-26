@@ -22,9 +22,11 @@ import (
 // ErrInvalidContent result marks the File rejected; other errors are retryable.
 type Validator func(context.Context, io.Reader) (string, error)
 
-var ErrInvalidContent = errors.New("invalid file content")
-var ErrTransactionBoundary = errors.New("file confirmation used at the wrong transaction boundary")
-var ErrMissingObject = errors.New("uploaded object is missing")
+var (
+	ErrInvalidContent      = errors.New("invalid file content")
+	ErrTransactionBoundary = errors.New("file confirmation used at the wrong transaction boundary")
+	ErrMissingObject       = errors.New("uploaded object is missing")
+)
 
 // Verified is evidence obtained from the File provider.
 type Verified = fileapi.Verified

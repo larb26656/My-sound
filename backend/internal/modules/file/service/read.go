@@ -4,12 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-
-	fileapi "github.com/larb26656/plot/backend/internal/modules/file/api"
-	"github.com/larb26656/plot/backend/internal/modules/file/domain"
 	"net/http"
 	"strings"
 	"time"
+
+	fileapi "github.com/larb26656/plot/backend/internal/modules/file/api"
+	"github.com/larb26656/plot/backend/internal/modules/file/domain"
 )
 
 // PublicURL returns a same-origin URL for a ready public file.

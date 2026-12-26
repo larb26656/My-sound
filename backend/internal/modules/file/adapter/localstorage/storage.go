@@ -18,7 +18,7 @@ func New(root string) (*Storage, error) {
 	if root == "" {
 		return nil, errors.New("file storage requires root")
 	}
-	if err := os.MkdirAll(root, 0700); err != nil {
+	if err := os.MkdirAll(root, 0o700); err != nil {
 		return nil, err
 	}
 	entries, err := os.ReadDir(root)
@@ -87,6 +87,7 @@ func (t *temporaryObject) Close() error                { return t.f.Sync() }
 func (t *temporaryObject) Publish(id string) error {
 	return os.Link(t.f.Name(), filepath.Join(t.root, id))
 }
+
 func (t *temporaryObject) Discard() error {
 	err := os.Remove(t.f.Name())
 	_ = syscall.Flock(int(t.f.Fd()), syscall.LOCK_UN)
@@ -97,5 +98,7 @@ func (t *temporaryObject) Discard() error {
 	return errors.Join(err, closeErr)
 }
 
-var _ fileservice.Storage = (*Storage)(nil)
-var _ io.Writer = (*temporaryObject)(nil)
+var (
+	_ fileservice.Storage = (*Storage)(nil)
+	_ io.Writer           = (*temporaryObject)(nil)
+)
