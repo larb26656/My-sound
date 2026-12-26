@@ -11,8 +11,10 @@ import (
 
 // Cleanup removes abandoned uploads and rejected content, retaining metadata on storage errors.
 func (s *Service) Cleanup(ctx context.Context) error {
-	now := s.now().UnixNano()
-	candidates, err := s.repo.Candidates(ctx, now)
+	cleanedAt := s.now()
+	now := cleanedAt.UnixNano()
+	pendingDeadline := cleanedAt.Add(-s.maxLifetime).UnixNano()
+	candidates, err := s.repo.Candidates(ctx, pendingDeadline)
 	if err != nil {
 		return err
 	}
@@ -23,7 +25,7 @@ func (s *Service) Cleanup(ctx context.Context) error {
 			continue
 		}
 		err := s.db.WithinTransaction(ctx, func(tx context.Context) error {
-			eligible, err := s.repo.Eligible(tx, c.ID, now)
+			eligible, err := s.repo.Eligible(tx, c.ID, pendingDeadline)
 			if err != nil || !eligible {
 				return err
 			}

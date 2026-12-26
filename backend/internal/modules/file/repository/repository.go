@@ -23,17 +23,15 @@ type Candidate struct {
 	Deadline int64
 }
 type Repository interface {
-	Create(context.Context, Record, string, int64) error
-	PutAccess(context.Context, string, string) (int64, int64, domain.State, error)
+	Create(context.Context, Record) error
+	UploadAccess(context.Context, string) (int64, domain.State, error)
 	Verification(context.Context, string) (Verification, error)
 	Reject(context.Context, string, string) (bool, error)
 	Confirm(context.Context, string, string, int64, int64) (bool, error)
 	State(context.Context, string) (domain.State, error)
 	ReadPolicy(context.Context, string) (domain.Bucket, domain.State, error)
-	AddGet(context.Context, string, string, int64) error
-	ReadAccess(context.Context, string, string, bool) (string, int64, error)
+	ReadAccess(context.Context, string, domain.Bucket) (string, error)
 	Renewal(context.Context, string) (domain.State, int64, error)
-	AddPut(context.Context, string, string, int64) error
 	Candidates(context.Context, int64) ([]Candidate, error)
 	Eligible(context.Context, string, int64) (bool, error)
 	Delete(context.Context, string, string) error

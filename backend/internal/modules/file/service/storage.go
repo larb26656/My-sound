@@ -2,26 +2,25 @@ package service
 
 import (
 	"io"
-	"os"
+	"time"
 )
 
-// Storage isolates byte operations from file metadata and authorization.
+// Storage isolates file bytes and transfer target creation from file metadata.
 type Storage interface {
-	Open(id string) (StoredFile, error)
+	PresignPut(id string, expiresAt time.Time) (TransferTarget, error)
+	PresignGet(id string, expiresAt time.Time) (TransferTarget, error)
+	Inspect(id string) (ObjectInfo, error)
+	Open(id string) (io.ReadCloser, error)
 	Exists(id string) (bool, error)
-	Create() (TemporaryObject, error)
 	Remove(id string) error
 }
 
-type StoredFile interface {
-	io.ReadSeeker
-	io.Closer
-	Stat() (os.FileInfo, error)
+type TransferTarget struct {
+	URL       string
+	ExpiresAt time.Time
 }
 
-type TemporaryObject interface {
-	io.Writer
-	Close() error
-	Publish(id string) error
-	Discard() error
+type ObjectInfo struct {
+	Size      int64
+	IsRegular bool
 }

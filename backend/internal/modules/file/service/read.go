@@ -4,8 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"net/http"
-	"strings"
 	"time"
 
 	fileapi "github.com/larb26656/plot/backend/internal/modules/file/api"
@@ -42,45 +40,10 @@ func (s *Service) PresignGET(ctx context.Context, id string, lifetime time.Durat
 	if err != nil {
 		return Download{}, err
 	}
-	token, err := randomID()
-	if err != nil {
-		return Download{}, err
-	}
 	expires := s.now().Add(lifetime)
-	err = s.repo.AddGet(ctx, token, id, expires.UnixNano())
+	target, err := s.storage.PresignGet(id, expires)
 	if err != nil {
 		return Download{}, err
 	}
-	return Download{URL: "/media/private/" + id + "?token=" + token, ExpiresAt: expires}, nil
-}
-
-func (s *Service) serveRead(w http.ResponseWriter, r *http.Request) {
-	var id, media string
-	var err error
-	switch {
-	case strings.HasPrefix(r.URL.Path, "/media/public/"):
-		id = strings.TrimPrefix(r.URL.Path, "/media/public/")
-		media, _, err = s.repo.ReadAccess(r.Context(), id, "", false)
-	case strings.HasPrefix(r.URL.Path, "/media/private/"):
-		id = strings.TrimPrefix(r.URL.Path, "/media/private/")
-		var expires int64
-		media, expires, err = s.repo.ReadAccess(r.Context(), id, r.URL.Query().Get("token"), true)
-		if err == nil && !s.now().Before(time.Unix(0, expires)) {
-			err = ErrNotFound
-		}
-	default:
-		err = ErrNotFound
-	}
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	f, err := s.storage.Open(id)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	defer f.Close()
-	w.Header().Set("Content-Type", media)
-	http.ServeContent(w, r, "", time.Time{}, f)
+	return Download{URL: target.URL, ExpiresAt: target.ExpiresAt}, nil
 }

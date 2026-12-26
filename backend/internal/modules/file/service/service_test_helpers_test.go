@@ -1,6 +1,7 @@
 package service_test
 
 import (
+	"net/http"
 	"time"
 
 	"github.com/larb26656/plot/backend/internal/modules/file/adapter/localstorage"
@@ -17,15 +18,24 @@ type testFileConfig struct {
 	Validators  map[string]file.Validator
 }
 
-func newService(db *database.Pool, cfg testFileConfig) (*file.Service, error) {
+type testService struct {
+	*file.Service
+	http.Handler
+}
+
+func newService(db *database.Pool, cfg testFileConfig) (*testService, error) {
 	storage, err := localstorage.New(cfg.Root)
 	if err != nil {
 		return nil, err
 	}
-	return file.New(db, filesqlite.NewRepository(db), storage, file.Config{
+	service, err := file.New(db, filesqlite.NewRepository(db), storage, file.Config{
 		ByteLimit:   cfg.ByteLimit,
 		MaxLifetime: cfg.MaxLifetime,
 		Now:         cfg.Now,
 		Validators:  cfg.Validators,
 	})
+	if err != nil {
+		return nil, err
+	}
+	return &testService{Service: service, Handler: storage.Handler(service, cfg.Now)}, nil
 }

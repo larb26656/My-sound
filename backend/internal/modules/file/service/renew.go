@@ -17,10 +17,6 @@ func (s *Service) Renew(ctx context.Context, id string, lifetime time.Duration) 
 	if lifetime <= 0 || lifetime > s.maxLifetime {
 		return Upload{}, ErrInvalidPolicy
 	}
-	token, err := randomID()
-	if err != nil {
-		return Upload{}, err
-	}
 	now := s.now()
 	expires := now.Add(lifetime)
 	lock := s.fileLock(id)
@@ -43,9 +39,9 @@ func (s *Service) Renew(ctx context.Context, id string, lifetime time.Duration) 
 	if exists {
 		return Upload{}, ErrObjectExists
 	}
-	err = s.repo.AddPut(ctx, token, id, expires.UnixNano())
+	target, err := s.storage.PresignPut(id, expires)
 	if err != nil {
 		return Upload{}, err
 	}
-	return Upload{ID: id, URL: "/media/upload/" + id + "?token=" + token, ExpiresAt: expires}, nil
+	return Upload{ID: id, URL: target.URL, ExpiresAt: target.ExpiresAt}, nil
 }

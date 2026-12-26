@@ -8,10 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"hash/fnv"
-	"io"
-	"net/http"
-	"os"
-	"strings"
 	"sync"
 	"time"
 
@@ -124,21 +120,21 @@ func (s *Service) Start(ctx context.Context, req StartRequest) (Upload, error) {
 	if err != nil {
 		return Upload{}, err
 	}
-	token, err := randomID()
-	if err != nil {
-		return Upload{}, err
-	}
 	allowed, err := json.Marshal(req.AllowedMediaTypes)
 	if err != nil {
 		return Upload{}, err
 	}
 	now := s.now()
 	expires := now.Add(lifetime)
-	err = s.repo.Create(ctx, repository.Record{ID: id, Bucket: domain.Bucket(req.Bucket), Key: req.Key, OriginalName: req.OriginalName, Allowed: string(allowed), Validator: req.ValidatorID, Limit: limit, Created: now.UnixNano(), Deadline: now.Add(24 * time.Hour).UnixNano()}, token, expires.UnixNano())
+	target, err := s.storage.PresignPut(id, expires)
 	if err != nil {
 		return Upload{}, err
 	}
-	return Upload{ID: id, URL: "/media/upload/" + id + "?token=" + token, ExpiresAt: expires}, nil
+	err = s.repo.Create(ctx, repository.Record{ID: id, Bucket: domain.Bucket(req.Bucket), Key: req.Key, OriginalName: req.OriginalName, Allowed: string(allowed), Validator: req.ValidatorID, Limit: limit, Created: now.UnixNano(), Deadline: now.Add(24 * time.Hour).UnixNano()})
+	if err != nil {
+		return Upload{}, err
+	}
+	return Upload{ID: id, URL: target.URL, ExpiresAt: target.ExpiresAt}, nil
 }
 
 func (s *Service) fileLock(id string) *sync.Mutex {
@@ -147,71 +143,4 @@ func (s *Service) fileLock(id string) *sync.Mutex {
 	return &s.locks[h.Sum32()%uint32(len(s.locks))]
 }
 
-func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.Method == http.MethodGet || r.Method == http.MethodHead {
-		s.serveRead(w, r)
-		return
-	}
-	if r.Method != http.MethodPut || !strings.HasPrefix(r.URL.Path, "/media/upload/") {
-		http.NotFound(w, r)
-		return
-	}
-	id := strings.TrimPrefix(r.URL.Path, "/media/upload/")
-	admittedAt := s.now()
-	lock := s.fileLock(id)
-	lock.Lock()
-	defer lock.Unlock()
-	token := r.URL.Query().Get("token")
-	limit, expires, state, err := s.repo.PutAccess(r.Context(), id, token)
-	if err != nil || state != domain.Pending || !admittedAt.Before(time.Unix(0, expires)) {
-		http.NotFound(w, r)
-		return
-	}
-	if r.ContentLength > limit {
-		http.Error(w, "file too large", http.StatusRequestEntityTooLarge)
-		return
-	}
-	exists, err := s.storage.Exists(id)
-	if err != nil {
-		http.Error(w, "storage error", 500)
-		return
-	}
-	if exists {
-		http.Error(w, "object already exists", http.StatusConflict)
-		return
-	}
-	tmp, err := s.storage.Create()
-	if err != nil {
-		http.Error(w, "storage error", 500)
-		return
-	}
-	defer tmp.Discard()
-	written, err := io.Copy(tmp, io.LimitReader(r.Body, limit+1))
-	closeErr := tmp.Close()
-	if err != nil || closeErr != nil || r.Context().Err() != nil {
-		http.Error(w, "upload interrupted", 400)
-		return
-	}
-	if written > limit {
-		http.Error(w, "file too large", http.StatusRequestEntityTooLarge)
-		return
-	}
-	if r.ContentLength >= 0 && written != r.ContentLength {
-		http.Error(w, "upload interrupted", 400)
-		return
-	}
-	if err := tmp.Publish(id); err != nil {
-		if errors.Is(err, os.ErrExist) {
-			http.Error(w, "object already exists", 409)
-		} else {
-			http.Error(w, "storage error", 500)
-		}
-		return
-	}
-	w.WriteHeader(http.StatusCreated)
-}
-
-var (
-	_ http.Handler     = (*Service)(nil)
-	_ fileapi.Provider = (*Service)(nil)
-)
+var _ fileapi.Provider = (*Service)(nil)

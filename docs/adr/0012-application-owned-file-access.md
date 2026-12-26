@@ -16,6 +16,10 @@ The file-type rule contains the allowed media types and may name a feature-speci
 
 Object keys are relative, slash-delimited names. Segments may contain spaces and Unicode. Empty segments, dot segments, and backslashes are invalid. Public URLs identify the file by its stable File ID. Local URLs are relative to the application origin under `/media/`. Clients use the returned URLs as issued, which also allows a backend to return absolute URLs.
 
+For the local filesystem backend, the storage adapter issues PUT and private GET URLs with stateless HMAC capabilities bound to the HTTP operation, File ID, and expiry. The capability key is persisted with the local storage root so links survive process restarts; file state and access policy remain in SQLite. The local adapter validates capabilities in its own HTTP handler. Capability verification is not part of the storage contract because other backends may use provider-issued URLs and need no application handler.
+
+Since PUT capability expirations are not stored in SQLite, cleanup waits the configured maximum URL lifetime after a pending file's confirmation deadline before deleting its metadata or bytes. Rejected file bytes can be removed immediately because their pending state prevents further uploads.
+
 The Local PUT handler streams the raw request body and removes incomplete writes so the same URL can be retried. A file that fails content validation is rejected. Cleanup removes its bytes on the next run and keeps the rejection reason until the 24-hour window ends. Another upload uses a new File ID and object key. The first release supports creating, confirming, and reading files. Listing, deleting ready files, moving objects, and changing buckets remain future feature decisions.
 
 An S3-compatible endpoint for local installations would expose a contract for external S3 clients. A Plot-owned contract keeps its modules independent of backend-specific APIs and lets the local backend focus on Plot's file access needs.

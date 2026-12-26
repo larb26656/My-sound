@@ -69,12 +69,12 @@ func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 	}
 	storage, err := filelocalstorage.New(root)
 	if err != nil {
-		pool.Close()
+		_ = pool.Close()
 		return nil, err
 	}
 	files, err := fileservice.New(pool, filesqlite.NewRepository(pool), storage, fileservice.Config{ByteLimit: cfg.FileByteLimit, MaxLifetime: cfg.FileMaxLifetime})
 	if err != nil {
-		pool.Close()
+		_ = pool.Close()
 		return nil, err
 	}
 
@@ -112,7 +112,12 @@ func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 	apidocs.Register(r)
 
 	r.GET("/healthz", health)
-	r.PUT("/media/upload/:id", gin.WrapH(files))
+	fileHandler := storage.Handler(files, time.Now)
+	r.PUT("/media/upload/:id", gin.WrapH(fileHandler))
+	r.GET("/media/public/:id", gin.WrapH(fileHandler))
+	r.HEAD("/media/public/:id", gin.WrapH(fileHandler))
+	r.GET("/media/private/:id", gin.WrapH(fileHandler))
+	r.HEAD("/media/private/:id", gin.WrapH(fileHandler))
 
 	api := r.Group("/api/v1")
 	authhttp.NewHandler(authService).RegisterRoutes(api.Group("/auth"))

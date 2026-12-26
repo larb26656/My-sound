@@ -59,6 +59,16 @@ func (s *Service) Verify(ctx context.Context, id string) (Verified, error) {
 	if !file.CanUpload(s.now()) {
 		return Verified{}, ErrUploadIneligible
 	}
+	info, err := s.storage.Inspect(id)
+	if errors.Is(err, os.ErrNotExist) {
+		return Verified{}, ErrMissingObject
+	}
+	if err != nil {
+		return Verified{}, err
+	}
+	if !info.IsRegular {
+		return Verified{}, fmt.Errorf("file object is not regular")
+	}
 	f, err := s.storage.Open(id)
 	if errors.Is(err, os.ErrNotExist) {
 		return Verified{}, ErrMissingObject
@@ -66,14 +76,7 @@ func (s *Service) Verify(ctx context.Context, id string) (Verified, error) {
 	if err != nil {
 		return Verified{}, err
 	}
-	defer f.Close()
-	info, err := f.Stat()
-	if err != nil {
-		return Verified{}, err
-	}
-	if !info.Mode().IsRegular() {
-		return Verified{}, fmt.Errorf("file object is not regular")
-	}
+	defer func() { _ = f.Close() }()
 	var allowed []string
 	if err = json.Unmarshal([]byte(allowedJSON), &allowed); err != nil {
 		return Verified{}, err
@@ -121,7 +124,7 @@ func (s *Service) Verify(ctx context.Context, id string) (Verified, error) {
 		}
 		return Verified{}, &Rejection{Reason: reason}
 	}
-	return fileapi.NewVerified(id, parsed, info.Size(), s.proof), nil
+	return fileapi.NewVerified(id, parsed, info.Size, s.proof), nil
 }
 
 // Confirm commits the ready transition in the caller's attachment transaction.
