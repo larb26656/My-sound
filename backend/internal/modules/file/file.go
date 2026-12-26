@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"hash/fnv"
 	"io"
 	"mime"
 	"net/http"
@@ -61,7 +62,7 @@ type Service struct {
 	MaxLifetime time.Duration
 	Now         func() time.Time
 	validators  map[string]Validator
-	mu          sync.Mutex
+	locks       [256]sync.Mutex
 }
 
 func New(db *database.Pool, cfg Config) (*Service, error) {
@@ -164,6 +165,11 @@ func (s *Service) Start(ctx context.Context, req StartRequest) (Upload, error) {
 	}
 	return Upload{ID: id, URL: "/media/upload/" + id + "?token=" + token, ExpiresAt: expires}, nil
 }
+func (s *Service) fileLock(id string) *sync.Mutex {
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(id))
+	return &s.locks[h.Sum32()%uint32(len(s.locks))]
+}
 func (s *Service) ObjectPath(id string) string { return filepath.Join(s.Root, id) }
 func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPut || !strings.HasPrefix(r.URL.Path, "/media/upload/") {
@@ -171,6 +177,9 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := strings.TrimPrefix(r.URL.Path, "/media/upload/")
+	lock := s.fileLock(id)
+	lock.Lock()
+	defer lock.Unlock()
 	token := r.URL.Query().Get("token")
 	var limit, expires int64
 	var state string
@@ -183,8 +192,6 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "file too large", http.StatusRequestEntityTooLarge)
 		return
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	path := s.ObjectPath(id)
 	if _, err := os.Stat(path); err == nil {
 		http.Error(w, "object already exists", http.StatusConflict)

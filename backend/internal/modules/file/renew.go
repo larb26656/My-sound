@@ -25,8 +25,9 @@ func (s *Service) Renew(ctx context.Context, id string, lifetime time.Duration) 
 	}
 	now := s.Now()
 	expires := now.Add(lifetime)
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	lock := s.fileLock(id)
+	lock.Lock()
+	defer lock.Unlock()
 	var state string
 	var deadline int64
 	err = s.DB.QueryRowContext(ctx, `SELECT state, confirmation_deadline FROM files WHERE id = ?`, id).Scan(&state, &deadline)
