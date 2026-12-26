@@ -166,6 +166,10 @@ func (s *Service) Start(ctx context.Context, req StartRequest) (Upload, error) {
 }
 func (s *Service) ObjectPath(id string) string { return filepath.Join(s.Root, id) }
 func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		s.serveRead(w, r)
+		return
+	}
 	if r.Method != http.MethodPut || !strings.HasPrefix(r.URL.Path, "/media/upload/") {
 		http.NotFound(w, r)
 		return
