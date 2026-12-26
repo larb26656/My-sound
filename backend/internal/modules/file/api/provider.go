@@ -30,11 +30,23 @@ type Download struct {
 	ExpiresAt time.Time
 }
 
-// Verified holds evidence returned by Verify. Callers must pass it unmodified to Confirm.
+// Verified is opaque evidence returned by the File provider.
 type Verified struct {
-	ID, MediaType string
-	Size          int64
+	id, mediaType string
+	size          int64
+	proof         *byte
 }
+
+func NewVerified(id, mediaType string, size int64, proof *byte) Verified {
+	return Verified{id: id, mediaType: mediaType, size: size, proof: proof}
+}
+func (v Verified) Values(proof *byte) (id, mediaType string, size int64, valid bool) {
+	if proof == nil || v.proof != proof {
+		return "", "", 0, false
+	}
+	return v.id, v.mediaType, v.size, true
+}
+
 type Provider interface {
 	Start(context.Context, StartRequest) (Upload, error)
 	Renew(context.Context, string, time.Duration) (Upload, error)

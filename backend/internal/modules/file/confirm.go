@@ -51,7 +51,7 @@ func (s *Service) Verify(ctx context.Context, id string) (Verified, error) {
 		return Verified{}, &Rejection{Reason: reason}
 	}
 	if state == "ready" {
-		return Verified{ID: id, MediaType: media, Size: storedSize}, nil
+		return fileapi.NewVerified(id, media, storedSize, s.proof), nil
 	}
 	if state != "pending" {
 		return Verified{}, ErrNotFound
@@ -117,7 +117,7 @@ func (s *Service) Verify(ctx context.Context, id string) (Verified, error) {
 		}
 		return Verified{}, &Rejection{Reason: reason}
 	}
-	return Verified{ID: id, MediaType: parsed, Size: info.Size()}, nil
+	return fileapi.NewVerified(id, parsed, info.Size(), s.proof), nil
 }
 
 // Confirm commits the ready transition in the caller's attachment transaction.
@@ -125,17 +125,18 @@ func (s *Service) Confirm(ctx context.Context, verified Verified) error {
 	if !database.InTransaction(ctx) {
 		return ErrTransactionBoundary
 	}
-	if verified.ID == "" {
+	id, mediaType, size, valid := verified.Values(s.proof)
+	if !valid || id == "" {
 		return ErrInvalidPolicy
 	}
-	updated, err := s.repo.Confirm(ctx, verified.ID, verified.MediaType, verified.Size, s.Now().UnixNano())
+	updated, err := s.repo.Confirm(ctx, id, mediaType, size, s.Now().UnixNano())
 	if err != nil {
 		return err
 	}
 	if updated {
 		return nil
 	}
-	state, err := s.repo.State(ctx, verified.ID)
+	state, err := s.repo.State(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}

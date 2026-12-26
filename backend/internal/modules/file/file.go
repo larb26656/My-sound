@@ -57,6 +57,7 @@ type Service struct {
 	validators  map[string]Validator
 	storage     Storage
 	repo        repository.Repository
+	proof       *byte
 	locks       [256]sync.Mutex
 }
 
@@ -93,7 +94,7 @@ func New(db *database.Pool, cfg Config) (*Service, error) {
 		}
 		validators[id] = validator
 	}
-	return &Service{DB: db, Root: cfg.Root, ByteLimit: cfg.ByteLimit, MaxLifetime: cfg.MaxLifetime, Now: cfg.Now, validators: validators, storage: cfg.Storage, repo: cfg.Repository}, nil
+	return &Service{DB: db, Root: cfg.Root, ByteLimit: cfg.ByteLimit, MaxLifetime: cfg.MaxLifetime, Now: cfg.Now, validators: validators, storage: cfg.Storage, repo: cfg.Repository, proof: new(byte)}, nil
 }
 func randomID() (string, error) {
 	var b [32]byte
