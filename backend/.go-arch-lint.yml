@@ -10,7 +10,6 @@ excludeFiles:
   - '_test\.go$'
 
 components:
-  file_module: { in: 'modules/file' }
   platform: { in: 'platform/**' }
   api: { in: 'modules/*/api/**' }
   domain: { in: 'modules/*/domain/**' }
@@ -21,8 +20,6 @@ components:
   testkit: { in: ['testkit', 'testkit/**'] }
 
 deps:
-  file_module:
-    mayDependOn: [file_module, api, repository, adapter, platform]
   platform:
     mayDependOn: [platform]
   api:

@@ -1,4 +1,4 @@
-package file_test
+package service_test
 
 import (
 	"bytes"
@@ -9,14 +9,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/larb26656/plot/backend/internal/modules/file"
+	file "github.com/larb26656/plot/backend/internal/modules/file/service"
 	"github.com/larb26656/plot/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
 
 func TestPublicReadRequiresReadyAndSupportsRanges(t *testing.T) {
 	db := testkit.NewDatabase(t)
-	s, err := file.New(db, file.Config{Root: t.TempDir()})
+	s, err := newService(db, testFileConfig{Root: t.TempDir()})
 	require.NoError(t, err)
 	ctx := context.Background()
 	u, err := s.Start(ctx, file.StartRequest{Bucket: file.Public, Key: "public", OriginalName: "x.txt", AllowedMediaTypes: []string{"text/plain"}})
@@ -52,7 +52,7 @@ func TestPrivateReadRequiresValidGetCapability(t *testing.T) {
 	db := testkit.NewDatabase(t)
 	now := time.Now()
 	ctx := context.Background()
-	s, err := file.New(db, file.Config{Root: t.TempDir(), Now: func() time.Time { return now }, MaxLifetime: time.Hour})
+	s, err := newService(db, testFileConfig{Root: t.TempDir(), Now: func() time.Time { return now }, MaxLifetime: time.Hour})
 	require.NoError(t, err)
 	u, err := s.Start(ctx, file.StartRequest{Bucket: file.Private, Key: "private", OriginalName: "x.txt", AllowedMediaTypes: []string{"text/plain"}})
 	require.NoError(t, err)
@@ -104,8 +104,8 @@ func TestPrivateCapabilitySurvivesRestartAndAdmissionOutlivesExpiry(t *testing.T
 	db := testkit.NewDatabase(t)
 	now := time.Now()
 	ctx := context.Background()
-	cfg := file.Config{Root: t.TempDir(), Now: func() time.Time { return now }}
-	s, err := file.New(db, cfg)
+	cfg := testFileConfig{Root: t.TempDir(), Now: func() time.Time { return now }}
+	s, err := newService(db, cfg)
 	require.NoError(t, err)
 	u, err := s.Start(ctx, file.StartRequest{Bucket: file.Private, Key: "restart", OriginalName: "x.txt", AllowedMediaTypes: []string{"text/plain"}})
 	require.NoError(t, err)
@@ -119,7 +119,7 @@ func TestPrivateCapabilitySurvivesRestartAndAdmissionOutlivesExpiry(t *testing.T
 	require.NoError(t, db.WithinTransaction(ctx, func(tx context.Context) error { return s.Confirm(tx, v) }))
 	link, err := s.PresignGET(ctx, u.ID, time.Minute)
 	require.NoError(t, err)
-	s, err = file.New(db, cfg)
+	s, err = newService(db, cfg)
 	require.NoError(t, err)
 	mux := http.NewServeMux()
 	mux.Handle("/media/", s)

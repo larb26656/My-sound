@@ -1,28 +1,27 @@
-package file
+package service
 
 import (
 	"context"
 	"database/sql"
 	"errors"
 	"time"
-)
 
-var ErrUploadIneligible = errors.New("file is not eligible for upload renewal")
-var ErrObjectExists = errors.New("object exists; confirm the file")
+	"github.com/larb26656/plot/backend/internal/modules/file/domain"
+)
 
 // Renew issues a new PUT capability for a pending file without changing its policy.
 func (s *Service) Renew(ctx context.Context, id string, lifetime time.Duration) (Upload, error) {
 	if lifetime == 0 {
 		lifetime = DefaultLifetime
 	}
-	if lifetime <= 0 || lifetime > s.MaxLifetime {
+	if lifetime <= 0 || lifetime > s.maxLifetime {
 		return Upload{}, ErrInvalidPolicy
 	}
 	token, err := randomID()
 	if err != nil {
 		return Upload{}, err
 	}
-	now := s.Now()
+	now := s.now()
 	expires := now.Add(lifetime)
 	lock := s.fileLock(id)
 	lock.Lock()
@@ -34,7 +33,7 @@ func (s *Service) Renew(ctx context.Context, id string, lifetime time.Duration) 
 	if err != nil {
 		return Upload{}, err
 	}
-	if state != "pending" || !now.Before(time.Unix(0, deadline)) {
+	if !(domain.File{ID: id, State: state, ConfirmationDeadline: time.Unix(0, deadline)}).CanRenew(now) {
 		return Upload{}, ErrUploadIneligible
 	}
 	exists, err := s.storage.Exists(id)

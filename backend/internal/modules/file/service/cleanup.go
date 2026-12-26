@@ -1,15 +1,17 @@
-package file
+package service
 
 import (
 	"context"
 	"errors"
 	"fmt"
 	"os"
+
+	"github.com/larb26656/plot/backend/internal/modules/file/domain"
 )
 
 // Cleanup removes abandoned uploads and rejected content, retaining metadata on storage errors.
 func (s *Service) Cleanup(ctx context.Context) error {
-	now := s.Now().UnixNano()
+	now := s.now().UnixNano()
 	candidates, err := s.repo.Candidates(ctx, now)
 	if err != nil {
 		return err
@@ -20,7 +22,7 @@ func (s *Service) Cleanup(ctx context.Context) error {
 		if !lock.TryLock() {
 			continue
 		}
-		err := s.DB.WithinTransaction(ctx, func(tx context.Context) error {
+		err := s.db.WithinTransaction(ctx, func(tx context.Context) error {
 			eligible, err := s.repo.Eligible(tx, c.ID, now)
 			if err != nil || !eligible {
 				return err
@@ -28,8 +30,8 @@ func (s *Service) Cleanup(ctx context.Context) error {
 			if err := s.storage.Remove(c.ID); err != nil && !errors.Is(err, os.ErrNotExist) {
 				return fmt.Errorf("remove file %s: %w", c.ID, err)
 			}
-			if c.State == "pending" || c.Deadline <= now {
-				err = s.repo.Delete(tx, c.ID, c.State)
+			if c.State == domain.Pending || c.Deadline <= now {
+				err = s.repo.Delete(tx, c.ID, string(c.State))
 			}
 			return err
 		})

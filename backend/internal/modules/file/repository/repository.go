@@ -1,31 +1,38 @@
 // Package repository defines persistence operations owned by the File module.
 package repository
 
-import "context"
+import (
+	"context"
+
+	"github.com/larb26656/plot/backend/internal/modules/file/domain"
+)
 
 type Record struct {
-	ID, Bucket, Key, OriginalName, Allowed, Validator string
-	Limit, Created, Deadline                          int64
+	ID, Key, OriginalName, Allowed, Validator string
+	Bucket                                    domain.Bucket
+	Limit, Created, Deadline                  int64
 }
 type Verification struct {
-	State, Allowed, Validator, Reason, Media string
-	Size, Deadline                           int64
+	State                             domain.State
+	Allowed, Validator, Reason, Media string
+	Size, Deadline                    int64
 }
 type Candidate struct {
-	ID, State string
-	Deadline  int64
+	ID       string
+	State    domain.State
+	Deadline int64
 }
 type Repository interface {
 	Create(context.Context, Record, string, int64) error
-	PutAccess(context.Context, string, string) (int64, int64, string, error)
+	PutAccess(context.Context, string, string) (int64, int64, domain.State, error)
 	Verification(context.Context, string) (Verification, error)
 	Reject(context.Context, string, string) (bool, error)
 	Confirm(context.Context, string, string, int64, int64) (bool, error)
-	State(context.Context, string) (string, error)
-	ReadPolicy(context.Context, string) (string, string, error)
+	State(context.Context, string) (domain.State, error)
+	ReadPolicy(context.Context, string) (domain.Bucket, domain.State, error)
 	AddGet(context.Context, string, string, int64) error
 	ReadAccess(context.Context, string, string, bool) (string, int64, error)
-	Renewal(context.Context, string) (string, int64, error)
+	Renewal(context.Context, string) (domain.State, int64, error)
 	AddPut(context.Context, string, string, int64) error
 	Candidates(context.Context, int64) ([]Candidate, error)
 	Eligible(context.Context, string, int64) (bool, error)

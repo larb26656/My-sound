@@ -1,4 +1,4 @@
-package file_test
+package service_test
 
 import (
 	"bytes"
@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/larb26656/plot/backend/internal/modules/file"
+	file "github.com/larb26656/plot/backend/internal/modules/file/service"
 	"github.com/larb26656/plot/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
@@ -20,7 +20,7 @@ import (
 func TestCleanupExpiredPendingUploads(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
-	s, err := file.New(testkit.NewDatabase(t), file.Config{Root: t.TempDir(), Now: func() time.Time { return now }})
+	s, err := newService(testkit.NewDatabase(t), testFileConfig{Root: t.TempDir(), Now: func() time.Time { return now }})
 	require.NoError(t, err)
 	req := file.StartRequest{Bucket: file.Public, Key: "expired", OriginalName: "x", AllowedMediaTypes: []string{"text/plain"}}
 	upload, err := s.Start(ctx, req)
@@ -39,7 +39,7 @@ func TestCleanupExpiredPendingUploads(t *testing.T) {
 func TestCleanupProtectsRenewedUpload(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
-	s, err := file.New(testkit.NewDatabase(t), file.Config{Root: t.TempDir(), Now: func() time.Time { return now }})
+	s, err := newService(testkit.NewDatabase(t), testFileConfig{Root: t.TempDir(), Now: func() time.Time { return now }})
 	require.NoError(t, err)
 	req := file.StartRequest{Bucket: file.Public, Key: "renewed", OriginalName: "x", AllowedMediaTypes: []string{"text/plain"}}
 	upload, err := s.Start(ctx, req)
@@ -61,7 +61,8 @@ func TestCleanupProtectsRenewedUpload(t *testing.T) {
 func TestCleanupRejectedReasonAndRemovalRetry(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
-	s, err := file.New(testkit.NewDatabase(t), file.Config{Root: t.TempDir(), Now: func() time.Time { return now }})
+	root := t.TempDir()
+	s, err := newService(testkit.NewDatabase(t), testFileConfig{Root: root, Now: func() time.Time { return now }})
 	require.NoError(t, err)
 	req := file.StartRequest{Bucket: file.Private, Key: "rejected", OriginalName: "x", AllowedMediaTypes: []string{"image/png"}}
 	u, err := s.Start(ctx, req)
@@ -74,19 +75,20 @@ func TestCleanupRejectedReasonAndRemovalRetry(t *testing.T) {
 	require.ErrorAs(t, err, &rejected)
 	reason := rejected.Reason
 	require.NoError(t, s.Cleanup(ctx))
-	_, err = os.Stat(s.ObjectPath(u.ID))
+	objectPath := filepath.Join(root, u.ID)
+	_, err = os.Stat(objectPath)
 	require.ErrorIs(t, err, os.ErrNotExist)
 	_, err = s.Verify(ctx, u.ID)
 	require.ErrorAs(t, err, &rejected)
 	require.Equal(t, reason, rejected.Reason)
-	require.NoError(t, os.Mkdir(s.ObjectPath(u.ID), 0700))
-	require.NoError(t, os.WriteFile(filepath.Join(s.ObjectPath(u.ID), "block"), []byte("x"), 0600))
+	require.NoError(t, os.Mkdir(objectPath, 0700))
+	require.NoError(t, os.WriteFile(filepath.Join(objectPath, "block"), []byte("x"), 0600))
 	now = now.Add(25 * time.Hour)
 	require.Error(t, s.Cleanup(ctx))
 	_, err = s.Verify(ctx, u.ID)
 	require.ErrorAs(t, err, &rejected)
 	require.Equal(t, reason, rejected.Reason)
-	require.NoError(t, os.RemoveAll(s.ObjectPath(u.ID)))
+	require.NoError(t, os.RemoveAll(objectPath))
 	require.NoError(t, s.Cleanup(ctx))
 	_, err = s.Verify(ctx, u.ID)
 	require.ErrorIs(t, err, file.ErrNotFound)
@@ -96,7 +98,8 @@ func TestCleanupPreservesReadyFiles(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
 	db := testkit.NewDatabase(t)
-	s, err := file.New(db, file.Config{Root: t.TempDir(), Now: func() time.Time { return now }})
+	root := t.TempDir()
+	s, err := newService(db, testFileConfig{Root: root, Now: func() time.Time { return now }})
 	require.NoError(t, err)
 	u, err := s.Start(ctx, file.StartRequest{Bucket: file.Public, Key: "ready", OriginalName: "x", AllowedMediaTypes: []string{"text/plain"}})
 	require.NoError(t, err)
@@ -110,7 +113,7 @@ func TestCleanupPreservesReadyFiles(t *testing.T) {
 	require.NoError(t, s.Cleanup(ctx))
 	_, err = s.Verify(ctx, u.ID)
 	require.NoError(t, err)
-	data, err := os.ReadFile(s.ObjectPath(u.ID))
+	data, err := os.ReadFile(filepath.Join(root, u.ID))
 	require.NoError(t, err)
 	require.Equal(t, "hello", string(data))
 }
@@ -118,7 +121,8 @@ func TestCleanupPreservesReadyFiles(t *testing.T) {
 func TestCleanupSkipsActiveTransfer(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
-	s, err := file.New(testkit.NewDatabase(t), file.Config{Root: t.TempDir(), Now: func() time.Time { return now }})
+	root := t.TempDir()
+	s, err := newService(testkit.NewDatabase(t), testFileConfig{Root: root, Now: func() time.Time { return now }})
 	require.NoError(t, err)
 	u, err := s.Start(ctx, file.StartRequest{Bucket: file.Public, Key: "active", OriginalName: "x", AllowedMediaTypes: []string{"text/plain"}})
 	require.NoError(t, err)
@@ -134,7 +138,7 @@ func TestCleanupSkipsActiveTransfer(t *testing.T) {
 	require.NoError(t, writer.Close())
 	<-done
 	require.Equal(t, http.StatusCreated, response.Code)
-	_, err = os.Stat(s.ObjectPath(u.ID))
+	_, err = os.Stat(filepath.Join(root, u.ID))
 	require.NoError(t, err)
 	_, err = s.Verify(ctx, u.ID)
 	require.ErrorIs(t, err, file.ErrUploadIneligible)
@@ -146,11 +150,11 @@ func TestCleanupSkipsActiveTransfer(t *testing.T) {
 func TestRestartRemovesInterruptedUploadTemporaryFiles(t *testing.T) {
 	root := t.TempDir()
 	db := testkit.NewDatabase(t)
-	_, err := file.New(db, file.Config{Root: root})
+	_, err := newService(db, testFileConfig{Root: root})
 	require.NoError(t, err)
 	orphan := filepath.Join(root, ".upload-interrupted")
 	require.NoError(t, os.WriteFile(orphan, []byte("partial"), 0600))
-	_, err = file.New(db, file.Config{Root: root})
+	_, err = newService(db, testFileConfig{Root: root})
 	require.NoError(t, err)
 	_, err = os.Stat(orphan)
 	require.True(t, errors.Is(err, os.ErrNotExist))
@@ -159,7 +163,7 @@ func TestRestartRemovesInterruptedUploadTemporaryFiles(t *testing.T) {
 func TestRestartCleanupPreservesActiveUpload(t *testing.T) {
 	root := t.TempDir()
 	db := testkit.NewDatabase(t)
-	s, err := file.New(db, file.Config{Root: root})
+	s, err := newService(db, testFileConfig{Root: root})
 	require.NoError(t, err)
 	u, err := s.Start(context.Background(), file.StartRequest{Bucket: file.Public, Key: "active-restart", OriginalName: "x", AllowedMediaTypes: []string{"text/plain"}})
 	require.NoError(t, err)
@@ -172,11 +176,11 @@ func TestRestartCleanupPreservesActiveUpload(t *testing.T) {
 	}()
 	_, err = writer.Write([]byte("hello"))
 	require.NoError(t, err)
-	_, err = file.New(db, file.Config{Root: root})
+	_, err = newService(db, testFileConfig{Root: root})
 	require.NoError(t, err)
 	require.NoError(t, writer.Close())
 	require.Equal(t, http.StatusCreated, <-done)
-	data, err := os.ReadFile(s.ObjectPath(u.ID))
+	data, err := os.ReadFile(filepath.Join(root, u.ID))
 	require.NoError(t, err)
 	require.Equal(t, "hello", string(data))
 }

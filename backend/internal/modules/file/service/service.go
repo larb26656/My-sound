@@ -1,5 +1,5 @@
-// Package file manages file metadata and local storage capabilities.
-package file
+// Package service coordinates file lifecycle operations, persistence, and storage.
+package service
 
 import (
 	"context"
@@ -9,17 +9,14 @@ import (
 	"errors"
 	"hash/fnv"
 	"io"
-	"mime"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
-	"unicode/utf8"
 
-	filesqlite "github.com/larb26656/plot/backend/internal/modules/file/adapter/sqlite"
 	fileapi "github.com/larb26656/plot/backend/internal/modules/file/api"
+	"github.com/larb26656/plot/backend/internal/modules/file/domain"
 	"github.com/larb26656/plot/backend/internal/modules/file/repository"
 	"github.com/larb26656/plot/backend/internal/platform/database"
 )
@@ -34,26 +31,26 @@ const DefaultByteLimit int64 = 50 << 20
 const DefaultLifetime = 15 * time.Minute
 const DefaultMaxLifetime = 24 * time.Hour
 
-var ErrInvalidPolicy = errors.New("invalid file policy")
-var ErrNotFound = errors.New("file not found")
+var ErrInvalidPolicy = domain.ErrInvalidPolicy
+var ErrNotFound = domain.ErrNotFound
+var ErrUploadIneligible = domain.ErrUploadIneligible
+var ErrObjectExists = domain.ErrObjectExists
+
+type Rejection = domain.Rejection
 
 type Config struct {
-	Root        string
 	ByteLimit   int64
 	MaxLifetime time.Duration
 	Now         func() time.Time
 	Validators  map[string]Validator
-	Storage     Storage
-	Repository  repository.Repository
 }
 type StartRequest = fileapi.StartRequest
 type Upload = fileapi.Upload
 type Service struct {
-	DB          *database.Pool
-	Root        string
-	ByteLimit   int64
-	MaxLifetime time.Duration
-	Now         func() time.Time
+	db          *database.Pool
+	byteLimit   int64
+	maxLifetime time.Duration
+	now         func() time.Time
 	validators  map[string]Validator
 	storage     Storage
 	repo        repository.Repository
@@ -61,9 +58,9 @@ type Service struct {
 	locks       [256]sync.Mutex
 }
 
-func New(db *database.Pool, cfg Config) (*Service, error) {
-	if db == nil || (cfg.Root == "" && cfg.Storage == nil) {
-		return nil, errors.New("file storage requires database and root")
+func New(db *database.Pool, repo repository.Repository, storage Storage, cfg Config) (*Service, error) {
+	if db == nil || repo == nil || storage == nil {
+		return nil, errors.New("file service requires database, repository, and storage")
 	}
 	if cfg.ByteLimit == 0 {
 		cfg.ByteLimit = DefaultByteLimit
@@ -77,16 +74,6 @@ func New(db *database.Pool, cfg Config) (*Service, error) {
 	if cfg.ByteLimit < 1 || cfg.MaxLifetime < DefaultLifetime {
 		return nil, ErrInvalidPolicy
 	}
-	if cfg.Storage == nil {
-		var err error
-		cfg.Storage, err = NewLocalStorage(cfg.Root)
-		if err != nil {
-			return nil, err
-		}
-	}
-	if cfg.Repository == nil {
-		cfg.Repository = filesqlite.NewRepository(db)
-	}
 	validators := make(map[string]Validator, len(cfg.Validators))
 	for id, validator := range cfg.Validators {
 		if id == "" || validator == nil {
@@ -94,7 +81,7 @@ func New(db *database.Pool, cfg Config) (*Service, error) {
 		}
 		validators[id] = validator
 	}
-	return &Service{DB: db, Root: cfg.Root, ByteLimit: cfg.ByteLimit, MaxLifetime: cfg.MaxLifetime, Now: cfg.Now, validators: validators, storage: cfg.Storage, repo: cfg.Repository, proof: new(byte)}, nil
+	return &Service{db: db, byteLimit: cfg.ByteLimit, maxLifetime: cfg.MaxLifetime, now: cfg.Now, validators: validators, storage: storage, repo: repo, proof: new(byte)}, nil
 }
 func randomID() (string, error) {
 	var b [32]byte
@@ -103,42 +90,25 @@ func randomID() (string, error) {
 	}
 	return hex.EncodeToString(b[:]), nil
 }
-func validKey(key string) bool {
-	if key == "" || !utf8.ValidString(key) || strings.ContainsAny(key, "\\\x00") || strings.HasPrefix(key, "/") {
-		return false
-	}
-	for _, p := range strings.Split(key, "/") {
-		if p == "" || p == "." || p == ".." {
-			return false
-		}
-	}
-	return true
-}
 func (s *Service) Start(ctx context.Context, req StartRequest) (Upload, error) {
-	if (req.Bucket != Public && req.Bucket != Private) || !validKey(req.Key) || req.OriginalName == "" || len(req.AllowedMediaTypes) == 0 {
+	if err := domain.ValidateUploadPolicy(domain.Bucket(req.Bucket), req.Key, req.OriginalName, req.AllowedMediaTypes); err != nil {
 		return Upload{}, ErrInvalidPolicy
 	}
 	if req.ValidatorID != "" && s.validators[req.ValidatorID] == nil {
 		return Upload{}, ErrInvalidPolicy
 	}
-	for _, t := range req.AllowedMediaTypes {
-		parsed, params, err := mime.ParseMediaType(t)
-		if err != nil || parsed == "" || len(params) > 0 || strings.Contains(parsed, "*") {
-			return Upload{}, ErrInvalidPolicy
-		}
-	}
 	limit := req.ByteLimit
 	if limit == 0 {
-		limit = s.ByteLimit
+		limit = s.byteLimit
 	}
-	if limit < 1 || limit > s.ByteLimit {
+	if limit < 1 || limit > s.byteLimit {
 		return Upload{}, ErrInvalidPolicy
 	}
 	lifetime := req.Lifetime
 	if lifetime == 0 {
 		lifetime = DefaultLifetime
 	}
-	if lifetime <= 0 || lifetime > s.MaxLifetime {
+	if lifetime <= 0 || lifetime > s.maxLifetime {
 		return Upload{}, ErrInvalidPolicy
 	}
 	id, err := randomID()
@@ -153,9 +123,9 @@ func (s *Service) Start(ctx context.Context, req StartRequest) (Upload, error) {
 	if err != nil {
 		return Upload{}, err
 	}
-	now := s.Now()
+	now := s.now()
 	expires := now.Add(lifetime)
-	err = s.repo.Create(ctx, repository.Record{ID: id, Bucket: string(req.Bucket), Key: req.Key, OriginalName: req.OriginalName, Allowed: string(allowed), Validator: req.ValidatorID, Limit: limit, Created: now.UnixNano(), Deadline: now.Add(24 * time.Hour).UnixNano()}, token, expires.UnixNano())
+	err = s.repo.Create(ctx, repository.Record{ID: id, Bucket: domain.Bucket(req.Bucket), Key: req.Key, OriginalName: req.OriginalName, Allowed: string(allowed), Validator: req.ValidatorID, Limit: limit, Created: now.UnixNano(), Deadline: now.Add(24 * time.Hour).UnixNano()}, token, expires.UnixNano())
 	if err != nil {
 		return Upload{}, err
 	}
@@ -166,7 +136,6 @@ func (s *Service) fileLock(id string) *sync.Mutex {
 	_, _ = h.Write([]byte(id))
 	return &s.locks[h.Sum32()%uint32(len(s.locks))]
 }
-func (s *Service) ObjectPath(id string) string { return filepath.Join(s.Root, id) }
 func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet || r.Method == http.MethodHead {
 		s.serveRead(w, r)
@@ -177,13 +146,13 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := strings.TrimPrefix(r.URL.Path, "/media/upload/")
-	admittedAt := s.Now()
+	admittedAt := s.now()
 	lock := s.fileLock(id)
 	lock.Lock()
 	defer lock.Unlock()
 	token := r.URL.Query().Get("token")
 	limit, expires, state, err := s.repo.PutAccess(r.Context(), id, token)
-	if err != nil || state != "pending" || !admittedAt.Before(time.Unix(0, expires)) {
+	if err != nil || state != domain.Pending || !admittedAt.Before(time.Unix(0, expires)) {
 		http.NotFound(w, r)
 		return
 	}
@@ -232,3 +201,4 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 var _ http.Handler = (*Service)(nil)
+var _ fileapi.Provider = (*Service)(nil)

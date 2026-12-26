@@ -1,4 +1,4 @@
-package file_test
+package service_test
 
 import (
 	"bytes"
@@ -7,18 +7,19 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/larb26656/plot/backend/internal/modules/file"
+	file "github.com/larb26656/plot/backend/internal/modules/file/service"
 	"github.com/larb26656/plot/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
 
 func TestUploadStoresObject(t *testing.T) {
 	db := testkit.NewDatabase(t)
-	service, err := file.New(db, file.Config{Root: t.TempDir()})
+	service, err := newService(db, testFileConfig{Root: t.TempDir()})
 	require.NoError(t, err)
 	upload, err := service.Start(context.Background(), file.StartRequest{Bucket: file.Public, Key: "tracks/เพลง 1.mp3", OriginalName: "เพลง 1.mp3", AllowedMediaTypes: []string{"audio/mpeg"}})
 	require.NoError(t, err)
@@ -30,7 +31,7 @@ func TestUploadStoresObject(t *testing.T) {
 
 func TestStartRejectsInvalidAndDuplicateLocations(t *testing.T) {
 	db := testkit.NewDatabase(t)
-	service, err := file.New(db, file.Config{Root: t.TempDir()})
+	service, err := newService(db, testFileConfig{Root: t.TempDir()})
 	require.NoError(t, err)
 	req := file.StartRequest{Bucket: file.Private, Key: "../outside", OriginalName: "x", AllowedMediaTypes: []string{"text/plain"}}
 	_, err = service.Start(context.Background(), req)
@@ -45,7 +46,7 @@ func TestStartRejectsInvalidAndDuplicateLocations(t *testing.T) {
 func TestUploadRetriesAndPreservesFirstObjectAcrossRestart(t *testing.T) {
 	db := testkit.NewDatabase(t)
 	root := t.TempDir()
-	service, err := file.New(db, file.Config{Root: root, ByteLimit: 5})
+	service, err := newService(db, testFileConfig{Root: root, ByteLimit: 5})
 	require.NoError(t, err)
 	upload, err := service.Start(context.Background(), file.StartRequest{Bucket: file.Private, Key: "hello world/音", OriginalName: "x", AllowedMediaTypes: []string{"text/plain"}})
 	require.NoError(t, err)
@@ -59,10 +60,10 @@ func TestUploadRetriesAndPreservesFirstObjectAcrossRestart(t *testing.T) {
 	require.Equal(t, http.StatusRequestEntityTooLarge, send("123456", -1))
 	require.Equal(t, http.StatusBadRequest, send("12", 3))
 	require.Equal(t, http.StatusCreated, send("12345", 5))
-	service, err = file.New(db, file.Config{Root: root, ByteLimit: 5})
+	service, err = newService(db, testFileConfig{Root: root, ByteLimit: 5})
 	require.NoError(t, err)
 	require.Equal(t, http.StatusConflict, send("abcde", 5))
-	contents, err := os.ReadFile(service.ObjectPath(upload.ID))
+	contents, err := os.ReadFile(filepath.Join(root, upload.ID))
 	require.NoError(t, err)
 	require.Equal(t, "12345", string(contents))
 }
@@ -70,7 +71,7 @@ func TestUploadRetriesAndPreservesFirstObjectAcrossRestart(t *testing.T) {
 func TestUploadExpiryAndConcurrentWrites(t *testing.T) {
 	db := testkit.NewDatabase(t)
 	now := time.Now()
-	service, err := file.New(db, file.Config{Root: t.TempDir(), Now: func() time.Time { return now }})
+	service, err := newService(db, testFileConfig{Root: t.TempDir(), Now: func() time.Time { return now }})
 	require.NoError(t, err)
 	upload, err := service.Start(context.Background(), file.StartRequest{Bucket: file.Public, Key: "x", OriginalName: "x", AllowedMediaTypes: []string{"text/plain"}, Lifetime: time.Second})
 	require.NoError(t, err)
@@ -104,7 +105,7 @@ func TestPutAdmittedBeforeExpiryWhileAnotherTransferIsActive(t *testing.T) {
 	db := testkit.NewDatabase(t)
 	base := time.Now()
 	var expired atomic.Bool
-	s, err := file.New(db, file.Config{Root: t.TempDir(), Now: func() time.Time {
+	s, err := newService(db, testFileConfig{Root: t.TempDir(), Now: func() time.Time {
 		if expired.Load() {
 			return base.Add(2 * time.Second)
 		}

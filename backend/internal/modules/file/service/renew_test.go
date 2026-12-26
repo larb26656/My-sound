@@ -1,4 +1,4 @@
-package file_test
+package service_test
 
 import (
 	"bytes"
@@ -8,14 +8,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/larb26656/plot/backend/internal/modules/file"
+	file "github.com/larb26656/plot/backend/internal/modules/file/service"
 	"github.com/larb26656/plot/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
 
 func TestRenewExpiredUploadKeepsFileAndLimit(t *testing.T) {
 	now := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
-	service, err := file.New(testkit.NewDatabase(t), file.Config{Root: t.TempDir(), Now: func() time.Time { return now }})
+	service, err := newService(testkit.NewDatabase(t), testFileConfig{Root: t.TempDir(), Now: func() time.Time { return now }})
 	require.NoError(t, err)
 	original, err := service.Start(context.Background(), file.StartRequest{Bucket: file.Private, Key: "music/a", OriginalName: "a", AllowedMediaTypes: []string{"audio/mpeg"}, ByteLimit: 3, Lifetime: time.Minute})
 	require.NoError(t, err)
@@ -37,7 +37,7 @@ func TestRenewExpiredUploadKeepsFileAndLimit(t *testing.T) {
 
 func TestRenewRejectsCompletedObject(t *testing.T) {
 	now := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
-	service, err := file.New(testkit.NewDatabase(t), file.Config{Root: t.TempDir(), Now: func() time.Time { return now }})
+	service, err := newService(testkit.NewDatabase(t), testFileConfig{Root: t.TempDir(), Now: func() time.Time { return now }})
 	require.NoError(t, err)
 	upload, err := service.Start(context.Background(), file.StartRequest{Bucket: file.Public, Key: "a", OriginalName: "a", AllowedMediaTypes: []string{"text/plain"}, Lifetime: time.Minute})
 	require.NoError(t, err)
@@ -51,7 +51,7 @@ func TestRenewRejectsCompletedObject(t *testing.T) {
 
 func TestRenewRejectsElapsedConfirmationWindowAndInvalidLifetime(t *testing.T) {
 	now := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
-	service, err := file.New(testkit.NewDatabase(t), file.Config{Root: t.TempDir(), Now: func() time.Time { return now }})
+	service, err := newService(testkit.NewDatabase(t), testFileConfig{Root: t.TempDir(), Now: func() time.Time { return now }})
 	require.NoError(t, err)
 	upload, err := service.Start(context.Background(), file.StartRequest{Bucket: file.Public, Key: "a", OriginalName: "a", AllowedMediaTypes: []string{"text/plain"}})
 	require.NoError(t, err)

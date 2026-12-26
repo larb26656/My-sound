@@ -1,4 +1,4 @@
-package file
+package service
 
 import (
 	"context"
@@ -11,8 +11,10 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	fileapi "github.com/larb26656/plot/backend/internal/modules/file/api"
+	"github.com/larb26656/plot/backend/internal/modules/file/domain"
 	"github.com/larb26656/plot/backend/internal/platform/database"
 )
 
@@ -23,11 +25,6 @@ type Validator func(context.Context, io.Reader) (string, error)
 var ErrInvalidContent = errors.New("invalid file content")
 var ErrTransactionBoundary = errors.New("file confirmation used at the wrong transaction boundary")
 var ErrMissingObject = errors.New("uploaded object is missing")
-
-// Rejection is a stable validation failure persisted with the File.
-type Rejection struct{ Reason string }
-
-func (r *Rejection) Error() string { return r.Reason }
 
 // Verified is evidence obtained from the File provider.
 type Verified = fileapi.Verified
@@ -47,16 +44,17 @@ func (s *Service) Verify(ctx context.Context, id string) (Verified, error) {
 	if err != nil {
 		return Verified{}, err
 	}
-	if state == "rejected" {
+	if state == domain.Rejected {
 		return Verified{}, &Rejection{Reason: reason}
 	}
-	if state == "ready" {
+	if state == domain.Ready {
 		return fileapi.NewVerified(id, media, storedSize, s.proof), nil
 	}
-	if state != "pending" {
+	if state != domain.Pending {
 		return Verified{}, ErrNotFound
 	}
-	if s.Now().UnixNano() >= deadline {
+	file := domain.File{ID: id, State: state, ConfirmationDeadline: time.Unix(0, deadline)}
+	if !file.CanUpload(s.now()) {
 		return Verified{}, ErrUploadIneligible
 	}
 	f, err := s.storage.Open(id)
@@ -108,6 +106,10 @@ func (s *Service) Verify(ctx context.Context, id string) (Verified, error) {
 	}
 	if !valid || !found {
 		reason = "content does not match allowed media types"
+		file := domain.File{ID: id, State: state}
+		if _, e := file.Reject(reason); e != nil {
+			return Verified{}, ErrUploadIneligible
+		}
 		updated, e := s.repo.Reject(ctx, id, reason)
 		if e != nil {
 			return Verified{}, e
@@ -129,7 +131,21 @@ func (s *Service) Confirm(ctx context.Context, verified Verified) error {
 	if !valid || id == "" {
 		return ErrInvalidPolicy
 	}
-	updated, err := s.repo.Confirm(ctx, id, mediaType, size, s.Now().UnixNano())
+	current, err := s.repo.Verification(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if current.State == domain.Ready {
+		return nil
+	}
+	file := domain.File{ID: id, State: current.State, ConfirmationDeadline: time.Unix(0, current.Deadline)}
+	if _, err := file.Confirm(mediaType, size, s.now()); err != nil {
+		return ErrUploadIneligible
+	}
+	updated, err := s.repo.Confirm(ctx, id, mediaType, size, s.now().UnixNano())
 	if err != nil {
 		return err
 	}
@@ -143,7 +159,7 @@ func (s *Service) Confirm(ctx context.Context, verified Verified) error {
 	if err != nil {
 		return err
 	}
-	if state == "ready" {
+	if state == domain.Ready {
 		return nil
 	}
 	return ErrUploadIneligible

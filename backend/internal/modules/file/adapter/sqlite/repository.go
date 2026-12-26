@@ -3,6 +3,8 @@ package sqlite
 
 import (
 	"context"
+
+	"github.com/larb26656/plot/backend/internal/modules/file/domain"
 	"github.com/larb26656/plot/backend/internal/modules/file/repository"
 	"github.com/larb26656/plot/backend/internal/platform/database"
 )
@@ -19,7 +21,7 @@ func (r *Repository) Create(ctx context.Context, v repository.Record, token stri
 		return r.AddPut(ctx, token, v.ID, expires)
 	})
 }
-func (r *Repository) PutAccess(ctx context.Context, id, token string) (limit, expires int64, state string, err error) {
+func (r *Repository) PutAccess(ctx context.Context, id, token string) (limit, expires int64, state domain.State, err error) {
 	err = r.db.QueryRowContext(ctx, `SELECT f.byte_limit,t.expires_at,f.state FROM files f JOIN file_put_tokens t ON t.file_id=f.id WHERE f.id=? AND t.token=?`, id, token).Scan(&limit, &expires, &state)
 	return
 }
@@ -43,11 +45,11 @@ func (r *Repository) Confirm(ctx context.Context, id, media string, size, now in
 	n, e := v.RowsAffected()
 	return n > 0, e
 }
-func (r *Repository) State(ctx context.Context, id string) (v string, e error) {
+func (r *Repository) State(ctx context.Context, id string) (v domain.State, e error) {
 	e = r.db.QueryRowContext(ctx, `SELECT state FROM files WHERE id=?`, id).Scan(&v)
 	return
 }
-func (r *Repository) ReadPolicy(ctx context.Context, id string) (bucket, state string, err error) {
+func (r *Repository) ReadPolicy(ctx context.Context, id string) (bucket domain.Bucket, state domain.State, err error) {
 	err = r.db.QueryRowContext(ctx, `SELECT bucket,state FROM files WHERE id=?`, id).Scan(&bucket, &state)
 	return
 }
@@ -63,7 +65,7 @@ func (r *Repository) ReadAccess(ctx context.Context, id, token string, private b
 	}
 	return
 }
-func (r *Repository) Renewal(ctx context.Context, id string) (state string, deadline int64, err error) {
+func (r *Repository) Renewal(ctx context.Context, id string) (state domain.State, deadline int64, err error) {
 	err = r.db.QueryRowContext(ctx, `SELECT state, confirmation_deadline FROM files WHERE id = ?`, id).Scan(&state, &deadline)
 	return
 }

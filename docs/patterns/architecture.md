@@ -2,7 +2,7 @@
 
 ## Modular monolith
 
-The Go backend runs as a single process and uses hexagonal architecture to keep business logic behind ports. Source and Entry own their respective domain rules. Fetch owns the Fetch Job lifecycle and coordinates with Source and Entry through API contracts owned by Source and Entry. Bootstrap wires the modules and starts the in-process scheduler and executor. See [ADR 0001](../adr/0001-architecture.md) and [ADR 0002](../adr/0002-in-process-fetch.md).
+The Go backend runs as a single process and uses hexagonal architecture to keep business logic behind ports. Each module owns its domain rules. For example, Order reads Product data through the Product API. Bootstrap wires the modules and manages process-level work. See [ADR 0001](../adr/0001-architecture.md).
 
 ## Dependency direction
 
@@ -27,7 +27,7 @@ flowchart TD
 
 Keep HTTP and SQLite dependencies in adapters. Services depend on repository contracts with explicit operations. Repository adapters use the platform `Executor`, which picks up an ambient transaction from context when one is active. For calls from one module to another, inject the providing module’s API contract. Keep repository access inside the owning module for those calls. Bootstrap wires the implementations. See [ADR 0004](../adr/0004-module-api-contracts.md) and [ADR 0011](../adr/0011-transaction-propagation.md).
 
-Run `make check-arch` to verify module boundaries. The configuration in [backend/.gomodulith.yaml](../../backend/.gomodulith.yaml) discovers every feature module under `internal/modules/` and limits imports between those modules to the provider's `api` packages. Bootstrap, platform, and test helpers live outside the feature module directory. Cross-module use cases such as `sourcelifecycle` live under `internal/modules/` and depend only on other modules' `api` packages; bootstrap wires their concrete services.
+From `backend/`, run `make check-arch` to verify module boundaries. The configuration in [backend/.gomodulith.yaml](../../backend/.gomodulith.yaml) discovers every feature module under `internal/modules/` and limits imports between those modules to the provider's `api` packages. Bootstrap, platform, and test helpers live outside the feature module directory. Cross-module use cases live under `internal/modules/` and depend only on other modules' `api` packages. Bootstrap wires their concrete services.
 
 [backend/.go-arch-lint.yml](../../backend/.go-arch-lint.yml) checks direct imports between layers using the same rules for every feature module. Platform packages can depend on other platform packages and external libraries. Imports from platform into any feature layer, including its `api` package, fail the check.
 
@@ -48,4 +48,4 @@ An aggregate enforces its own invariants through domain methods. A use case can 
 
 ## Deployment scope
 
-The backend uses Gin, SQLite through `database/sql`, and Goose migrations. The API and fetch workers share the process. See the [SQLite deployment decision](../adr/0003-sqlite-for-self-hosting.md) for storage constraints. Introduce additional infrastructure or patterns such as an outbox, separate read models, or a separate worker process when a concrete requirement calls for them.
+The backend uses Gin, SQLite through `database/sql`, and Goose migrations. The API and file cleanup share the process. See the [SQLite deployment decision](../adr/0003-sqlite-for-self-hosting.md) for storage constraints. Introduce infrastructure such as an outbox, separate read models, or a separate worker process when a concrete requirement calls for it.

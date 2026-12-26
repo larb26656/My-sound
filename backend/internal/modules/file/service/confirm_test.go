@@ -1,4 +1,4 @@
-package file_test
+package service_test
 
 import (
 	"bytes"
@@ -10,14 +10,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/larb26656/plot/backend/internal/modules/file"
+	file "github.com/larb26656/plot/backend/internal/modules/file/service"
 	"github.com/larb26656/plot/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
 
 func TestConfirmationAndAttachment(t *testing.T) {
 	db := testkit.NewDatabase(t)
-	s, err := file.New(db, file.Config{Root: t.TempDir()})
+	s, err := newService(db, testFileConfig{Root: t.TempDir()})
 	require.NoError(t, err)
 	ctx := context.Background()
 	_, err = db.ExecContext(ctx, `CREATE TABLE test_attachments (entity TEXT PRIMARY KEY, issued_file TEXT NOT NULL, attached_file TEXT)`)
@@ -53,7 +53,7 @@ func TestConfirmRollbackAndCallerAuthorization(t *testing.T) {
 	db := testkit.NewDatabase(t)
 	ctx := context.Background()
 	root := t.TempDir()
-	s, err := file.New(db, file.Config{Root: root})
+	s, err := newService(db, testFileConfig{Root: root})
 	require.NoError(t, err)
 	_, err = db.ExecContext(ctx, `CREATE TABLE test_files (entity TEXT PRIMARY KEY, issued TEXT, attached TEXT)`)
 	require.NoError(t, err)
@@ -111,8 +111,8 @@ func TestRejectedContentPersistsAndValidatorSurvivesRestart(t *testing.T) {
 		}
 		return "application/x-custom", nil
 	}
-	cfg := file.Config{Root: root, Validators: map[string]file.Validator{"custom": validator}}
-	s, err := file.New(db, cfg)
+	cfg := testFileConfig{Root: root, Validators: map[string]file.Validator{"custom": validator}}
+	s, err := newService(db, cfg)
 	require.NoError(t, err)
 	u, err := s.Start(ctx, file.StartRequest{Bucket: file.Private, Key: "custom/1", OriginalName: "x", AllowedMediaTypes: []string{"application/x-custom"}, ValidatorID: "custom"})
 	require.NoError(t, err)
@@ -121,7 +121,7 @@ func TestRejectedContentPersistsAndValidatorSurvivesRestart(t *testing.T) {
 	w := httptest.NewRecorder()
 	s.ServeHTTP(w, httptest.NewRequest(http.MethodPut, u.URL, bytes.NewBufferString("bad")))
 	require.Equal(t, http.StatusCreated, w.Code)
-	s, err = file.New(db, cfg)
+	s, err = newService(db, cfg)
 	require.NoError(t, err)
 	_, err = s.Verify(ctx, u.ID)
 	var rejected *file.Rejection
@@ -137,7 +137,7 @@ func TestRejectedContentPersistsAndValidatorSurvivesRestart(t *testing.T) {
 	w = httptest.NewRecorder()
 	s.ServeHTTP(w, httptest.NewRequest(http.MethodPut, u.URL, bytes.NewBufferString("valid")))
 	require.Equal(t, http.StatusCreated, w.Code)
-	s, err = file.New(db, cfg)
+	s, err = newService(db, cfg)
 	require.NoError(t, err)
 	v, err := s.Verify(ctx, u.ID)
 	require.NoError(t, err)
@@ -148,7 +148,7 @@ func TestRejectedContentPersistsAndValidatorSurvivesRestart(t *testing.T) {
 func TestConfirmationRequiresAttachmentTransaction(t *testing.T) {
 	db := testkit.NewDatabase(t)
 	ctx := context.Background()
-	s, err := file.New(db, file.Config{Root: t.TempDir()})
+	s, err := newService(db, testFileConfig{Root: t.TempDir()})
 	require.NoError(t, err)
 	u, err := s.Start(ctx, file.StartRequest{Bucket: file.Public, Key: "guard", OriginalName: "x", AllowedMediaTypes: []string{"text/plain"}})
 	require.NoError(t, err)
@@ -166,19 +166,19 @@ func TestMissingRegisteredValidatorLeavesFilePending(t *testing.T) {
 	db := testkit.NewDatabase(t)
 	ctx := context.Background()
 	root := t.TempDir()
-	cfg := file.Config{Root: root, Validators: map[string]file.Validator{"binary": func(context.Context, io.Reader) (string, error) { return "application/octet-stream", nil }}}
-	s, err := file.New(db, cfg)
+	cfg := testFileConfig{Root: root, Validators: map[string]file.Validator{"binary": func(context.Context, io.Reader) (string, error) { return "application/octet-stream", nil }}}
+	s, err := newService(db, cfg)
 	require.NoError(t, err)
 	u, err := s.Start(ctx, file.StartRequest{Bucket: file.Private, Key: "binary", OriginalName: "x", AllowedMediaTypes: []string{"application/octet-stream"}, ValidatorID: "binary"})
 	require.NoError(t, err)
 	w := httptest.NewRecorder()
 	s.ServeHTTP(w, httptest.NewRequest(http.MethodPut, u.URL, bytes.NewBuffer([]byte{0, 1, 2})))
 	require.Equal(t, http.StatusCreated, w.Code)
-	s, err = file.New(db, file.Config{Root: root})
+	s, err = newService(db, testFileConfig{Root: root})
 	require.NoError(t, err)
 	_, err = s.Verify(ctx, u.ID)
 	require.Error(t, err)
-	s, err = file.New(db, cfg)
+	s, err = newService(db, cfg)
 	require.NoError(t, err)
 	v, err := s.Verify(ctx, u.ID)
 	require.NoError(t, err)
@@ -189,7 +189,7 @@ func TestConfirmationDeadline(t *testing.T) {
 	db := testkit.NewDatabase(t)
 	ctx := context.Background()
 	now := time.Now()
-	s, err := file.New(db, file.Config{Root: t.TempDir(), Now: func() time.Time { return now }})
+	s, err := newService(db, testFileConfig{Root: t.TempDir(), Now: func() time.Time { return now }})
 	require.NoError(t, err)
 	u, err := s.Start(ctx, file.StartRequest{Bucket: file.Public, Key: "deadline", OriginalName: "x.txt", AllowedMediaTypes: []string{"text/plain"}})
 	require.NoError(t, err)
