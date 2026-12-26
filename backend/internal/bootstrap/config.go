@@ -3,6 +3,7 @@ package bootstrap
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"time"
 )
 
@@ -15,9 +16,12 @@ const (
 
 // Config holds process settings loaded from the environment.
 type Config struct {
-	DatabasePath string
-	HTTPAddr     string
-	WebRoot      string
+	DatabasePath    string
+	HTTPAddr        string
+	WebRoot         string
+	FileStorageRoot string
+	FileByteLimit   int64
+	FileMaxLifetime time.Duration
 	// APIKey is an optional shared Bearer secret for /api/v1.
 	// Empty disables the API-key auth path; JWT login remains required.
 	APIKey string
@@ -44,10 +48,13 @@ func LoadConfig() (Config, error) {
 	}
 
 	return Config{
-		DatabasePath: envString("DATABASE_PATH", defaultDatabasePath),
-		HTTPAddr:     envString("HTTP_ADDR", defaultHTTPAddr),
-		WebRoot:      os.Getenv("WEB_ROOT"),
-		APIKey:       os.Getenv("PLOT_API_KEY"),
+		DatabasePath:    envString("DATABASE_PATH", defaultDatabasePath),
+		HTTPAddr:        envString("HTTP_ADDR", defaultHTTPAddr),
+		WebRoot:         os.Getenv("WEB_ROOT"),
+		FileStorageRoot: envString("PLOT_FILE_STORAGE_ROOT", "data/files"),
+		FileByteLimit:   envInt64("PLOT_FILE_BYTE_LIMIT"),
+		FileMaxLifetime: envDuration("PLOT_FILE_MAX_LIFETIME", 24*time.Hour),
+		APIKey:          os.Getenv("PLOT_API_KEY"),
 		Auth: AuthConfig{
 			Username:   username,
 			Password:   password,
@@ -56,6 +63,11 @@ func LoadConfig() (Config, error) {
 			RefreshTTL: envDuration("PLOT_REFRESH_TTL", defaultRefreshTTL),
 		},
 	}, nil
+}
+
+func envInt64(key string) int64 {
+	value, _ := strconv.ParseInt(os.Getenv(key), 10, 64)
+	return value
 }
 
 func envString(key, fallback string) string {

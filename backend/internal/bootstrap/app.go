@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"sync"
@@ -17,6 +18,7 @@ import (
 	authhttp "github.com/larb26656/plot/backend/internal/modules/auth/adapter/http"
 	authsqlite "github.com/larb26656/plot/backend/internal/modules/auth/adapter/sqlite"
 	authsvc "github.com/larb26656/plot/backend/internal/modules/auth/service"
+	filestorage "github.com/larb26656/plot/backend/internal/modules/file"
 	noteshttp "github.com/larb26656/plot/backend/internal/modules/notes/adapter/http"
 	notessqlite "github.com/larb26656/plot/backend/internal/modules/notes/adapter/sqlite"
 	notessvc "github.com/larb26656/plot/backend/internal/modules/notes/service"
@@ -37,6 +39,7 @@ import (
 type App struct {
 	Pool   *database.Pool
 	Router *gin.Engine
+	Files  *filestorage.Service
 }
 
 var configureJSONValidator sync.Once
@@ -52,6 +55,15 @@ func New(ctx context.Context) (*App, error) {
 func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 	pool, err := database.NewPool(ctx, cfg.DatabasePath)
 	if err != nil {
+		return nil, err
+	}
+	root := cfg.FileStorageRoot
+	if root == "" {
+		root = filepath.Join(filepath.Dir(cfg.DatabasePath), "files")
+	}
+	files, err := filestorage.New(pool, filestorage.Config{Root: root, ByteLimit: cfg.FileByteLimit, MaxLifetime: cfg.FileMaxLifetime})
+	if err != nil {
+		pool.Close()
 		return nil, err
 	}
 
@@ -85,6 +97,7 @@ func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 	apidocs.Register(r)
 
 	r.GET("/healthz", health)
+	r.PUT("/media/upload/:id", gin.WrapH(files))
 
 	api := r.Group("/api/v1")
 	authhttp.NewHandler(authService).RegisterRoutes(api.Group("/auth"))
@@ -97,7 +110,7 @@ func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 	producthttp.NewHandler(productService).RegisterRoutes(protected.Group("/products"))
 	orderhttp.NewHandler(orderService).RegisterRoutes(protected.Group("/orders"))
 
-	return &App{Pool: pool, Router: r}, nil
+	return &App{Pool: pool, Router: r, Files: files}, nil
 }
 
 func (a *App) Close() {
