@@ -12,8 +12,6 @@ type RecentSoundsSectionProps = {
 	onSelect: (sound: Track) => void;
 };
 
-const artStyles = ["moon", "wave", "glow", "dawn", "road", "cloud", "water"];
-
 export function RecentSoundsSection({
 	sounds,
 	isPending,
@@ -50,7 +48,6 @@ export function RecentSoundsSection({
 						<SoundCard
 							key={sound.id ?? index}
 							sound={sound}
-							art={artStyles[index % artStyles.length]}
 							onSelect={onSelect}
 						/>
 					))}

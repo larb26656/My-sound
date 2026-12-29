@@ -21,7 +21,7 @@ import { Input } from "#/components/ui/input";
 import { Textarea } from "#/components/ui/textarea";
 import type { CreatePlaylistInput } from "#/lib/api/playlists";
 
-const playlistSchema = z.object({
+export const playlistSchema = z.object({
 	name: z
 		.string()
 		.trim()

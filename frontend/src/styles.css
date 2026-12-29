@@ -18,39 +18,6 @@ body,
 body {
   margin: 0;
 }
-.home-art {
-	position: relative;
-	overflow: hidden;
-	background-color: #121629;
-	background-image: radial-gradient(ellipse at 70% 18%, #f8b9a2 0 3%, transparent 4%), linear-gradient(180deg, #151b3d 0%, #8b6689 54%, #f1a078 74%, #283452 75%, #10172a 100%);
-}
-.home-art::before,
-.home-art::after {
-	position: absolute;
-	inset: auto -15% -18%;
-	height: 48%;
-	border-radius: 50% 50% 0 0;
-	background: linear-gradient(145deg, #344361, #10172b 72%);
-	content: "";
-}
-.home-art::after {
-	inset: auto -20% -30%;
-	height: 42%;
-	background: linear-gradient(145deg, #202b45, #090e1c 70%);
-}
-.home-art-wave {
-	background-image: radial-gradient(ellipse at 58% 48%, #ffd5a7 0 2%, transparent 4%), linear-gradient(135deg, #11172b, #675c89 48%, #f4ad8d 51%, #27324d 54%, #10172c 80%);
-}
-.home-art-wave::before { transform: rotate(-28deg); background: linear-gradient(120deg, transparent 35%, #d8c1df 38%, #6e7298 45%, transparent 51%); }
-.home-art-glow { background-image: radial-gradient(ellipse at 55% 65%, #ffb17c, transparent 27%), linear-gradient(135deg, #151932, #472c59 55%, #f48b68); }
-.home-art-glow::before { background: linear-gradient(145deg, #d67c79, #292344 75%); transform: rotate(-24deg); }
-.home-art-dawn { background-image: linear-gradient(180deg, #f5b8a1, #a87894 48%, #526080 50%, #18223b 76%); }
-.home-art-road { background-image: radial-gradient(ellipse at 76% 24%, #ffdcaf 0 2%, transparent 3%), linear-gradient(180deg, #10172e, #7d6581 48%, #f39c80 61%, #18213a 62%); }
-.home-art-road::before { inset: 45% -8% -27%; border: 9px solid #f28b70; border-left-color: transparent; border-bottom-color: #f7b08b; background: transparent; transform: rotate(-18deg); box-shadow: 0 0 16px #ff9d79; }
-.home-art-cloud { background-image: radial-gradient(ellipse at 24% 78%, #ffc4a8 0 20%, transparent 21%), radial-gradient(ellipse at 60% 70%, #f7ab9e 0 24%, transparent 25%), linear-gradient(180deg, #67789b, #ef9d98 60%, #ffcfac); }
-.home-art-cloud::before { display: none; }
-.home-art-water { background-image: repeating-linear-gradient(165deg, #f59b77 0 3px, transparent 4px 13px), linear-gradient(180deg, #283654, #171d36 48%, #f28468 52%, #172039 59%, #11182c); }
-.home-art-water::before { display: none; }
 
 @theme inline {
   --spacing-control: 2.5rem;

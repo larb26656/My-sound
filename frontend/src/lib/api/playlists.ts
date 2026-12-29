@@ -36,3 +36,16 @@ export async function addTrackToPlaylist(playlistId: string, trackId: string) {
 		)
 	).data;
 }
+
+export type EditPlaylistInput =
+	Schemas["internal_modules_playlist_adapter_http.editRequest"];
+
+export async function editPlaylist(id: string, values: EditPlaylistInput) {
+	return (
+		await api<Playlist>(`/playlists/${encodeURIComponent(id)}`, {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(values),
+		})
+	).data;
+}

@@ -15,8 +15,6 @@ type PlaylistSectionProps = {
 	onCreate: () => void;
 };
 
-const artStyles = ["road", "cloud", "water", "moon", "wave", "glow", "dawn"];
-
 export function PlaylistSection({
 	playlists,
 	isPending,
@@ -58,11 +56,7 @@ export function PlaylistSection({
 			) : (
 				<ul className="space-y-2">
 					{playlists.map((playlist, index) => (
-						<PlaylistCard
-							key={playlist.id ?? index}
-							playlist={playlist}
-							art={artStyles[index % artStyles.length]}
-						/>
+						<PlaylistCard key={playlist.id ?? index} playlist={playlist} />
 					))}
 				</ul>
 			)}

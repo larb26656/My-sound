@@ -43,7 +43,7 @@ export function AppBar({
 				className,
 			)}
 		>
-			<div className="relative mx-auto flex h-16 w-full max-w-3xl items-center gap-2 px-4 sm:px-6">
+			<div className="relative mx-auto flex h-16 w-full max-w-6xl items-center gap-2 px-4 md:px-5">
 				{left}
 				{title && (
 					<h1

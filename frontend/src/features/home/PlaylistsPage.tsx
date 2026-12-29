@@ -3,14 +3,13 @@ import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { AppBar, AppBarButton } from "#/components/layout/AppBar";
 import { AppMenuButton } from "#/components/layout/AppMenuButton";
+import { PageContainer } from "#/components/layout/PageContainer";
 import { useCreatePlaylist, usePlaylists } from "#/hooks/queries/usePlaylists";
 import { uploadCover } from "#/lib/api/covers";
 import type { CreatePlaylistInput } from "#/lib/api/playlists";
 import { playlistKeys } from "#/lib/query-keys";
 import { CreatePlaylistDialog } from "./CreatePlaylistDialog";
 import { PlaylistCard } from "./PlaylistCard";
-
-const artStyles = ["road", "cloud", "water", "moon", "wave", "glow", "dawn"];
 
 export function PlaylistsPage() {
 	const [createOpen, setCreateOpen] = useState(false);
@@ -64,7 +63,7 @@ export function PlaylistsPage() {
 					</AppBarButton>
 				}
 			/>
-			<main className="mx-auto min-h-screen max-w-5xl space-y-6 bg-background px-4 pb-36 pt-3 sm:px-6 sm:pt-5 md:px-8 md:py-10">
+			<PageContainer className="min-h-screen space-y-6 bg-background pb-36 pt-3 sm:pt-5 md:py-10">
 				{playlistsQuery.isPending ? (
 					<p className="text-sm text-muted-foreground">Loading playlists...</p>
 				) : playlistsQuery.isError ? (
@@ -80,15 +79,11 @@ export function PlaylistsPage() {
 				) : (
 					<ul className="grid gap-2 sm:grid-cols-2">
 						{playlistsQuery.data.map((playlist, index) => (
-							<PlaylistCard
-								key={playlist.id ?? index}
-								playlist={playlist}
-								art={artStyles[index % artStyles.length]}
-							/>
+							<PlaylistCard key={playlist.id ?? index} playlist={playlist} />
 						))}
 					</ul>
 				)}
-			</main>
+			</PageContainer>
 			<CreatePlaylistDialog
 				open={createOpen}
 				onOpenChange={(open) => {

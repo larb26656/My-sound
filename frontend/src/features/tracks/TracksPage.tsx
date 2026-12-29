@@ -4,6 +4,7 @@ import { EmptyState } from "#/components/EmptyState";
 import { ErrorState } from "#/components/ErrorState";
 import { AppBar, AppBarButton } from "#/components/layout/AppBar";
 import { AppMenuButton } from "#/components/layout/AppMenuButton";
+import { PageContainer } from "#/components/layout/PageContainer";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -47,7 +48,7 @@ export function TracksPage() {
 					</AppBarButton>
 				}
 			/>
-			<section className="mx-auto max-w-3xl space-y-5 px-5 pt-3 sm:px-8 sm:pt-5 md:space-y-8 md:py-10">
+			<PageContainer className="space-y-5 pt-3 sm:pt-5 md:space-y-8 md:py-10">
 				{query.isPending ? (
 					<output className="block text-sm text-muted-foreground">
 						Loading tracks...
@@ -75,7 +76,6 @@ export function TracksPage() {
 								<TrackListItem
 									key={track.id ?? `missing-id-${index}`}
 									track={track}
-									index={index}
 									onPlay={(selectedTrack) => void selectTrack(selectedTrack)}
 									onEdit={setTrackToEdit}
 									onDelete={setTrackToDelete}
@@ -99,7 +99,7 @@ export function TracksPage() {
 						)}
 					</>
 				)}
-			</section>
+			</PageContainer>
 			<AddTrackToPlaylistDialog
 				track={trackToAdd}
 				open={!!trackToAdd}

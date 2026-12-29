@@ -1,5 +1,6 @@
-import { ChevronDown, Music2, Pause, Play } from "lucide-react";
+import { ChevronDown, Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { AlbumArt } from "#/components/AlbumArt";
 import { Button } from "#/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#/components/ui/drawer";
 import { usePlayerStore } from "#/stores/player";
@@ -94,17 +95,7 @@ export function Player() {
 							className="flex min-w-0 flex-1 items-center gap-3 text-left"
 							aria-label={`Open player for ${title}`}
 						>
-							<span className="grid size-12 shrink-0 place-items-center rounded-xl bg-muted text-foreground">
-								{track.cover_url ? (
-									<img
-										src={track.cover_url}
-										alt=""
-										className="size-full rounded-xl object-cover"
-									/>
-								) : (
-									<Music2 className="size-5" aria-hidden="true" />
-								)}
-							</span>
+							<AlbumArt url={track.cover_url} className="size-12 rounded-xl" />
 							<span className="min-w-0">
 								<span className="block truncate font-semibold">{title}</span>
 								<span className="block truncate text-sm text-muted-foreground">
@@ -173,20 +164,10 @@ export function Player() {
 						<span className="w-10" />
 					</div>
 					<div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-8 py-8">
-						<div className="mx-auto grid aspect-square w-full max-h-[45vh] max-w-[45vh] place-items-center rounded-[2rem] bg-muted shadow-xl">
-							{track?.cover_url ? (
-								<img
-									src={track.cover_url}
-									alt=""
-									className="size-full rounded-[2rem] object-cover"
-								/>
-							) : (
-								<Music2
-									className="size-24 text-muted-foreground"
-									aria-hidden="true"
-								/>
-							)}
-						</div>
+						<AlbumArt
+							url={track?.cover_url}
+							className="mx-auto aspect-square w-full max-h-[45vh] max-w-[45vh] rounded-[2rem] shadow-xl"
+						/>
 						<div className="text-center">
 							<h2 className="text-2xl font-bold">{title}</h2>
 							<p className="text-muted-foreground">{artist}</p>

@@ -1,8 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CreatePlaylistInput } from "#/lib/api/playlists";
+import type {
+	CreatePlaylistInput,
+	EditPlaylistInput,
+} from "#/lib/api/playlists";
 import {
 	addTrackToPlaylist,
 	createPlaylist,
+	editPlaylist,
 	getPlaylist,
 	listPlaylists,
 } from "#/lib/api/playlists";
@@ -64,5 +68,13 @@ export function useAddTrackToPlaylist() {
 				client.invalidateQueries({ queryKey: playlistKeys.lists() }),
 			]);
 		},
+	});
+}
+
+export function useEditPlaylist(id: string) {
+	const client = useQueryClient();
+	return useMutation({
+		mutationFn: (values: EditPlaylistInput) => editPlaylist(id, values),
+		onSuccess: () => client.invalidateQueries({ queryKey: playlistKeys.all }),
 	});
 }

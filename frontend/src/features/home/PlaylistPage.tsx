@@ -1,26 +1,26 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ImagePicker } from "#/components/ImagePicker";
-import { Button } from "#/components/ui/button";
+import { EditCoverDialog } from "#/components/EditCoverDialog";
+import { AppBar, AppBarBackButton } from "#/components/layout/AppBar";
+import { PageContainer } from "#/components/layout/PageContainer";
 import {
 	useAddTracksToPlaylist,
+	useEditPlaylist,
 	usePlaylist,
 } from "#/hooks/queries/usePlaylists";
-import { removeCover, uploadCover } from "#/lib/api/covers";
 import type { Track } from "#/lib/api/tracks";
-import { playlistKeys } from "#/lib/query-keys";
 import { usePlayerStore } from "#/stores/player";
 import { AddTracksDialog } from "./AddTracksDialog";
+import { EditPlaylistDialog } from "./EditPlaylistDialog";
+import { PlaylistActions } from "./PlaylistActions";
 import { PlaylistDetail } from "./PlaylistDetail";
 
 export function PlaylistPage({ playlistId }: { playlistId: string }) {
 	const [addOpen, setAddOpen] = useState(false);
+	const [editOpen, setEditOpen] = useState(false);
 	const [coverOpen, setCoverOpen] = useState(false);
-	const [coverBusy, setCoverBusy] = useState(false);
-	const [coverError, setCoverError] = useState<string>();
-	const client = useQueryClient();
 	const playlistQuery = usePlaylist(playlistId);
 	const addTracks = useAddTracksToPlaylist(playlistId);
+	const editPlaylist = useEditPlaylist(playlistId);
 	const selectTrack = usePlayerStore((state) => state.selectTrack);
 	const playerTrack = usePlayerStore((state) => state.track);
 	const playing = usePlayerStore((state) => state.playing);
@@ -33,22 +33,6 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
 			cover_url,
 		}),
 	);
-	async function updateCover(file?: File) {
-		setCoverBusy(true);
-		setCoverError(undefined);
-		try {
-			if (file) await uploadCover("playlists", playlistId, file);
-			else await removeCover("playlists", playlistId);
-			await client.invalidateQueries({ queryKey: playlistKeys.all });
-			setCoverOpen(false);
-		} catch (caught) {
-			setCoverError(
-				caught instanceof Error ? caught.message : "Could not update cover",
-			);
-		} finally {
-			setCoverBusy(false);
-		}
-	}
 
 	const play = () => {
 		if (playerTrack && playing) {
@@ -90,57 +74,70 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
 	};
 
 	return (
-		<main className="mx-auto min-h-screen max-w-5xl px-4 py-6 pb-36 sm:px-6 md:px-8">
-			<div className="mb-4 flex justify-end gap-2">
-				<Button variant="outline" onClick={() => setCoverOpen(!coverOpen)}>
-					Edit cover
-				</Button>
-				<Button onClick={() => setAddOpen(true)}>Add tracks</Button>
-			</div>
-			{coverOpen && (
-				<div className="mb-4 space-y-3 rounded-xl border p-4">
-					<ImagePicker
-						label="Cover image"
-						imageURL={playlistQuery.data.cover_url}
-						disabled={coverBusy}
-						onChange={(file) => void updateCover(file)}
+		<>
+			<AppBar
+				title="Playlist"
+				persistent
+				left={<AppBarBackButton to="/playlists" />}
+				right={
+					<PlaylistActions
+						onEdit={() => {
+							editPlaylist.reset();
+							setEditOpen(true);
+						}}
+						onEditCover={() => setCoverOpen(true)}
+						onAddTracks={() => setAddOpen(true)}
 					/>
-					{playlistQuery.data.cover_url && (
-						<Button
-							variant="outline"
-							disabled={coverBusy}
-							onClick={() => {
-								if (window.confirm("Remove this cover?")) void updateCover();
-							}}
-						>
-							Remove cover
-						</Button>
-					)}
-					{coverBusy && <p>Uploading cover...</p>}
-					{coverError && (
-						<p role="alert" className="text-destructive">
-							{coverError}
-						</p>
-					)}
-				</div>
-			)}
-			<PlaylistDetail
-				playlist={playlistQuery.data}
-				tracks={tracks}
-				onPlay={play}
-				onShuffle={shuffle}
-				onSelectTrack={(track) => void selectTrack(track)}
-			/>
-			<AddTracksDialog
-				open={addOpen}
-				onOpenChange={setAddOpen}
-				existingTrackIds={existingTrackIds}
-				onAdd={submitTracks}
-				isAdding={addTracks.isPending}
-				error={
-					addTracks.error instanceof Error ? addTracks.error.message : undefined
 				}
 			/>
-		</main>
+			<PageContainer className="min-h-screen py-6 pb-36">
+				<EditCoverDialog
+					open={coverOpen}
+					onOpenChange={setCoverOpen}
+					entity="playlists"
+					id={playlistId}
+					url={playlistQuery.data.cover_url}
+				/>
+				<PlaylistDetail
+					playlist={playlistQuery.data}
+					tracks={tracks}
+					onPlay={play}
+					onShuffle={shuffle}
+					onSelectTrack={(track) => void selectTrack(track)}
+				/>
+				<EditPlaylistDialog
+					playlist={playlistQuery.data}
+					open={editOpen}
+					onOpenChange={setEditOpen}
+					pending={editPlaylist.isPending}
+					error={
+						editPlaylist.error instanceof Error
+							? editPlaylist.error.message
+							: undefined
+					}
+					onSubmit={(values) => {
+						void editPlaylist
+							.mutateAsync({
+								name: values.name,
+								description: values.description,
+							})
+							.then(() => setEditOpen(false))
+							.catch(() => undefined);
+					}}
+				/>
+				<AddTracksDialog
+					open={addOpen}
+					onOpenChange={setAddOpen}
+					existingTrackIds={existingTrackIds}
+					onAdd={submitTracks}
+					isAdding={addTracks.isPending}
+					error={
+						addTracks.error instanceof Error
+							? addTracks.error.message
+							: undefined
+					}
+				/>
+			</PageContainer>
+		</>
 	);
 }

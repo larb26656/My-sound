@@ -37,14 +37,18 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-test("lists Tracks and Settings in the main menu", () => {
+test("lists Tracks, Playlists and Settings in the main menu", () => {
 	testingRender(<AppSidebar />);
 
 	const mainNav = screen.getByRole("navigation", { name: "Main navigation" });
-	expect(mainNav.querySelectorAll("a")).toHaveLength(2);
+	expect(mainNav.querySelectorAll("a")).toHaveLength(3);
 	expect(
 		screen.getByRole("link", { name: "Tracks" }).getAttribute("href"),
 	).toBe("/tracks");
+
+	expect(
+		screen.getByRole("link", { name: "Playlists" }).getAttribute("href"),
+	).toBe("/playlists");
 
 	const settings = screen.getByRole("link", { name: "Settings" });
 	expect(settings.getAttribute("href")).toBe("/settings");

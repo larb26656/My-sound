@@ -19,6 +19,7 @@ export function ImagePicker({
 	shape = "square",
 	label = "Image",
 	disabled = false,
+	compact = false,
 }: {
 	onChange: (file: File) => void;
 	file?: File;
@@ -26,8 +27,10 @@ export function ImagePicker({
 	shape?: "square" | "avatar";
 	label?: string;
 	disabled?: boolean;
+	compact?: boolean;
 }) {
 	const id = useId();
+	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [preview, setPreview] = useState<string>();
 	const [dragging, setDragging] = useState(false);
 	const [source, setSource] = useState<string>();
@@ -119,61 +122,93 @@ export function ImagePicker({
 	}
 	return (
 		<div className="space-y-3">
-			<p className="text-sm font-medium">{label} (optional)</p>
-			<label
-				htmlFor={id}
-				onDragOver={(event) => {
-					event.preventDefault();
-					if (!disabled) setDragging(true);
-				}}
-				onDragLeave={(event) => {
-					if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-						setDragging(false);
-				}}
-				onDrop={(event) => {
-					event.preventDefault();
-					setDragging(false);
-					selectFile(event.dataTransfer.files[0]);
-				}}
-				className={`group relative flex aspect-square w-44 max-w-full cursor-pointer flex-col items-center justify-center overflow-hidden ${shape === "avatar" ? "rounded-full" : "rounded-2xl"} border border-dashed text-center transition-colors focus-within:ring-3 focus-within:ring-ring/50 ${dragging ? "border-primary bg-primary/15" : "border-muted-foreground/40 bg-muted/40 hover:border-primary hover:bg-muted"} ${disabled ? "pointer-events-none opacity-50" : ""}`}
-			>
-				{(preview || imageURL) && (
-					<img
-						src={preview || imageURL || undefined}
-						alt=""
-						className="absolute inset-0 size-full object-cover"
-					/>
-				)}
-				<span
-					className={`relative flex size-full flex-col items-center justify-center gap-2 p-3 ${preview || imageURL ? "bg-black/55 text-white" : "text-foreground"}`}
-				>
-					<ImagePlus aria-hidden="true" className="size-7" />
-					<span className="text-sm font-medium">
-						{preview || imageURL
-							? `Change ${label.toLowerCase()}`
-							: `Add ${label.toLowerCase()}`}
-					</span>
-					<span
-						className={`text-xs ${preview || imageURL ? "text-white/80" : "text-muted-foreground"}`}
+			{compact ? (
+				<>
+					<Button
+						type="button"
+						variant="secondary"
+						className="w-full"
+						disabled={disabled}
+						onClick={() => fileInputRef.current?.click()}
 					>
-						Click or drop an image
-					</span>
-				</span>
-				<input
-					id={id}
-					type="file"
-					className="sr-only"
-					accept="image/jpeg,image/png,image/webp"
-					disabled={disabled}
-					onChange={(event) => {
-						selectFile(event.currentTarget.files?.[0]);
-						event.currentTarget.value = "";
-					}}
-				/>
-			</label>
-			<p className="text-xs text-muted-foreground">
-				JPEG, PNG or WebP, up to 30 MiB
-			</p>
+						Choose image
+					</Button>
+					<input
+						ref={fileInputRef}
+						type="file"
+						className="sr-only"
+						accept="image/jpeg,image/png,image/webp"
+						disabled={disabled}
+						tabIndex={-1}
+						onChange={(event) => {
+							selectFile(event.currentTarget.files?.[0]);
+							event.currentTarget.value = "";
+						}}
+					/>
+				</>
+			) : (
+				<>
+					<p className="text-sm font-medium">{label} (optional)</p>
+					<label
+						htmlFor={id}
+						onDragOver={(event) => {
+							event.preventDefault();
+							if (!disabled) setDragging(true);
+						}}
+						onDragLeave={(event) => {
+							if (
+								!event.currentTarget.contains(
+									event.relatedTarget as Node | null,
+								)
+							)
+								setDragging(false);
+						}}
+						onDrop={(event) => {
+							event.preventDefault();
+							setDragging(false);
+							selectFile(event.dataTransfer.files[0]);
+						}}
+						className={`group relative flex aspect-square w-44 max-w-full cursor-pointer flex-col items-center justify-center overflow-hidden ${shape === "avatar" ? "rounded-full" : "rounded-2xl"} border border-dashed text-center transition-colors focus-within:ring-3 focus-within:ring-ring/50 ${dragging ? "border-primary bg-primary/15" : "border-muted-foreground/40 bg-muted/40 hover:border-primary hover:bg-muted"} ${disabled ? "pointer-events-none opacity-50" : ""}`}
+					>
+						{(preview || imageURL) && (
+							<img
+								src={preview || imageURL || undefined}
+								alt=""
+								className="absolute inset-0 size-full object-cover"
+							/>
+						)}
+						<span
+							className={`relative flex size-full flex-col items-center justify-center gap-2 p-3 ${preview || imageURL ? "bg-black/55 text-white" : "text-foreground"}`}
+						>
+							<ImagePlus aria-hidden="true" className="size-7" />
+							<span className="text-sm font-medium">
+								{preview || imageURL
+									? `Change ${label.toLowerCase()}`
+									: `Add ${label.toLowerCase()}`}
+							</span>
+							<span
+								className={`text-xs ${preview || imageURL ? "text-white/80" : "text-muted-foreground"}`}
+							>
+								Click or drop an image
+							</span>
+						</span>
+						<input
+							id={id}
+							type="file"
+							className="sr-only"
+							accept="image/jpeg,image/png,image/webp"
+							disabled={disabled}
+							onChange={(event) => {
+								selectFile(event.currentTarget.files?.[0]);
+								event.currentTarget.value = "";
+							}}
+						/>
+					</label>
+					<p className="text-xs text-muted-foreground">
+						JPEG, PNG or WebP, up to 30 MiB
+					</p>
+				</>
+			)}
 			<Dialog
 				open={Boolean(source)}
 				onOpenChange={(open) => {

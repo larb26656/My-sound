@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { AppBar, AppBarButton } from "#/components/layout/AppBar";
 import { AppMenuButton } from "#/components/layout/AppMenuButton";
+import { PageContainer } from "#/components/layout/PageContainer";
 import { Input } from "#/components/ui/input";
 import { useTracks } from "#/hooks/queries";
 import { useCreatePlaylist, usePlaylists } from "#/hooks/queries/usePlaylists";
@@ -75,7 +76,7 @@ export function HomePage() {
 	};
 
 	return (
-		<div className="mx-auto min-h-screen max-w-5xl bg-background pb-36 md:px-8">
+		<div className="min-h-screen bg-background pb-36">
 			<AppBar
 				title="My sound"
 				persistent
@@ -98,7 +99,7 @@ export function HomePage() {
 					</AppBarButton>
 				}
 			/>
-			<main className="space-y-9 px-4 pt-4 sm:px-6 sm:pt-6 md:px-0">
+			<PageContainer className="space-y-9 pt-4 sm:pt-6">
 				{searchOpen && (
 					<Input
 						autoFocus
@@ -121,7 +122,7 @@ export function HomePage() {
 					isError={playlistsQuery.isError}
 					onCreate={() => setCreateOpen(true)}
 				/>
-			</main>
+			</PageContainer>
 			<CreatePlaylistDialog
 				open={createOpen}
 				onOpenChange={(open) => {
