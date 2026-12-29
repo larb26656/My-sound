@@ -1,35 +1,53 @@
-import { Music2, Play } from "lucide-react";
+import { Plus } from "lucide-react";
+import { useState } from "react";
 import { EmptyState } from "#/components/EmptyState";
 import { ErrorState } from "#/components/ErrorState";
-import { AppBar } from "#/components/layout/AppBar";
+import { AppBar, AppBarButton } from "#/components/layout/AppBar";
 import { AppMenuButton } from "#/components/layout/AppMenuButton";
 import { Button } from "#/components/ui/button";
-import { useTracks } from "#/hooks/queries";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "#/components/ui/dialog";
+import { useDeleteTrack, useEditTrack, useTracks } from "#/hooks/queries";
+import type { Track } from "#/lib/api/tracks";
 import { usePlayerStore } from "#/stores/player";
+import { AddTrackToPlaylistDialog } from "./AddTrackToPlaylistDialog";
+import { CreateTrackDialog } from "./CreateTrackDialog";
+import { EditTrackDialog } from "./EditTrackDialog";
+import { TrackListItem } from "./TrackListItem";
 
 export function TracksPage() {
 	const query = useTracks();
 	const selectTrack = usePlayerStore((state) => state.selectTrack);
+	const [trackToAdd, setTrackToAdd] = useState<Track | undefined>();
+	const [createOpen, setCreateOpen] = useState(false);
+	const [trackToEdit, setTrackToEdit] = useState<Track | undefined>();
+	const [trackToDelete, setTrackToDelete] = useState<Track | undefined>();
+	const editTrack = useEditTrack();
+	const deleteTrack = useDeleteTrack();
 	const tracks = query.data?.pages.flatMap((page) => page.tracks) ?? [];
 
 	return (
 		<>
-			<AppBar title="Tracks" left={<AppMenuButton />} />
-			<section className="mx-auto max-w-3xl space-y-6 p-5 sm:px-8 md:py-12">
-				<div className="flex items-center gap-5 py-5 sm:gap-7">
-					<div className="grid size-28 shrink-0 place-items-center rounded-2xl bg-[#171b27] text-white shadow-xl shadow-black/15 sm:size-36">
-						<Music2 className="size-10" strokeWidth={1.2} aria-hidden="true" />
-					</div>
-					<div>
-						<p className="text-sm text-muted-foreground">
-							Your music collection
-						</p>
-						<h1 className="mt-1 text-3xl font-bold tracking-tight">Tracks</h1>
-						<p className="mt-2 text-sm text-muted-foreground">
-							{tracks.length} {tracks.length === 1 ? "track" : "tracks"}
-						</p>
-					</div>
-				</div>
+			<AppBar
+				title="Tracks"
+				persistent
+				left={<AppMenuButton />}
+				right={
+					<AppBarButton
+						aria-label="Add Track"
+						onClick={() => setCreateOpen(true)}
+					>
+						<Plus />
+					</AppBarButton>
+				}
+			/>
+			<section className="mx-auto max-w-3xl space-y-5 px-5 pt-3 sm:px-8 sm:pt-5 md:space-y-8 md:py-10">
 				{query.isPending ? (
 					<output className="block text-sm text-muted-foreground">
 						Loading tracks...
@@ -52,33 +70,17 @@ export function TracksPage() {
 					/>
 				) : (
 					<>
-						<ul className="space-y-1">
+						<ul className="space-y-2 sm:space-y-1">
 							{tracks.map((track, index) => (
-								<li
+								<TrackListItem
 									key={track.id ?? `missing-id-${index}`}
-									className="flex min-h-16 items-center gap-4 rounded-xl px-1 transition-colors hover:bg-muted"
-								>
-									<span className="w-7 shrink-0 text-sm tabular-nums text-muted-foreground">
-										{String(index + 1).padStart(2, "0")}
-									</span>
-									<div className="min-w-0 flex-1">
-										<p className="truncate text-sm font-semibold">
-											{track.title || "Untitled track"}
-										</p>
-										<p className="mt-1 truncate text-sm text-muted-foreground">
-											{track.artist || "Unknown artist"}
-										</p>
-									</div>
-									<Button
-										variant="ghost"
-										size="icon"
-										aria-label={`Play ${track.title || "track"}`}
-										disabled={!track.id}
-										onClick={() => void selectTrack(track)}
-									>
-										<Play className="size-4" fill="currentColor" />
-									</Button>
-								</li>
+									track={track}
+									index={index}
+									onPlay={(selectedTrack) => void selectTrack(selectedTrack)}
+									onEdit={setTrackToEdit}
+									onDelete={setTrackToDelete}
+									onAddToPlaylist={setTrackToAdd}
+								/>
 							))}
 						</ul>
 						{query.isFetchNextPageError && (
@@ -98,6 +100,77 @@ export function TracksPage() {
 					</>
 				)}
 			</section>
+			<AddTrackToPlaylistDialog
+				track={trackToAdd}
+				open={!!trackToAdd}
+				onOpenChange={(open) => {
+					if (!open) setTrackToAdd(undefined);
+				}}
+			/>
+			<CreateTrackDialog open={createOpen} onOpenChange={setCreateOpen} />
+			<EditTrackDialog
+				track={trackToEdit}
+				open={!!trackToEdit}
+				pending={editTrack.isPending}
+				error={editTrack.isError ? editTrack.error.message : undefined}
+				onOpenChange={(open) => {
+					if (!open) {
+						setTrackToEdit(undefined);
+						editTrack.reset();
+					}
+				}}
+				onSubmit={(values) => {
+					if (!trackToEdit?.id) return;
+					void editTrack
+						.mutateAsync({ id: trackToEdit.id, values })
+						.then(() => setTrackToEdit(undefined));
+				}}
+			/>
+			<Dialog
+				open={!!trackToDelete}
+				onOpenChange={(open) => {
+					if (!open) {
+						setTrackToDelete(undefined);
+						deleteTrack.reset();
+					}
+				}}
+			>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>Delete track?</DialogTitle>
+						<DialogDescription>
+							“{trackToDelete?.title}” will be deleted from your library and
+							removed from every playlist.
+						</DialogDescription>
+					</DialogHeader>
+					{deleteTrack.isError && (
+						<p role="alert" className="text-sm text-destructive">
+							{deleteTrack.error.message}
+						</p>
+					)}
+					<DialogFooter>
+						<Button
+							variant="outline"
+							disabled={deleteTrack.isPending}
+							onClick={() => setTrackToDelete(undefined)}
+						>
+							Cancel
+						</Button>
+						<Button
+							variant="destructive"
+							disabled={deleteTrack.isPending}
+							onClick={() => {
+								if (!trackToDelete?.id) return;
+								void deleteTrack
+									.mutateAsync(trackToDelete.id)
+									.then(() => setTrackToDelete(undefined));
+							}}
+						>
+							{deleteTrack.isPending ? "Deleting..." : "Delete track"}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</>
 	);
 }

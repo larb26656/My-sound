@@ -9,3 +9,9 @@ export const trackKeys = {
 	list: (pageSize?: number) => [...trackKeys.lists(), { pageSize }] as const,
 	detail: (id: string) => [...trackKeys.all, "detail", id] as const,
 };
+
+export const playlistKeys = {
+	all: ["playlists"] as const,
+	lists: () => [...playlistKeys.all, "list"] as const,
+	detail: (id: string) => [...playlistKeys.all, "detail", id] as const,
+};

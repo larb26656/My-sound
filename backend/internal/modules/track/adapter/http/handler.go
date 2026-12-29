@@ -17,6 +17,7 @@ func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	r.GET("/:id", h.get)
 	r.GET("/:id/audio", h.getAudio)
 	r.PUT("/:id/metadata", h.editMetadata)
+	r.DELETE("/:id", h.delete)
 	r.POST("/:id/audio/uploads", h.startAudioUpload)
 	r.POST("/:id/audio/uploads/:fileId/confirm", h.confirmAudioUpload)
 }
@@ -85,6 +86,22 @@ func (h *Handler) editMetadata(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, httpx.Success(toResponse(t)))
+}
+
+// @Summary Delete a track from the library
+// @Tags Tracks
+// @Security BearerAuth
+// @Param id path string true "Track ID"
+// @Success 204
+// @Failure 401 {object} httpx.ErrorResponse
+// @Failure 404 {object} httpx.ErrorResponse
+// @Router /api/v1/tracks/{id} [delete]
+func (h *Handler) delete(c *gin.Context) {
+	if err := h.svc.Delete(c.Request.Context(), c.Param("id")); err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.Status(http.StatusNoContent)
 }
 
 // @Summary List tracks, newest first

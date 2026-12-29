@@ -66,6 +66,13 @@ func (s *Service) EditMetadata(ctx context.Context, id string, input EditMetadat
 	return track, nil
 }
 
+func (s *Service) Delete(ctx context.Context, id string) error {
+	if err := s.repo.Delete(ctx, id); err != nil {
+		return fmt.Errorf("delete track: %w", err)
+	}
+	return nil
+}
+
 func validateMetadata(title, artist string) error {
 	if strings.TrimSpace(title) == "" || strings.TrimSpace(artist) == "" {
 		return apperr.InvalidInput.New("Title and artist are required")

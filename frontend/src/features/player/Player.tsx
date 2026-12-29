@@ -1,5 +1,6 @@
 import { ChevronDown, Music2, Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "#/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#/components/ui/drawer";
 import { usePlayerStore } from "#/stores/player";
 
@@ -85,7 +86,7 @@ export function Player() {
 				}}
 			/>
 			{track && (
-				<div className="fixed inset-x-4 bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto max-w-2xl rounded-2xl bg-[#191d2a] text-white shadow-xl md:bottom-4">
+				<div className="fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto rounded-2xl border border-border/70 bg-card/95 text-card-foreground shadow-xl shadow-black/10 backdrop-blur-xl md:inset-x-auto md:right-4 md:bottom-4 md:left-[calc(var(--sidebar-width,260px)+1rem)] md:w-[calc(100%-var(--sidebar-width,260px)-2rem)] md:mx-0">
 					<div className="flex items-center gap-3 p-3">
 						<button
 							type="button"
@@ -93,8 +94,8 @@ export function Player() {
 							className="flex min-w-0 flex-1 items-center gap-3 text-left"
 							aria-label={`Open player for ${title}`}
 						>
-							<span className="grid size-11 shrink-0 place-items-center rounded-lg bg-white/10">
-								<Music2 aria-hidden="true" />
+							<span className="grid size-12 shrink-0 place-items-center rounded-xl bg-muted text-foreground">
+								<Music2 className="size-5" aria-hidden="true" />
 							</span>
 							<span className="min-w-0">
 								<span className="block truncate font-semibold">{title}</span>
@@ -103,19 +104,20 @@ export function Player() {
 								</span>
 							</span>
 						</button>
-						<button
+						<Button
 							type="button"
 							onClick={toggle}
 							disabled={status !== "ready"}
 							aria-label={playing ? "Pause" : "Play"}
-							className="rounded-full bg-white p-3 text-[#191d2a] disabled:opacity-40"
+							size="icon-lg"
+							className="shrink-0"
 						>
 							{playing ? <Pause /> : <Play />}
-						</button>
+						</Button>
 					</div>
-					<div className="h-1 overflow-hidden rounded-b-2xl bg-white/10">
+					<div className="h-1 overflow-hidden rounded-b-2xl bg-muted">
 						<div
-							className="h-full bg-white/70"
+							className="h-full bg-primary"
 							style={{
 								width: `${duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0}%`,
 							}}
@@ -148,21 +150,22 @@ export function Player() {
 					className="h-dvh max-h-dvh rounded-none border-0 bg-background px-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] pt-[calc(1rem+env(safe-area-inset-top,0px))] [--drawer-content-max-height:100dvh] [--drawer-content-height:100dvh]"
 				>
 					<div className="mx-auto flex w-full max-w-lg items-center">
-						<button
+						<Button
 							type="button"
 							onClick={close}
+							variant="ghost"
+							size="icon"
 							aria-label="Close player"
-							className="rounded-full p-2"
 						>
 							<ChevronDown />
-						</button>
+						</Button>
 						<DrawerTitle className="flex-1 text-center text-sm font-medium">
 							Now playing
 						</DrawerTitle>
 						<span className="w-10" />
 					</div>
 					<div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-8 py-8">
-						<div className="grid aspect-square max-h-[45vh] place-items-center rounded-[2rem] bg-muted shadow-xl">
+						<div className="mx-auto grid aspect-square w-full max-h-[45vh] max-w-[45vh] place-items-center rounded-[2rem] bg-muted shadow-xl">
 							<Music2
 								className="size-24 text-muted-foreground"
 								aria-hidden="true"
@@ -193,15 +196,16 @@ export function Player() {
 							</div>
 						</div>
 						<div className="flex justify-center">
-							<button
+							<Button
 								type="button"
 								onClick={toggle}
 								disabled={status !== "ready"}
 								aria-label={playing ? "Pause" : "Play"}
-								className="rounded-full bg-primary p-5 text-primary-foreground disabled:opacity-40"
+								size="icon-lg"
+								className="size-14"
 							>
 								{playing ? <Pause /> : <Play />}
-							</button>
+							</Button>
 						</div>
 						{status === "loading" && <output>Loading audio...</output>}
 						{status === "error" && (

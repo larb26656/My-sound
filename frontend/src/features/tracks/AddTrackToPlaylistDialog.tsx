@@ -1,0 +1,94 @@
+import { Button } from "#/components/ui/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+} from "#/components/ui/dialog";
+import {
+	useAddTrackToPlaylist,
+	usePlaylists,
+} from "#/hooks/queries/usePlaylists";
+import type { Track } from "#/lib/api/tracks";
+
+export function AddTrackToPlaylistDialog({
+	track,
+	open,
+	onOpenChange,
+}: {
+	track?: Track;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+}) {
+	const playlistsQuery = usePlaylists();
+	const addTrack = useAddTrackToPlaylist();
+	const addTo = (playlistId: string) => {
+		if (!track?.id) return;
+		void addTrack
+			.mutateAsync({ playlistId, trackId: track.id })
+			.then(() => onOpenChange(false))
+			.catch(() => undefined);
+	};
+
+	return (
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle>Add track to playlist</DialogTitle>
+					<DialogDescription>
+						Choose where to add {track?.title || "this track"}.
+					</DialogDescription>
+				</DialogHeader>
+				<div className="max-h-72 space-y-1 overflow-y-auto">
+					{playlistsQuery.isPending ? (
+						<p className="p-3 text-sm text-muted-foreground">
+							Loading playlists...
+						</p>
+					) : playlistsQuery.isError ? (
+						<p role="alert" className="p-3 text-sm text-destructive">
+							Could not load playlists.
+						</p>
+					) : playlistsQuery.data.length === 0 ? (
+						<p className="p-3 text-sm text-muted-foreground">
+							Create a playlist first, then add this track.
+						</p>
+					) : (
+						<ul className="space-y-1">
+							{playlistsQuery.data.map(
+								(playlist) =>
+									playlist.id && (
+										<li key={playlist.id}>
+											<Button
+												type="button"
+												variant="ghost"
+												className="h-auto w-full justify-start px-3 py-2 text-left"
+												disabled={addTrack.isPending}
+												onClick={() => addTo(playlist.id ?? "")}
+											>
+												<span className="min-w-0">
+													<span className="block truncate">
+														{playlist.name || "Untitled playlist"}
+													</span>
+													{playlist.description && (
+														<span className="block truncate text-xs font-normal text-muted-foreground">
+															{playlist.description}
+														</span>
+													)}
+												</span>
+											</Button>
+										</li>
+									),
+							)}
+						</ul>
+					)}
+				</div>
+				{addTrack.isError && (
+					<p role="alert" className="text-sm text-destructive">
+						{addTrack.error.message}
+					</p>
+				)}
+			</DialogContent>
+		</Dialog>
+	);
+}

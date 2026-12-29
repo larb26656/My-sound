@@ -53,6 +53,9 @@ export async function editTrack(id: string, values: EditTrackInput) {
 	return (await api<Track>(`${trackPath(id)}/metadata`, json("PUT", values)))
 		.data;
 }
+export async function deleteTrack(id: string) {
+	await api<void>(trackPath(id), { method: "DELETE" });
+}
 export async function startTrackUpload(id: string, filename: string) {
 	return (
 		await api<TrackUpload>(

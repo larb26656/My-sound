@@ -1,0 +1,68 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { CreatePlaylistInput } from "#/lib/api/playlists";
+import {
+	addTrackToPlaylist,
+	createPlaylist,
+	getPlaylist,
+	listPlaylists,
+} from "#/lib/api/playlists";
+import { playlistKeys } from "#/lib/query-keys";
+
+export function usePlaylists() {
+	return useQuery({ queryKey: playlistKeys.lists(), queryFn: listPlaylists });
+}
+
+export function usePlaylist(id: string) {
+	return useQuery({
+		queryKey: playlistKeys.detail(id),
+		queryFn: () => getPlaylist(id),
+		enabled: !!id,
+	});
+}
+
+export function useCreatePlaylist() {
+	const client = useQueryClient();
+	return useMutation({
+		mutationFn: (values: CreatePlaylistInput) => createPlaylist(values),
+		onSuccess: () =>
+			client.invalidateQueries({ queryKey: playlistKeys.lists() }),
+	});
+}
+
+export function useAddTracksToPlaylist(playlistId: string) {
+	const client = useQueryClient();
+	return useMutation({
+		mutationFn: async (trackIds: string[]) => {
+			const added = [];
+			for (const trackId of trackIds) {
+				added.push(await addTrackToPlaylist(playlistId, trackId));
+			}
+			return added;
+		},
+		onSettled: async () => {
+			await Promise.all([
+				client.invalidateQueries({ queryKey: playlistKeys.detail(playlistId) }),
+				client.invalidateQueries({ queryKey: playlistKeys.lists() }),
+			]);
+		},
+	});
+}
+
+export function useAddTrackToPlaylist() {
+	const client = useQueryClient();
+	return useMutation({
+		mutationFn: ({
+			playlistId,
+			trackId,
+		}: {
+			playlistId: string;
+			trackId: string;
+		}) => addTrackToPlaylist(playlistId, trackId),
+		onSettled: async (_data, _error, { playlistId }) => {
+			await Promise.all([
+				client.invalidateQueries({ queryKey: playlistKeys.detail(playlistId) }),
+				client.invalidateQueries({ queryKey: playlistKeys.lists() }),
+			]);
+		},
+	});
+}

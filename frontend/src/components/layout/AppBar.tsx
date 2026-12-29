@@ -25,12 +25,14 @@ export function AppBar({
 	left,
 	right,
 	persistent = false,
+	centerTitle = false,
 	className,
 }: {
 	title?: string;
 	left?: ReactNode;
 	right?: ReactNode;
 	persistent?: boolean;
+	centerTitle?: boolean;
 	className?: string;
 }) {
 	return (
@@ -41,10 +43,16 @@ export function AppBar({
 				className,
 			)}
 		>
-			<div className="mx-auto flex h-16 w-full max-w-3xl items-center gap-2 px-4 sm:px-6">
+			<div className="relative mx-auto flex h-16 w-full max-w-3xl items-center gap-2 px-4 sm:px-6">
 				{left}
 				{title && (
-					<h1 className="min-w-0 flex-1 truncate text-lg font-semibold">
+					<h1
+						className={cn(
+							"min-w-0 flex-1 truncate text-lg font-semibold",
+							centerTitle &&
+								"pointer-events-none absolute left-1/2 w-max max-w-[calc(100%-8rem)] -translate-x-1/2 text-center",
+						)}
+					>
 						{title}
 					</h1>
 				)}
