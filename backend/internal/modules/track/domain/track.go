@@ -45,3 +45,10 @@ func (t *Track) EditMetadata(title, artist string, now time.Time) {
 	t.Artist = artist
 	t.UpdatedAt = now.UTC()
 }
+
+// AttachAudio associates a confirmed file with the track.
+func (t *Track) AttachAudio(fileID string, now time.Time) {
+	t.AudioFileID = &fileID
+	t.State = Ready
+	t.UpdatedAt = now.UTC()
+}

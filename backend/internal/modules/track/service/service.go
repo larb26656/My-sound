@@ -129,9 +129,7 @@ func (s *Service) ConfirmAudioUpload(ctx context.Context, id, fileID string) (*d
 			rejection = result.RejectionReason
 			return nil
 		}
-		track.AudioFileID = &fileID
-		track.State = domain.Ready
-		track.UpdatedAt = s.now().UTC()
+		track.AttachAudio(fileID, s.now())
 		return s.repo.UpdateState(ctx, track)
 	})
 	if err != nil {
