@@ -37,7 +37,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-test("lists Notes, Tracks, and Settings in the main menu", () => {
+test("lists Tracks and Settings in the main menu", () => {
 	testingRender(<AppSidebar />);
 
 	const mainNav = screen.getByRole("navigation", { name: "Main navigation" });

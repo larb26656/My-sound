@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { MobileNavigation } from "#/components/layout/MobileNavigation";
 
-// Dock for the mobile Notes destination.
+// Dock for mobile navigation.
 // The desktop sidebar and the <main> column live on `_shell`. This route is pathless.
 export const Route = createFileRoute("/_app/_shell/_main")({
 	component: DockLayout,

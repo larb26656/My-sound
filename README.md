@@ -1,17 +1,17 @@
 # My Sound
 
-A starter full-stack template: Go modular-monolith backend, React + TypeScript frontend, SQLite persistence, and JWT login. It carries one end-to-end example module — **Notes** — showing every layer of the house style, ready to be copied for real modules.
+A self-hosted music application with a Go backend, React frontend, SQLite persistence, and JWT login.
 
 ## Features
 
-- **Notes example module** — create, read, update, and delete Notes end to end: domain, service, repository port, SQLite adapter, HTTP adapter, migration, tests, and a React feature page.
+- **Music library** — upload tracks, organize playlists, and resume playback.
 - **Login** — JWT access tokens with rotating refresh tokens and Session revocation.
 - **OpenAPI-first API client** — the HTTP contract is annotated in Go, generated into `swagger.json`, and typed into the frontend wire client.
 - **Local persistence** — SQLite with Goose migrations.
 
 ## Quick start
 
-Run commands from the repository root. You need Node.js compatible with Vite (20.19+ or 22.12+), pnpm, and Docker Compose. Local backend development requires Go 1.25+ and Make.
+Run commands from the repository root. Docker Compose is required to run the container. Frontend development requires Node.js 20.19+ or 22.12+ and pnpm; local backend development requires Go 1.25.7+, Make, and FFmpeg (`ffprobe` on `PATH`).
 
 Start the application with Docker Compose (set `MY_SOUND_PASSWORD` and `MY_SOUND_JWT_SECRET` in your shell or a root `.env` file first):
 
@@ -20,7 +20,7 @@ docker compose up -d --build
 curl -f http://localhost:8080/healthz
 ```
 
-The image applies Goose migrations and serves the app at **http://localhost:8080/**. SQLite data persists in `backend/data/plot.db` on the host. Sign in with the configured username and password.
+The image applies Goose migrations and serves the app at **http://localhost:8080/**. SQLite data and uploaded files persist under `backend/data/` on the host. Sign in with the configured username (default `admin`) and password.
 
 For frontend development with hot reload, start Vite separately (the dev server proxies `/api` to `http://localhost:8080`):
 
@@ -35,11 +35,13 @@ Open **http://localhost:3000/**.
 ### Run the backend without Docker
 
 ```bash
-make backend:migrate
+cp backend/.env.example backend/.env
+# Update the username, password, and JWT secret in backend/.env.
+DATABASE_PATH=data/my-sound.db make backend:migrate
 make backend:dev
 ```
 
-Both default to `backend/data/plot.db`. For `make backend:dev`, copy `backend/.env.example` to `backend/.env` — the Makefile loads it before starting the API.
+The migration command above uses the database path from `backend/.env.example`; `make backend:dev` loads `backend/.env`. The migration command does not load that file, so pass the same `DATABASE_PATH` explicitly if you change it.
 
 ## Configuration
 
@@ -56,11 +58,18 @@ The backend reads environment variables; defaults are in [backend/.env.example](
 | `MY_SOUND_ACCESS_TTL` | `15m` | Access token lifetime |
 | `MY_SOUND_REFRESH_TTL` | `168h` | Refresh token / Session lifetime |
 | `MY_SOUND_API_KEY` | _(empty)_ | Optional shared Bearer for `/api/v1` (scripts); empty = JWT login only |
+| `MY_SOUND_FILE_STORAGE_ROOT` | `data/files` | Upload storage path relative to the backend working directory; Compose uses `/data/files` |
+| `MY_SOUND_FILE_BYTE_LIMIT` | `52428800` | Maximum upload size in bytes (50 MiB) |
+| `MY_SOUND_FILE_MAX_LIFETIME` | `24h` | Maximum lifetime for upload links |
 | `VITE_API_PROXY_TARGET` | `http://localhost:8080` | Backend target for the Vite development proxy |
 | `VITE_API_BASE_URL` | `/api/v1` | Frontend API base URL |
 | `VITE_MY_SOUND_API_KEY` | _(empty)_ | Optional: same secret as `MY_SOUND_API_KEY` for non-login clients |
 
-The backend prefix is defined in `backend/internal/bootstrap/config.go`; deployment configuration and Vite environment names must also be updated when adapting this project as a template.
+Vite environment variables are applied when building the frontend; they are not container runtime settings.
+
+## Container release
+
+The `Check and publish image` workflow runs the shared checks on pushes to `main`, then builds and publishes a `linux/amd64` image to `ghcr.io/<owner>/<repository>` with `latest` and commit SHA tags. The repository must allow GitHub Actions to write packages. Pull the image by SHA for reproducible deployments, and persist `/data` for the SQLite database and uploaded files. Configure the required `MY_SOUND_USERNAME`, `MY_SOUND_PASSWORD`, and `MY_SOUND_JWT_SECRET` environment variables when starting the container.
 
 ## Development
 
@@ -86,20 +95,20 @@ My-sound/
 ├── frontend/          # React + TypeScript, Vite, TanStack Router/Query, Tailwind CSS
 ├── backend/           # Go modular monolith with hexagonal ports and adapters
 │   ├── cmd/api/       # HTTP API
-│   ├── internal/      # auth and notes modules plus platform code
+│   ├── internal/      # auth, track, playlist, and other modules plus platform code
 │   ├── migrations/    # Goose SQL migrations
 │   └── data/          # Persistent local SQLite database
 └── docs/              # Architecture decisions, patterns, and agent guidance
 ```
 
-The backend uses Gin, SQLite, and Goose. API resources live under `/api/v1/auth` and `/api/v1/notes`; see `backend/internal/platform/apidocs/swagger.json`.
+The backend uses Gin, SQLite, and Goose. API resources include `/api/v1/auth`, `/api/v1/tracks`, and `/api/v1/playlists`; see `backend/internal/platform/apidocs/swagger.json`.
 
-To add a module, copy `backend/internal/modules/notes` and follow [docs/patterns/module-scaffold.md](docs/patterns/module-scaffold.md).
+To add a module, follow [docs/patterns/module-scaffold.md](docs/patterns/module-scaffold.md).
 
 ## Project documentation
 
-- [Domain glossary](GLOSSARY.md) — Note and Session terminology.
+- [Domain glossary](GLOSSARY.md) — application terminology.
 - [Architecture decisions](docs/adr/) — module boundaries and SQLite deployment.
 - [Backend patterns](docs/patterns/) — implementation conventions.
 
-Local backend development requires `ffprobe` (from FFmpeg) on `PATH` to confirm audio uploads. The Docker image includes it.
+The Docker image includes FFmpeg for confirming audio uploads.

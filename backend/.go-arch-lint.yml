@@ -16,7 +16,7 @@ components:
   repository: { in: 'modules/*/repository/**' }
   service: { in: 'modules/*/service/**' }
   adapter: { in: 'modules/*/adapter/**' }
-  bootstrap: { in: bootstrap }
+  bootstrap: { in: ['bootstrap', 'bootstrap/**'] }
   testkit: { in: ['testkit', 'testkit/**'] }
 
 deps:

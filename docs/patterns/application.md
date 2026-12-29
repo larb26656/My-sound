@@ -4,25 +4,7 @@
 
 Place module services in `internal/modules/{module}/service`. A service loads an aggregate, invokes its domain method, and persists the resulting state.
 
-```go
-type Service struct {
-    repo repository.Repository
-}
-
-func (s *Service) Publish(ctx context.Context, id uuid.UUID) (*domain.Product, error) {
-    p, err := s.repo.GetByID(ctx, id)
-    if err != nil {
-        return nil, fmt.Errorf("load product %s for publishing: %w", id, err)
-    }
-    if err := p.Publish(); err != nil {
-        return nil, fmt.Errorf("publish product %s: %w", id, err)
-    }
-    if err := s.repo.Update(ctx, p); err != nil {
-        return nil, fmt.Errorf("save published product %s: %w", id, err)
-    }
-    return p, nil
-}
-```
+See the [Track service](../../backend/internal/modules/track/service/service.go) for the application flow.
 
 Define operation inputs such as `CreateInput` in the service package. The HTTP adapter maps request DTOs to those inputs. Place service input types in `service/request.go` and dedicated result types in `service/response.go`; keep operation logic in the service implementation. Return domain types directly when a dedicated result type is unnecessary. Add operation context with `fmt.Errorf` and `%w` when returning errors. Wrapping preserves typed errors for callers that use `errors.As`. See the [application error pattern](./errors.md) for translating errors at a layer that knows their application meaning.
 
@@ -70,4 +52,4 @@ When the use case accepts an idempotency key, look up an existing result before 
 
 ## Cancellation and compensation
 
-Model cancellation as its own use case. When it must reverse effects across aggregates, such as restoring stock, releasing a coupon, and cancelling an order, apply those changes in a single transaction so the relevant invariants hold after cancellation.
+Model cancellation as its own use case. When it must reverse effects across aggregates, such as reversing related changes across modules, apply those changes in a single transaction so the relevant invariants hold after cancellation.

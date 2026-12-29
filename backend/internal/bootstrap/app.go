@@ -14,11 +14,11 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"github.com/go-playground/validator/v10"
 
+	trackmcp "github.com/larb26656/My-sound/backend/internal/bootstrap/mcp"
 	authhttp "github.com/larb26656/My-sound/backend/internal/modules/auth/adapter/http"
 	playbackhttp "github.com/larb26656/My-sound/backend/internal/modules/playback/adapter/http"
 	playlisthttp "github.com/larb26656/My-sound/backend/internal/modules/playlist/adapter/http"
 	trackhttp "github.com/larb26656/My-sound/backend/internal/modules/track/adapter/http"
-	trackmcp "github.com/larb26656/My-sound/backend/internal/modules/track/adapter/mcp"
 	"github.com/larb26656/My-sound/backend/internal/platform/apidocs"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"

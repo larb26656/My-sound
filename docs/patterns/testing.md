@@ -26,7 +26,7 @@ Add a case at another layer when it proves a different outcome. For example, tes
 - Prefer fixed timestamps and explicit synchronization for concurrent scenarios. Keep important actions and assertions visible in the test body.
 - Use the project's `gomock` generation pattern when mocks help isolate service orchestration. Generate mocks alongside the ports they implement. Assert call counts or ordering when those interactions affect correctness.
 - Use `testkit.NewDatabase(t)` for an isolated temporary SQLite database with production settings and migrations. Use `testkit.Migrate` for tests that own their database or need to reopen it. Seed data through domain factories and the owning adapter or service where practical.
-- Use `testkit.Request`, `testkit.DecodeSuccess[T]`, and `testkit.DecodeFailure` for HTTP assertions. Mount production routes and use the production error middleware to verify status, response fields, and stable error codes. Check persisted state when the scenario depends on a write. The [Notes handler tests](../../backend/internal/modules/notes/adapter/http/handler_test.go) show module-level routing and database setup.
+- Use `testkit.Request`, `testkit.DecodeSuccess[T]`, and `testkit.DecodeFailure` for HTTP assertions. Mount production routes and use the production error middleware to verify status, response fields, and stable error codes. Check persisted state when the scenario depends on a write. The [Playlist handler tests](../../backend/internal/bootstrap/playlist_test.go) show module-level routing and database setup.
 
 ## File naming and commands
 

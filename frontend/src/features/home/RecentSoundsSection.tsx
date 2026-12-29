@@ -1,8 +1,8 @@
-import type { Track } from "#/lib/api/tracks";
-import { ChevronRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
 import { SectionHeader } from "#/components/SectionHeader";
 import { buttonVariants } from "#/components/ui/button";
+import type { Track } from "#/lib/api/tracks";
 import { SoundCard } from "./SoundCard";
 
 type RecentSoundsSectionProps = {

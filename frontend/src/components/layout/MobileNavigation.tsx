@@ -16,9 +16,7 @@ export function MobileNavigation() {
 
 function FloatingNavigation({ pathname }: { pathname: string }) {
 	return (
-		<div
-			className="pointer-events-none fixed inset-x-0 bottom-0 z-20 md:hidden"
-		>
+		<div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 md:hidden">
 			<nav
 				aria-label="Main navigation"
 				className={cn(
@@ -53,9 +51,7 @@ function FloatingNavigation({ pathname }: { pathname: string }) {
 							aria-current={active ? "page" : undefined}
 							className={cn(
 								"flex min-h-12 min-w-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-[11px] font-medium outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-								active
-									? "text-primary"
-									: "text-muted-foreground",
+								active ? "text-primary" : "text-muted-foreground",
 							)}
 						>
 							<Icon className="size-[18px] shrink-0" aria-hidden="true" />

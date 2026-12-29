@@ -34,7 +34,7 @@ internal/modules/{module}/
 | `adapter/http` | Register routes in `handler.go`, bind transport inputs defined in `request.go`, and serialize DTOs defined in `response.go`. See [HTTP API pattern](./http.md). |
 | `adapter/sqlite` | Implement the repository port, map rows to domain values, and translate recognized storage errors. |
 
-Use domain terms for entity types and filenames. Name the port `repository.Repository` for a module with a single repository. Use unexported HTTP DTOs such as `createProductRequest` and `productResponse`.
+Use domain terms for entity types and filenames. Name the port `repository.Repository` for a module with a single repository. Use unexported HTTP DTOs such as `createTrackRequest` and `trackResponse`.
 
 ## Bootstrap wiring
 

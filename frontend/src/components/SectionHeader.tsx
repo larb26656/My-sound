@@ -7,9 +7,16 @@ type SectionHeaderProps = {
 	action?: ReactNode;
 };
 
-export function SectionHeader({ title, id, className, action }: SectionHeaderProps) {
+export function SectionHeader({
+	title,
+	id,
+	className,
+	action,
+}: SectionHeaderProps) {
 	return (
-		<div className={`mb-3 flex items-center justify-between gap-3 ${className ?? ""}`}>
+		<div
+			className={`mb-3 flex items-center justify-between gap-3 ${className ?? ""}`}
+		>
 			<h2 id={id} className="text-2xl font-bold">
 				{title}
 			</h2>

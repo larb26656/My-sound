@@ -44,21 +44,22 @@ test("stays visible while scrolling", () => {
 test("uses accessible names without visible labels and updates active destination", () => {
 	const { rerender } = render(<MobileNavigation />);
 
-	expect(screen.queryByText("Notes")).toBeNull();
 	expect(
 		screen.getByRole("link", { name: "Home" }).getAttribute("aria-current"),
 	).toBe("page");
 	expect(screen.getAllByRole("link")).toHaveLength(3);
-	expect(screen.getByRole("link", { name: "Tracks" }).getAttribute("href")).toBe(
-		"/tracks",
-	);
+	expect(
+		screen.getByRole("link", { name: "Tracks" }).getAttribute("href"),
+	).toBe("/tracks");
 	expect(
 		screen.getByRole("link", { name: "Playlists" }).getAttribute("href"),
 	).toBe("/playlists");
 	location.pathname = "/playlists";
 	rerender(<MobileNavigation />);
 	expect(
-		screen.getByRole("link", { name: "Playlists" }).getAttribute("aria-current"),
+		screen
+			.getByRole("link", { name: "Playlists" })
+			.getAttribute("aria-current"),
 	).toBe("page");
 	location.pathname = "/settings";
 
