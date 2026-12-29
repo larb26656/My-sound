@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ErrorState } from "#/components/ErrorState";
 import { Button } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import {
@@ -80,9 +81,17 @@ export function AddTracksDialog({
 							Loading tracks...
 						</p>
 					) : query.isError ? (
-						<p role="alert" className="p-4 text-sm text-destructive">
-							Could not load tracks.
-						</p>
+						<ErrorState
+							size="compact"
+							error={query.error}
+							title="Could not load tracks"
+							message="Please try again."
+							action={
+								<Button variant="outline" onClick={() => void query.refetch()}>
+									Try again
+								</Button>
+							}
+						/>
 					) : available.length === 0 ? (
 						<p className="p-4 text-sm text-muted-foreground">
 							{tracks.length === 0

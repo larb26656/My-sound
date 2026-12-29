@@ -1,3 +1,4 @@
+import { ErrorState } from "#/components/ErrorState";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -46,9 +47,20 @@ export function AddTrackToPlaylistDialog({
 							Loading playlists...
 						</p>
 					) : playlistsQuery.isError ? (
-						<p role="alert" className="p-3 text-sm text-destructive">
-							Could not load playlists.
-						</p>
+						<ErrorState
+							size="compact"
+							error={playlistsQuery.error}
+							title="Could not load playlists"
+							message="Please try again."
+							action={
+								<Button
+									variant="outline"
+									onClick={() => void playlistsQuery.refetch()}
+								>
+									Try again
+								</Button>
+							}
+						/>
 					) : playlistsQuery.data.length === 0 ? (
 						<p className="p-3 text-sm text-muted-foreground">
 							Create a playlist first, then add this track.

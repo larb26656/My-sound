@@ -1,9 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
+import { ErrorState } from "#/components/ErrorState";
 import { AppBar, AppBarButton } from "#/components/layout/AppBar";
 import { AppMenuButton } from "#/components/layout/AppMenuButton";
 import { PageContainer } from "#/components/layout/PageContainer";
+import { Button } from "#/components/ui/button";
 import { useCreatePlaylist, usePlaylists } from "#/hooks/queries/usePlaylists";
 import { uploadCover } from "#/lib/api/covers";
 import type { CreatePlaylistInput } from "#/lib/api/playlists";
@@ -67,9 +69,19 @@ export function PlaylistsPage() {
 				{playlistsQuery.isPending ? (
 					<p className="text-sm text-muted-foreground">Loading playlists...</p>
 				) : playlistsQuery.isError ? (
-					<p role="alert" className="text-sm text-destructive">
-						Could not load playlists.
-					</p>
+					<ErrorState
+						error={playlistsQuery.error}
+						title="Could not load playlists"
+						message="Please try again."
+						action={
+							<Button
+								variant="outline"
+								onClick={() => void playlistsQuery.refetch()}
+							>
+								Try again
+							</Button>
+						}
+					/>
 				) : playlistsQuery.data.length === 0 ? (
 					<div className="rounded-2xl border border-dashed p-8 text-center">
 						<p className="text-sm text-muted-foreground">

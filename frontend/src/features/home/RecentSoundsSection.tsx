@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
+import { ErrorState } from "#/components/ErrorState";
 import { SectionHeader } from "#/components/SectionHeader";
-import { buttonVariants } from "#/components/ui/button";
+import { Button, buttonVariants } from "#/components/ui/button";
 import type { Track } from "#/lib/api/tracks";
 import { SoundCard } from "./SoundCard";
 
@@ -9,6 +10,7 @@ type RecentSoundsSectionProps = {
 	sounds: Track[];
 	isPending: boolean;
 	isError: boolean;
+	onRetry: () => void;
 	onSelect: (sound: Track) => void;
 };
 
@@ -16,6 +18,7 @@ export function RecentSoundsSection({
 	sounds,
 	isPending,
 	isError,
+	onRetry,
 	onSelect,
 }: RecentSoundsSectionProps) {
 	return (
@@ -37,9 +40,17 @@ export function RecentSoundsSection({
 			{isPending ? (
 				<p className="text-sm text-muted-foreground">Loading sounds...</p>
 			) : isError ? (
-				<p role="alert" className="text-sm text-destructive">
-					Could not load sounds.
-				</p>
+				<ErrorState
+					size="compact"
+					error="Could not load sounds."
+					title="Could not load sounds"
+					message="Please try again."
+					action={
+						<Button variant="outline" onClick={onRetry}>
+							Try again
+						</Button>
+					}
+				/>
 			) : sounds.length === 0 ? (
 				<p className="text-sm text-muted-foreground">No sounds found.</p>
 			) : (

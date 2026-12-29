@@ -74,13 +74,15 @@ export function HomePage() {
 				<RecentSoundsSection
 					sounds={recentSounds}
 					isPending={tracksQuery.isPending}
-					isError={tracksQuery.isError}
+					isError={tracksQuery.isError && !tracksQuery.data}
+					onRetry={() => void tracksQuery.refetch()}
 					onSelect={(track) => void selectTrack(track)}
 				/>
 				<PlaylistSection
 					playlists={playlistsQuery.data ?? []}
 					isPending={playlistsQuery.isPending}
-					isError={playlistsQuery.isError}
+					isError={playlistsQuery.isError && !playlistsQuery.data}
+					onRetry={() => void playlistsQuery.refetch()}
 					onCreate={() => setCreateOpen(true)}
 				/>
 			</PageContainer>

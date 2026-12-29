@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { EditCoverDialog } from "#/components/EditCoverDialog";
+import { ErrorState } from "#/components/ErrorState";
 import { AppBar, AppBarBackButton } from "#/components/layout/AppBar";
 import { PageContainer } from "#/components/layout/PageContainer";
+import { Button } from "#/components/ui/button";
 import {
 	useAddTracksToPlaylist,
 	useEditPlaylist,
@@ -58,9 +60,28 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
 
 	if (playlistQuery.isError || !playlistQuery.data) {
 		return (
-			<p role="alert" className="p-6 text-sm text-destructive">
-				Could not load playlist.
-			</p>
+			<>
+				<AppBar
+					title="Playlist"
+					persistent
+					left={<AppBarBackButton to="/playlists" />}
+				/>
+				<PageContainer>
+					<ErrorState
+						error={playlistQuery.error ?? "Could not load playlist."}
+						title="Could not load playlist"
+						message="Please try again."
+						action={
+							<Button
+								variant="outline"
+								onClick={() => void playlistQuery.refetch()}
+							>
+								Try again
+							</Button>
+						}
+					/>
+				</PageContainer>
+			</>
 		);
 	}
 	const existingTrackIds = (playlistQuery.data.tracks ?? []).flatMap((track) =>

@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
+import { ErrorState } from "#/components/ErrorState";
 import { SectionHeader } from "#/components/SectionHeader";
 import { Button, buttonVariants } from "#/components/ui/button";
 import type { components } from "#/lib/api/schema";
@@ -12,6 +13,7 @@ type PlaylistSectionProps = {
 	playlists: Playlist[];
 	isPending: boolean;
 	isError: boolean;
+	onRetry: () => void;
 	onCreate: () => void;
 };
 
@@ -19,6 +21,7 @@ export function PlaylistSection({
 	playlists,
 	isPending,
 	isError,
+	onRetry,
 	onCreate,
 }: PlaylistSectionProps) {
 	return (
@@ -48,9 +51,17 @@ export function PlaylistSection({
 			{isPending ? (
 				<p className="text-sm text-muted-foreground">Loading playlists...</p>
 			) : isError ? (
-				<p role="alert" className="text-sm text-destructive">
-					Could not load playlists.
-				</p>
+				<ErrorState
+					size="compact"
+					error="Could not load playlists."
+					title="Could not load playlists"
+					message="Please try again."
+					action={
+						<Button variant="outline" onClick={onRetry}>
+							Try again
+						</Button>
+					}
+				/>
 			) : playlists.length === 0 ? (
 				<div className="rounded-2xl border border-dashed p-6 text-center">
 					<p className="text-sm text-muted-foreground">
