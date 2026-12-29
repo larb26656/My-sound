@@ -1,0 +1,163 @@
+package service
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/larb26656/plot/backend/internal/modules/file/adapter/local"
+	filesqlite "github.com/larb26656/plot/backend/internal/modules/file/adapter/sqlite"
+	"github.com/larb26656/plot/backend/internal/modules/file/api"
+	"github.com/larb26656/plot/backend/internal/modules/file/repository"
+	"github.com/larb26656/plot/backend/internal/platform/apperr"
+	"github.com/larb26656/plot/backend/internal/platform/database"
+	"github.com/larb26656/plot/backend/internal/testkit"
+	"github.com/stretchr/testify/require"
+)
+
+type fixture struct {
+	service *Service
+	store   *local.Store
+	db      *database.Pool
+}
+
+func newFixture(t *testing.T) fixture {
+	t.Helper()
+	db := testkit.NewDatabase(t)
+	repo := filesqlite.NewRepository(db)
+	store, err := local.New(t.TempDir(), func(ctx context.Context, id string) (local.File, error) {
+		file, err := repo.GetByID(ctx, id)
+		if err != nil {
+			return local.File{}, err
+		}
+		return local.File{Location: repository.FileLocation{FileID: file.ID, Bucket: file.Bucket(), ObjectKey: file.ObjectKey()}, State: file.State(), ByteLimit: file.ByteLimit, MediaType: file.VerifiedMediaType(), Public: file.Bucket() == "public"}, nil
+	})
+	require.NoError(t, err)
+	svc, err := New(repo, store, Config{Buckets: map[string]bool{"public": true, "private": false}, Validators: map[string]Validator{"example": func(_ context.Context, r io.Reader) (string, error) {
+		b, err := io.ReadAll(r)
+		if err != nil {
+			return "", err
+		}
+		if string(b) != "valid" {
+			return "", ErrInvalidContent
+		}
+		return "application/example", nil
+	}}})
+	require.NoError(t, err)
+	return fixture{service: svc, store: store, db: db}
+}
+
+func start(t *testing.T, f fixture, bucket, key string) api.Upload {
+	t.Helper()
+	u, err := f.service.StartUpload(context.Background(), api.StartUploadInput{Bucket: bucket, ObjectKey: key, OriginalName: "track", AllowedMediaTypes: []string{"application/example"}, ValidatorID: "example", ByteLimit: 10})
+	require.NoError(t, err)
+	return u
+}
+
+func upload(f fixture, u api.Upload, contents string) int {
+	w := httptest.NewRecorder()
+	f.store.ServeHTTP(w, httptest.NewRequest(http.MethodPut, u.PutURL, bytes.NewBufferString(contents)))
+	return w.Code
+}
+
+func errorCode(t *testing.T, err error, code string) {
+	t.Helper()
+	var appErr *apperr.AppError
+	require.ErrorAs(t, err, &appErr)
+	require.Equal(t, code, appErr.Code)
+}
+
+func TestStartUpload(t *testing.T) {
+	f := newFixture(t)
+	u := start(t, f, "public", "track/one")
+	require.NotEmpty(t, u.FileID)
+	require.True(t, u.ExpiresAt.After(time.Now()))
+	require.Equal(t, http.StatusCreated, upload(f, u, "valid"))
+	_, err := f.service.StartUpload(context.Background(), api.StartUploadInput{Bucket: "public", ObjectKey: "track/one", OriginalName: "track", AllowedMediaTypes: []string{"text/plain"}})
+	errorCode(t, err, apperr.ResourceConflict.Code)
+	_, err = f.service.StartUpload(context.Background(), api.StartUploadInput{Bucket: "unknown"})
+	errorCode(t, err, apperr.InvalidInput.Code)
+}
+
+func TestRenewUpload(t *testing.T) {
+	f := newFixture(t)
+	u := start(t, f, "public", "track/renew")
+	renewed, err := f.service.RenewUpload(context.Background(), api.RenewUploadInput{FileID: u.FileID})
+	require.NoError(t, err)
+	require.Equal(t, u.FileID, renewed.FileID)
+	require.Equal(t, http.StatusCreated, upload(f, renewed, "valid"))
+	_, err = f.service.RenewUpload(context.Background(), api.RenewUploadInput{FileID: u.FileID})
+	errorCode(t, err, apperr.ResourceConflict.Code)
+}
+
+func TestConfirm(t *testing.T) {
+	t.Run("rolls ready state back with the caller transaction", func(t *testing.T) {
+		f := newFixture(t)
+		u := start(t, f, "private", "track/rollback")
+		require.Equal(t, http.StatusCreated, upload(f, u, "valid"))
+		rollback := errors.New("attachment failed")
+		err := f.db.WithinTransaction(context.Background(), func(ctx context.Context) error {
+			confirmation, err := f.service.Confirm(ctx, u.FileID)
+			require.NoError(t, err)
+			require.Equal(t, "application/example", confirmation.File.MediaType)
+			return rollback
+		})
+		require.ErrorIs(t, err, rollback)
+		_, err = f.service.GetReadURL(context.Background(), api.GetReadURLInput{FileID: u.FileID})
+		errorCode(t, err, apperr.ResourceNotFound.Code)
+		confirmation, err := f.service.Confirm(context.Background(), u.FileID)
+		require.NoError(t, err)
+		require.Equal(t, int64(5), confirmation.File.Size)
+		read, err := f.service.GetReadURL(context.Background(), api.GetReadURLInput{FileID: u.FileID})
+		require.NoError(t, err)
+		require.NotNil(t, read.ExpiresAt)
+		w := httptest.NewRecorder()
+		f.store.ServeHTTP(w, httptest.NewRequest(http.MethodGet, read.URL, nil))
+		require.Equal(t, http.StatusOK, w.Code)
+		require.Equal(t, "valid", w.Body.String())
+	})
+	t.Run("commits a rejection as a result and repeats it", func(t *testing.T) {
+		f := newFixture(t)
+		u := start(t, f, "public", "track/reject")
+		require.Equal(t, http.StatusCreated, upload(f, u, "invalid"))
+		var rejected api.Confirmation
+		err := f.db.WithinTransaction(context.Background(), func(ctx context.Context) error {
+			var err error
+			rejected, err = f.service.Confirm(ctx, u.FileID)
+			return err
+		})
+		require.NoError(t, err)
+		require.NotEmpty(t, rejected.RejectionReason)
+		again, err := f.service.Confirm(context.Background(), u.FileID)
+		require.NoError(t, err)
+		require.Equal(t, rejected.RejectionReason, again.RejectionReason)
+	})
+	t.Run("missing bytes leave the file pending", func(t *testing.T) {
+		f := newFixture(t)
+		u := start(t, f, "public", "track/missing")
+		_, err := f.service.Confirm(context.Background(), u.FileID)
+		require.ErrorIs(t, err, repository.ErrObjectNotFound)
+		require.Equal(t, http.StatusCreated, upload(f, u, "valid"))
+		_, err = f.service.Confirm(context.Background(), u.FileID)
+		require.NoError(t, err)
+	})
+	t.Run("detects media type from uploaded bytes", func(t *testing.T) {
+		f := newFixture(t)
+		u, err := f.service.StartUpload(context.Background(), api.StartUploadInput{Bucket: "public", ObjectKey: "image", OriginalName: "image.png", AllowedMediaTypes: []string{"image/png"}})
+		require.NoError(t, err)
+		w := httptest.NewRecorder()
+		f.store.ServeHTTP(w, httptest.NewRequest(http.MethodPut, u.PutURL, bytes.NewReader([]byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"))))
+		require.Equal(t, http.StatusCreated, w.Code)
+		confirmation, err := f.service.Confirm(context.Background(), u.FileID)
+		require.NoError(t, err)
+		require.Equal(t, "image/png", confirmation.File.MediaType)
+		read, err := f.service.GetReadURL(context.Background(), api.GetReadURLInput{FileID: u.FileID})
+		require.NoError(t, err)
+		require.Nil(t, read.ExpiresAt)
+	})
+}

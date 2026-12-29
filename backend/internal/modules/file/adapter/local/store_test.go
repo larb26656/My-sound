@@ -1,0 +1,138 @@
+package local
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/larb26656/plot/backend/internal/modules/file/domain"
+	"github.com/larb26656/plot/backend/internal/modules/file/repository"
+	"github.com/stretchr/testify/require"
+)
+
+func fixture(t *testing.T) (*Store, *File, string) {
+	t.Helper()
+	root := t.TempDir()
+	file := &File{Location: repository.FileLocation{FileID: uuid.NewString(), Bucket: "public", ObjectKey: "music/เพลง.mp3"}, State: domain.Pending, ByteLimit: 8, MediaType: "audio/mpeg", Public: true}
+	store, err := New(root, func(_ context.Context, id string) (File, error) {
+		if id != file.Location.FileID {
+			return File{}, errors.New("not found")
+		}
+		return *file, nil
+	})
+	require.NoError(t, err)
+	return store, file, root
+}
+
+func putURL(t *testing.T, s *Store, file *File) string {
+	t.Helper()
+	u, err := s.CreatePutURL(context.Background(), repository.PutURLInput{File: file.Location, ExpiresAt: time.Now().Add(time.Hour), ByteLimit: file.ByteLimit})
+	require.NoError(t, err)
+	return u
+}
+
+func request(s *Store, method, u string, body io.Reader) *httptest.ResponseRecorder {
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, httptest.NewRequest(method, u, body))
+	return w
+}
+
+func TestUpload(t *testing.T) {
+	t.Run("enforces limits and permits retry without overwriting", func(t *testing.T) {
+		s, file, _ := fixture(t)
+		u := putURL(t, s, file)
+		req := httptest.NewRequest(http.MethodPut, u, strings.NewReader("123456789"))
+		req.ContentLength = -1
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, req)
+		require.Equal(t, http.StatusRequestEntityTooLarge, w.Code)
+		require.Equal(t, http.StatusCreated, request(s, http.MethodPut, u, strings.NewReader("audio")).Code)
+		require.Equal(t, http.StatusConflict, request(s, http.MethodPut, u, strings.NewReader("other")).Code)
+		f, err := s.Open(context.Background(), file.Location)
+		require.NoError(t, err)
+		defer func() { _ = f.Close() }()
+		data, err := io.ReadAll(f)
+		require.NoError(t, err)
+		require.Equal(t, "audio", string(data))
+	})
+	t.Run("concurrent uploads create one object", func(t *testing.T) {
+		s, file, _ := fixture(t)
+		u := putURL(t, s, file)
+		codes := make(chan int, 2)
+		var wg sync.WaitGroup
+		for range 2 {
+			wg.Add(1)
+			go func() { defer wg.Done(); codes <- request(s, http.MethodPut, u, strings.NewReader("audio")).Code }()
+		}
+		wg.Wait()
+		close(codes)
+		got := []int{}
+		for code := range codes {
+			got = append(got, code)
+		}
+		require.ElementsMatch(t, []int{http.StatusCreated, http.StatusConflict}, got)
+	})
+	t.Run("interrupted writes leave object absent and allow retry", func(t *testing.T) {
+		s, file, _ := fixture(t)
+		u := putURL(t, s, file)
+		req := httptest.NewRequest(http.MethodPut, u, strings.NewReader("short"))
+		req.ContentLength = 8
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, req)
+		require.Equal(t, http.StatusBadRequest, w.Code)
+		_, err := s.Open(context.Background(), file.Location)
+		require.ErrorIs(t, err, repository.ErrObjectNotFound)
+		require.Equal(t, http.StatusCreated, request(s, http.MethodPut, u, strings.NewReader("audio")).Code)
+	})
+}
+
+func TestRead(t *testing.T) {
+	s, file, root := fixture(t)
+	u := putURL(t, s, file)
+	require.Equal(t, http.StatusCreated, request(s, http.MethodPut, u, strings.NewReader("audio")).Code)
+	public, err := s.PublicURL(context.Background(), file.Location)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusNotFound, request(s, http.MethodGet, public, nil).Code)
+	file.State = domain.Ready
+	req := httptest.NewRequest(http.MethodGet, public, nil)
+	req.Header.Set("Range", "bytes=1-3")
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, req)
+	require.Equal(t, http.StatusPartialContent, w.Code)
+	require.Equal(t, "udi", w.Body.String())
+	require.Equal(t, "audio/mpeg", w.Header().Get("Content-Type"))
+	file.Public = false
+	require.Equal(t, http.StatusForbidden, request(s, http.MethodGet, public, nil).Code)
+	private, err := s.CreateGetURL(context.Background(), repository.GetURLInput{File: file.Location, ExpiresAt: time.Now().Add(time.Hour)})
+	require.NoError(t, err)
+	reopened, err := New(root, s.lookup)
+	require.NoError(t, err)
+	require.Equal(t, "audio", request(reopened, http.MethodGet, private, nil).Body.String())
+	require.Equal(t, http.StatusForbidden, request(reopened, http.MethodPut, private, bytes.NewBufferString("x")).Code)
+	require.NoError(t, s.Delete(context.Background(), file.Location))
+	require.NoError(t, s.Delete(context.Background(), file.Location))
+	_, err = s.Open(context.Background(), file.Location)
+	require.ErrorIs(t, err, repository.ErrObjectNotFound)
+}
+
+func TestCapability(t *testing.T) {
+	s, file, _ := fixture(t)
+	u := putURL(t, s, file)
+	require.Equal(t, http.StatusForbidden, request(s, http.MethodPut, u+"x", strings.NewReader("a")).Code)
+	expired := time.Now().Add(-time.Minute).Unix()
+	exp := strconv.FormatInt(expired, 10)
+	q := url.Values{"expires": {exp}, "limit": {"8"}, "signature": {s.sign(http.MethodPut, file.Location, exp, "8")}}
+	require.Equal(t, http.StatusForbidden, request(s, http.MethodPut, "/media/"+file.Location.FileID+"?"+q.Encode(), strings.NewReader("a")).Code)
+	file.Location.ObjectKey = "other"
+	require.Equal(t, http.StatusForbidden, request(s, http.MethodPut, u, strings.NewReader("a")).Code)
+}
