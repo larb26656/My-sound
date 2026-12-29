@@ -6,6 +6,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+	fileapi "github.com/larb26656/plot/backend/internal/modules/file/api"
+	"github.com/larb26656/plot/backend/internal/platform/database"
+
 	"github.com/larb26656/plot/backend/internal/modules/track/domain"
 	"github.com/larb26656/plot/backend/internal/modules/track/repository"
 	"github.com/larb26656/plot/backend/internal/platform/apperr"
@@ -14,8 +18,10 @@ import (
 
 // Service coordinates track operations.
 type Service struct {
-	repo repository.Repository
-	now  func() time.Time
+	repo  repository.Repository
+	now   func() time.Time
+	files fileapi.Files
+	tx    database.Transactor
 }
 
 func New(repo repository.Repository) *Service {
@@ -26,9 +32,7 @@ func (s *Service) Create(ctx context.Context, input CreateTrackInput) (*domain.T
 	if err := validateMetadata(input.Title, input.Artist); err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(input.AudioKey) == "" {
-		return nil, apperr.InvalidInput.New("Audio key is required")
-	}
+
 	if input.DurationSeconds < 0 {
 		return nil, apperr.InvalidInput.New("Duration must not be negative")
 	}
@@ -62,23 +66,81 @@ func (s *Service) EditMetadata(ctx context.Context, id string, input EditMetadat
 	return track, nil
 }
 
-func (s *Service) MarkReady(ctx context.Context, id string) (*domain.Track, error) {
-	track, err := s.repo.GetByID(ctx, id)
-	if err != nil {
-		return nil, fmt.Errorf("load track to mark ready: %w", err)
-	}
-	track.UpdateToReady()
-	if err := s.repo.UpdateState(ctx, track); err != nil {
-		return nil, fmt.Errorf("save track state: %w", err)
-	}
-	return track, nil
-}
-
 func validateMetadata(title, artist string) error {
 	if strings.TrimSpace(title) == "" || strings.TrimSpace(artist) == "" {
 		return apperr.InvalidInput.New("Title and artist are required")
 	}
 	return nil
+}
+
+// WithFiles enables the audio upload workflow.
+func (s *Service) WithFiles(files fileapi.Files, tx database.Transactor) *Service {
+	s.files, s.tx = files, tx
+	return s
+}
+
+const audioBucket = "track-audio"
+
+func (s *Service) StartAudioUpload(ctx context.Context, id, name string) (fileapi.Upload, error) {
+	if _, err := s.repo.GetByID(ctx, id); err != nil {
+		return fileapi.Upload{}, err
+	}
+	return s.files.StartUpload(ctx, fileapi.StartUploadInput{Bucket: audioBucket, ObjectKey: "tracks/" + id + "/audio/" + uuid.NewString(), OriginalName: name, AllowedMediaTypes: []string{"audio/mpeg", "audio/wav", "audio/x-wav", "audio/flac", "audio/ogg", "audio/mp4"}})
+}
+
+// GetAudioURL returns a temporary read URL for the track's ready audio.
+func (s *Service) GetAudioURL(ctx context.Context, id string) (fileapi.ReadURL, error) {
+	track, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return fileapi.ReadURL{}, fmt.Errorf("load track for audio: %w", err)
+	}
+	if track.State != domain.Ready || track.AudioFileID == nil {
+		return fileapi.ReadURL{}, apperr.ResourceNotFound.New("Track audio not found")
+	}
+	read, err := s.files.GetReadURL(ctx, fileapi.GetReadURLInput{FileID: *track.AudioFileID})
+	if err != nil {
+		return fileapi.ReadURL{}, fmt.Errorf("get track audio URL: %w", err)
+	}
+	return read, nil
+}
+
+func (s *Service) ConfirmAudioUpload(ctx context.Context, id, fileID string) (*domain.Track, error) {
+	var track *domain.Track
+	var rejection string
+	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
+		var err error
+		track, err = s.repo.GetByID(ctx, id)
+		if err != nil {
+			return err
+		}
+		loc, err := s.files.GetLocation(ctx, fileID)
+		if err != nil {
+			return err
+		}
+		prefix := "tracks/" + id + "/audio/"
+		if loc.Bucket != audioBucket || !strings.HasPrefix(loc.ObjectKey, prefix) || strings.Contains(strings.TrimPrefix(loc.ObjectKey, prefix), "/") {
+			return apperr.InvalidInput.New("File does not belong to track")
+		}
+		result, err := s.files.Confirm(ctx, fileID)
+		if err != nil {
+			return err
+		}
+		if result.RejectionReason != "" {
+			rejection = result.RejectionReason
+			return nil
+		}
+		track.AudioFileID = &fileID
+		track.State = domain.Ready
+		track.UpdatedAt = s.now().UTC()
+		return s.repo.UpdateState(ctx, track)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("confirm track audio: %w", err)
+	}
+	if rejection != "" {
+		return nil, apperr.InvalidInput.New(rejection)
+	}
+	return track, nil
 }
 
 // List returns tracks newest first, using ID to break creation-time ties.

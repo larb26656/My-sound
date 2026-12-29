@@ -19,6 +19,7 @@ type Track struct {
 	Artist          string
 	CoverKey        *string
 	AudioKey        string
+	AudioFileID     *string
 	DurationSeconds int
 	State           State
 	CreatedAt       time.Time
@@ -43,8 +44,4 @@ func (t *Track) EditMetadata(title, artist string, now time.Time) {
 	t.Title = title
 	t.Artist = artist
 	t.UpdatedAt = now.UTC()
-}
-
-func (t *Track) UpdateToReady() {
-	t.State = Ready
 }

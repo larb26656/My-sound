@@ -2,6 +2,7 @@ package http_test
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -89,19 +90,12 @@ func TestEditTrackMetadata(t *testing.T) {
 	})
 }
 
-func TestMarkTrackReady(t *testing.T) {
-	t.Run("UpdatesState", func(t *testing.T) {
-		// Arrange
-		router := newTrackRouter(t)
-		created := createTrack(t, router)
-		path := "/api/v1/tracks/" + created.ID
-		// Act
-		ready := testkit.DecodeSuccess[trackData](t, testkit.Request(t, router, http.MethodPost, path+"/ready", nil, http.StatusOK))
-		// Assert
-		require.Equal(t, "ready", ready.State)
-		persisted := testkit.DecodeSuccess[trackData](t, testkit.Request(t, router, http.MethodGet, path, nil, http.StatusOK))
-		require.Equal(t, "ready", persisted.State)
-	})
+func TestMarkTrackReadyRouteRemoved(t *testing.T) {
+	router := newTrackRouter(t)
+	created := createTrack(t, router)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/tracks/"+created.ID+"/ready", nil))
+	require.Equal(t, http.StatusNotFound, rec.Code)
 }
 
 func TestListTracks(t *testing.T) {

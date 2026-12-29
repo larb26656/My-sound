@@ -52,8 +52,6 @@ func TestCreate(t *testing.T) {
 			{name: "missing artist", input: CreateTrackInput{Title: "Title", AudioKey: "audio"}},
 			{name: "blank title", input: CreateTrackInput{Title: "  ", Artist: "Artist", AudioKey: "audio"}},
 			{name: "blank artist", input: CreateTrackInput{Title: "Title", Artist: "  ", AudioKey: "audio"}},
-			{name: "blank audio key", input: CreateTrackInput{Title: "Title", Artist: "Artist", AudioKey: "  "}},
-			{name: "missing audio key", input: CreateTrackInput{Title: "Title", Artist: "Artist"}},
 			{name: "negative duration", input: CreateTrackInput{Title: "Title", Artist: "Artist", AudioKey: "audio", DurationSeconds: -1}},
 		}
 		for _, tc := range cases {
@@ -206,64 +204,6 @@ func TestEditMetadata(t *testing.T) {
 
 		// Act
 		updated, err := svc.EditMetadata(ctx, track.ID, EditMetadataInput{Title: "New title", Artist: "New artist"})
-
-		// Assert
-		require.Nil(t, updated)
-		require.ErrorIs(t, err, failure)
-	})
-}
-
-func TestMarkReady(t *testing.T) {
-	t.Run("UpdatesState", func(t *testing.T) {
-		// Arrange
-		ctx := context.Background()
-		repo := mocks.NewMockRepository(gomock.NewController(t))
-		track := domain.NewTrack("Title", "Artist", nil, "audio", 10, time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC))
-		repo.EXPECT().GetByID(ctx, track.ID).Return(track, nil)
-		repo.EXPECT().UpdateState(ctx, track).DoAndReturn(func(_ context.Context, got *domain.Track) error {
-			require.Equal(t, domain.Ready, got.State)
-			return nil
-		})
-		svc := New(repo)
-
-		// Act
-		updated, err := svc.MarkReady(ctx, track.ID)
-
-		// Assert
-		require.NoError(t, err)
-		require.Same(t, track, updated)
-	})
-	t.Run("ReturnsNotFoundWhenTrackDoesNotExist", func(t *testing.T) {
-		// Arrange
-		ctx := context.Background()
-		repo := mocks.NewMockRepository(gomock.NewController(t))
-		notFound := apperr.ResourceNotFound.New("Track not found")
-		repo.EXPECT().GetByID(ctx, "missing-track").Return(nil, notFound)
-		repo.EXPECT().UpdateState(gomock.Any(), gomock.Any()).Times(0)
-		svc := New(repo)
-
-		// Act
-		updated, err := svc.MarkReady(ctx, "missing-track")
-
-		// Assert
-		require.Nil(t, updated)
-		require.ErrorIs(t, err, notFound)
-		var failure *apperr.AppError
-		require.ErrorAs(t, err, &failure)
-		require.Equal(t, apperr.ResourceNotFound.Code, failure.Code)
-	})
-	t.Run("WrapsUpdateError", func(t *testing.T) {
-		// Arrange
-		ctx := context.Background()
-		repo := mocks.NewMockRepository(gomock.NewController(t))
-		track := domain.NewTrack("Title", "Artist", nil, "audio", 10, time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC))
-		failure := errors.New("repository failure")
-		repo.EXPECT().GetByID(ctx, track.ID).Return(track, nil)
-		repo.EXPECT().UpdateState(ctx, track).Return(failure)
-		svc := New(repo)
-
-		// Act
-		updated, err := svc.MarkReady(ctx, track.ID)
 
 		// Assert
 		require.Nil(t, updated)

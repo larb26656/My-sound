@@ -288,3 +288,12 @@ func (s *Service) GetReadURL(ctx context.Context, input api.GetReadURLInput) (ap
 	}
 	return api.ReadURL{URL: u, ExpiresAt: &expires}, nil
 }
+
+// GetLocation returns the reserved location for feature-level authorization.
+func (s *Service) GetLocation(ctx context.Context, id string) (api.Location, error) {
+	file, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return api.Location{}, fmt.Errorf("load file location: %w", err)
+	}
+	return api.Location{Bucket: file.Bucket(), ObjectKey: file.ObjectKey()}, nil
+}

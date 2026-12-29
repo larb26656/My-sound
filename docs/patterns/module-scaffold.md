@@ -38,7 +38,7 @@ Use domain terms for entity types and filenames. Name the port `repository.Repos
 
 ## Bootstrap wiring
 
-Wire modules in `internal/bootstrap/app.go`.
+Construct module dependencies in `internal/bootstrap/wiring.go` and mount their HTTP handlers in `internal/bootstrap/app.go`.
 
 1. Build the SQLite repository with the application's `database.Executor` (the `Pool`).
 2. Pass the repository port to the module service.

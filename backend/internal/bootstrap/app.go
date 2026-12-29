@@ -15,15 +15,11 @@ import (
 	"github.com/go-playground/validator/v10"
 
 	authhttp "github.com/larb26656/plot/backend/internal/modules/auth/adapter/http"
-	authsqlite "github.com/larb26656/plot/backend/internal/modules/auth/adapter/sqlite"
-	authsvc "github.com/larb26656/plot/backend/internal/modules/auth/service"
+	playbackhttp "github.com/larb26656/plot/backend/internal/modules/playback/adapter/http"
 	trackhttp "github.com/larb26656/plot/backend/internal/modules/track/adapter/http"
-	tracksqlite "github.com/larb26656/plot/backend/internal/modules/track/adapter/sqlite"
-	tracksvc "github.com/larb26656/plot/backend/internal/modules/track/service"
 	"github.com/larb26656/plot/backend/internal/platform/apidocs"
 	"github.com/larb26656/plot/backend/internal/platform/database"
 	httpx "github.com/larb26656/plot/backend/internal/platform/http"
-	"github.com/larb26656/plot/backend/internal/platform/http/middleware"
 )
 
 // App owns the process-wide dependencies of the running API.
@@ -61,24 +57,24 @@ func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 		}
 	})
 
-	authService := authsvc.New(authsqlite.NewRepository(pool), pool, authsvc.Config{
-		Username:   cfg.Auth.Username,
-		Password:   cfg.Auth.Password,
-		JWTSecret:  cfg.Auth.JWTSecret,
-		AccessTTL:  cfg.Auth.AccessTTL,
-		RefreshTTL: cfg.Auth.RefreshTTL,
-	})
+	deps, err := wireDependencies(cfg, pool)
+	if err != nil {
+		_ = pool.Close()
+		return nil, err
+	}
 
 	r := httpx.NewRouter()
+	r.Any("/media/:id", gin.WrapH(deps.media))
 	httpx.ServeWeb(r, cfg.WebRoot)
 	apidocs.Register(r)
 
 	r.GET("/healthz", health)
 
 	api := r.Group("/api/v1")
-	authhttp.NewHandler(authService).RegisterRoutes(api.Group("/auth"))
-	tracks := api.Group("/tracks", middleware.Authenticate(cfg.Auth.JWTSecret, cfg.APIKey))
-	trackhttp.NewHandler(tracksvc.New(tracksqlite.NewRepository(pool))).RegisterRoutes(tracks)
+	authhttp.NewHandler(deps.auth).RegisterRoutes(api.Group("/auth"))
+	tracks := api.Group("/tracks", deps.authenticate)
+	trackhttp.NewHandler(deps.tracks).RegisterRoutes(tracks)
+	playbackhttp.NewHandler(deps.playback).RegisterRoutes(tracks)
 
 	return &App{Pool: pool, Router: r}, nil
 }

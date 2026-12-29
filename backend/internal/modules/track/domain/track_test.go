@@ -56,16 +56,3 @@ func TestEditMetadata(t *testing.T) {
 		require.Equal(t, domain.Draft, track.State)
 	})
 }
-
-func TestUpdateToReady(t *testing.T) {
-	t.Run("ChangesState", func(t *testing.T) {
-		// Arrange
-		track := domain.NewTrack("Title", "Artist", nil, "audio/one.mp3", 180, time.Date(2026, 12, 29, 0, 0, 0, 0, time.UTC))
-
-		// Act
-		track.UpdateToReady()
-
-		// Assert
-		require.Equal(t, domain.Ready, track.State)
-	})
-}

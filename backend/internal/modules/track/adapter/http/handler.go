@@ -15,8 +15,10 @@ func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	r.POST("", h.create)
 	r.GET("", h.list)
 	r.GET("/:id", h.get)
+	r.GET("/:id/audio", h.getAudio)
 	r.PUT("/:id/metadata", h.editMetadata)
-	r.POST("/:id/ready", h.markReady)
+	r.POST("/:id/audio/uploads", h.startAudioUpload)
+	r.POST("/:id/audio/uploads/:fileId/confirm", h.confirmAudioUpload)
 }
 
 // @Summary Create a track
@@ -85,24 +87,6 @@ func (h *Handler) editMetadata(c *gin.Context) {
 	c.JSON(http.StatusOK, httpx.Success(toResponse(t)))
 }
 
-// @Summary Mark a track ready
-// @Tags Tracks
-// @Produce json
-// @Security BearerAuth
-// @Param id path string true "Track ID"
-// @Success 200 {object} httpx.SuccessResponse[trackResponse]
-// @Failure 401 {object} httpx.ErrorResponse
-// @Failure 404 {object} httpx.ErrorResponse
-// @Router /api/v1/tracks/{id}/ready [post]
-func (h *Handler) markReady(c *gin.Context) {
-	t, err := h.svc.MarkReady(c.Request.Context(), c.Param("id"))
-	if err != nil {
-		_ = c.Error(err)
-		return
-	}
-	c.JSON(http.StatusOK, httpx.Success(toResponse(t)))
-}
-
 // @Summary List tracks, newest first
 // @Tags Tracks
 // @Produce json
@@ -128,4 +112,67 @@ func (h *Handler) list(c *gin.Context) {
 		result = append(result, toResponse(track))
 	}
 	c.JSON(http.StatusOK, httpx.Cursor(result, req.PageSize, next))
+}
+
+// @Summary Start a track audio upload
+// @Tags Tracks
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Track ID"
+// @Param request body startAudioUploadRequest true "Upload"
+// @Success 201 {object} httpx.SuccessResponse[uploadResponse]
+// @Failure 400 {object} httpx.ErrorResponse
+// @Failure 404 {object} httpx.ErrorResponse
+// @Router /api/v1/tracks/{id}/audio/uploads [post]
+func (h *Handler) startAudioUpload(c *gin.Context) {
+	var req startAudioUploadRequest
+	if !httpx.BindJSON(c, &req) {
+		return
+	}
+	u, err := h.svc.StartAudioUpload(c.Request.Context(), c.Param("id"), req.Filename)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.JSON(http.StatusCreated, httpx.Success(uploadResponse{FileID: u.FileID, UploadURL: u.PutURL, ExpiresAt: u.ExpiresAt}))
+}
+
+// @Summary Confirm a track audio upload
+// @Tags Tracks
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Track ID"
+// @Param fileId path string true "File ID"
+// @Success 200 {object} httpx.SuccessResponse[trackResponse]
+// @Failure 400 {object} httpx.ErrorResponse
+// @Failure 404 {object} httpx.ErrorResponse
+// @Failure 409 {object} httpx.ErrorResponse
+// @Router /api/v1/tracks/{id}/audio/uploads/{fileId}/confirm [post]
+func (h *Handler) confirmAudioUpload(c *gin.Context) {
+	t, err := h.svc.ConfirmAudioUpload(c.Request.Context(), c.Param("id"), c.Param("fileId"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.JSON(http.StatusOK, httpx.Success(toResponse(t)))
+}
+
+// @Summary Get a temporary track audio URL
+// @Tags Tracks
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Track ID"
+// @Success 200 {object} httpx.SuccessResponse[audioResponse]
+// @Failure 401 {object} httpx.ErrorResponse
+// @Failure 404 {object} httpx.ErrorResponse
+// @Router /api/v1/tracks/{id}/audio [get]
+func (h *Handler) getAudio(c *gin.Context) {
+	read, err := h.svc.GetAudioURL(c.Request.Context(), c.Param("id"))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	c.JSON(http.StatusOK, httpx.Success(audioResponse{URL: read.URL, ExpiresAt: read.ExpiresAt}))
 }

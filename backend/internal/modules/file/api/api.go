@@ -12,6 +12,7 @@ type Files interface {
 	StartUpload(context.Context, StartUploadInput) (Upload, error)
 	RenewUpload(context.Context, RenewUploadInput) (Upload, error)
 	Confirm(context.Context, string) (Confirmation, error)
+	GetLocation(context.Context, string) (Location, error)
 	GetReadURL(context.Context, GetReadURLInput) (ReadURL, error)
 }
 
@@ -57,3 +58,6 @@ type (
 		ExpiresAt *time.Time
 	}
 )
+
+// Location identifies the feature-owned reservation for a File.
+type Location struct{ Bucket, ObjectKey string }

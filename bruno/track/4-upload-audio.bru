@@ -1,0 +1,13 @@
+meta {
+  name: Upload audio file
+  type: http
+  seq: 4
+}
+put {
+  url: {{uploadUrl}}
+  body: file
+  auth: none
+}
+body:file {
+  file: @file({{audioFilePath}})
+}

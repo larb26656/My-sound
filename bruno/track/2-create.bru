@@ -12,7 +12,7 @@ auth:bearer {
   token: {{token}}
 }
 body:json {
-  { "title": "Example track", "artist": "Example artist", "audio_key": "audio/example.mp3", "duration_seconds": 180 }
+  {"title":"Example track","artist":"Example artist","duration_seconds":0}
 }
 script:post-response {
   if (res.status === 201) bru.setVar("trackId", res.body.data.id);

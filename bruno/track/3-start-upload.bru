@@ -1,0 +1,23 @@
+meta {
+  name: Start audio upload
+  type: http
+  seq: 3
+}
+post {
+  url: {{baseUrl}}/api/v1/tracks/{{trackId}}/audio/uploads
+  body: json
+  auth: bearer
+}
+auth:bearer {
+  token: {{token}}
+}
+body:json {
+  {"filename":"{{audioFilename}}"}
+}
+script:post-response {
+  if (res.status === 201) {
+    const url = res.body.data.upload_url;
+    bru.setVar("fileId", res.body.data.file_id);
+    bru.setVar("uploadUrl", url.startsWith("/") ? bru.getEnvVar("baseUrl").replace(/\/$/, "") + url : url);
+  }
+}

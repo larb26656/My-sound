@@ -62,7 +62,7 @@ func TestUpdateMetadata(t *testing.T) {
 		require.NoError(t, err)
 
 		// Act
-		stateTrack.UpdateToReady()
+		stateTrack.State = domain.Ready
 		require.NoError(t, repo.UpdateState(ctx, stateTrack))
 		metadataTrack.EditMetadata("updated", "new artist", now.Add(time.Hour))
 		require.NoError(t, repo.UpdateMetadata(ctx, metadataTrack))

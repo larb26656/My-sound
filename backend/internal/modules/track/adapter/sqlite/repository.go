@@ -37,17 +37,20 @@ func (r *Repository) Create(ctx context.Context, track *domain.Track) error {
 func (r *Repository) GetByID(ctx context.Context, id string) (*domain.Track, error) {
 	var track domain.Track
 	var state domain.State
-	var cover sql.NullString
+	var cover, audioFile sql.NullString
 	var createdAt, updatedAt int64
 	err := r.q.QueryRowContext(ctx, `SELECT id, title, artist, cover_key, audio_key,
-		duration_seconds, state, created_at, updated_at FROM tracks WHERE id = ?`, id).
+		duration_seconds, state, created_at, updated_at, audio_file_id FROM tracks WHERE id = ?`, id).
 		Scan(&track.ID, &track.Title, &track.Artist, &cover, &track.AudioKey,
-			&track.DurationSeconds, &state, &createdAt, &updatedAt)
+			&track.DurationSeconds, &state, &createdAt, &updatedAt, &audioFile)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.ResourceNotFound.Wrap(err, "Track not found")
 	}
 	if err != nil {
 		return nil, fmt.Errorf("get track: %w", err)
+	}
+	if audioFile.Valid {
+		track.AudioFileID = &audioFile.String
 	}
 	if cover.Valid {
 		track.CoverKey = &cover.String
@@ -65,7 +68,7 @@ func (r *Repository) UpdateMetadata(ctx context.Context, track *domain.Track) er
 }
 
 func (r *Repository) UpdateState(ctx context.Context, track *domain.Track) error {
-	result, err := r.q.ExecContext(ctx, `UPDATE tracks SET state = ? WHERE id = ?`, track.State, track.ID)
+	result, err := r.q.ExecContext(ctx, `UPDATE tracks SET state = ?, audio_file_id = ?, updated_at = ? WHERE id = ?`, track.State, track.AudioFileID, track.UpdatedAt.UTC().UnixNano(), track.ID)
 	return checkWrite(result, err, "update track state")
 }
 
@@ -89,7 +92,7 @@ func checkWrite(result sql.Result, err error, operation string) error {
 }
 
 func (r *Repository) List(ctx context.Context, position *repository.TrackListCursor, limit int) ([]*domain.Track, error) {
-	query := `SELECT id, title, artist, cover_key, audio_key, duration_seconds, state, created_at, updated_at FROM tracks`
+	query := `SELECT id, title, artist, cover_key, audio_key, duration_seconds, state, created_at, updated_at, audio_file_id FROM tracks`
 	args := []any{}
 	if position != nil {
 		query += ` WHERE (created_at < ? OR (created_at = ? AND id > ?))`
@@ -105,10 +108,13 @@ func (r *Repository) List(ctx context.Context, position *repository.TrackListCur
 	tracks := make([]*domain.Track, 0)
 	for rows.Next() {
 		var t domain.Track
-		var cover sql.NullString
+		var cover, audioFile sql.NullString
 		var created, updated int64
-		if err := rows.Scan(&t.ID, &t.Title, &t.Artist, &cover, &t.AudioKey, &t.DurationSeconds, &t.State, &created, &updated); err != nil {
+		if err := rows.Scan(&t.ID, &t.Title, &t.Artist, &cover, &t.AudioKey, &t.DurationSeconds, &t.State, &created, &updated, &audioFile); err != nil {
 			return nil, fmt.Errorf("scan track: %w", err)
+		}
+		if audioFile.Valid {
+			t.AudioFileID = &audioFile.String
 		}
 		if cover.Valid {
 			t.CoverKey = &cover.String
