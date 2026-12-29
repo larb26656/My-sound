@@ -83,7 +83,10 @@ test("uses accessible names without visible labels and resets visibility when ch
 	expect(
 		screen.getByRole("link", { name: "Notes" }).getAttribute("aria-current"),
 	).toBe("page");
-	expect(screen.getAllByRole("link")).toHaveLength(1);
+	expect(screen.getAllByRole("link")).toHaveLength(2);
+	expect(
+		screen.getByRole("link", { name: "Tracks" }).getAttribute("href"),
+	).toBe("/tracks");
 	scrollTo(100);
 	expect(hidden()).toBe(true);
 	location.pathname = "/settings";

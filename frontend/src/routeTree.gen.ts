@@ -15,6 +15,7 @@ import { Route as AppShellRouteImport } from './routes/_app/_shell'
 import { Route as AppShellMainRouteImport } from './routes/_app/_shell/_main'
 import { Route as AppShellSettingsRouteImport } from './routes/_app/_shell/settings'
 import { Route as AppShellMainIndexRouteImport } from './routes/_app/_shell/_main/index'
+import { Route as AppShellMainTracksRouteImport } from './routes/_app/_shell/_main/tracks'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -43,16 +44,23 @@ const AppShellMainIndexRoute = AppShellMainIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppShellMainRoute,
 } as any)
+const AppShellMainTracksRoute = AppShellMainTracksRouteImport.update({
+  id: '/tracks',
+  path: '/tracks',
+  getParentRoute: () => AppShellMainRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppShellMainIndexRoute
   '/login': typeof LoginRoute
   '/settings': typeof AppShellSettingsRoute
+  '/tracks': typeof AppShellMainTracksRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppShellMainIndexRoute
   '/login': typeof LoginRoute
   '/settings': typeof AppShellSettingsRoute
+  '/tracks': typeof AppShellMainTracksRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -61,13 +69,14 @@ export interface FileRoutesById {
   '/_app/_shell': typeof AppShellRouteWithChildren
   '/_app/_shell/_main': typeof AppShellMainRouteWithChildren
   '/_app/_shell/settings': typeof AppShellSettingsRoute
+  '/_app/_shell/_main/tracks': typeof AppShellMainTracksRoute
   '/_app/_shell/_main/': typeof AppShellMainIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/settings'
+  fullPaths: '/' | '/login' | '/settings' | '/tracks'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/settings'
+  to: '/' | '/login' | '/settings' | '/tracks'
   id:
     | '__root__'
     | '/_app'
@@ -75,6 +84,7 @@ export interface FileRouteTypes {
     | '/_app/_shell'
     | '/_app/_shell/_main'
     | '/_app/_shell/settings'
+    | '/_app/_shell/_main/tracks'
     | '/_app/_shell/_main/'
   fileRoutesById: FileRoutesById
 }
@@ -127,14 +137,23 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppShellMainIndexRouteImport
       parentRoute: typeof AppShellMainRoute
     }
+    '/_app/_shell/_main/tracks': {
+      id: '/_app/_shell/_main/tracks'
+      path: '/tracks'
+      fullPath: '/tracks'
+      preLoaderRoute: typeof AppShellMainTracksRouteImport
+      parentRoute: typeof AppShellMainRoute
+    }
   }
 }
 
 interface AppShellMainRouteChildren {
+  AppShellMainTracksRoute: typeof AppShellMainTracksRoute
   AppShellMainIndexRoute: typeof AppShellMainIndexRoute
 }
 
 const AppShellMainRouteChildren: AppShellMainRouteChildren = {
+  AppShellMainTracksRoute: AppShellMainTracksRoute,
   AppShellMainIndexRoute: AppShellMainIndexRoute,
 }
 

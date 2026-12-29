@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+	Music2,
 	NotebookPen,
 	PanelLeftClose,
 	PanelLeftOpen,
@@ -115,6 +116,10 @@ export function AppSidebar({
 				>
 					<NotebookPen data-icon="inline-start" />
 					<span className={collapsed ? "sr-only" : ""}>Notes</span>
+				</NavItem>
+				<NavItem onClick={onClose} to="/tracks" active={path === "/tracks"}>
+					<Music2 data-icon="inline-start" />
+					<span className={collapsed ? "sr-only" : ""}>Tracks</span>
 				</NavItem>
 			</nav>
 			<div

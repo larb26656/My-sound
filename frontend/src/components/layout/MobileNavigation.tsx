@@ -1,9 +1,12 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { NotebookPen } from "lucide-react";
+import { Music2, NotebookPen } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "#/lib/utils";
 
-const destinations = [{ to: "/", label: "Notes", Icon: NotebookPen }] as const;
+const destinations = [
+	{ to: "/", label: "Notes", Icon: NotebookPen },
+	{ to: "/tracks", label: "Tracks", Icon: Music2 },
+] as const;
 
 export function MobileNavigation() {
 	const pathname = useLocation({ select: (location) => location.pathname });
