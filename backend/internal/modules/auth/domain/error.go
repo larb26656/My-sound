@@ -1,6 +1,6 @@
 package domain
 
-import "github.com/larb26656/plot/backend/internal/platform/apperr"
+import "github.com/larb26656/My-sound/backend/internal/platform/apperr"
 
 // ErrInvalidCredentials identifies a failed login attempt.
 var ErrInvalidCredentials = apperr.Definition{Kind: apperr.KindUnauthorized, Code: "INVALID_CREDENTIALS"}

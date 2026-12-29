@@ -3,7 +3,7 @@ package local
 import (
 	"context"
 
-	"github.com/larb26656/plot/backend/internal/modules/file/repository"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
 )
 
 // LookupFromRepository reads current file metadata and applies bucket visibility.

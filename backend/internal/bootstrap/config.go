@@ -8,6 +8,7 @@ import (
 )
 
 const (
+	envPrefix           = "MY_SOUND_"
 	defaultDatabasePath = "data/plot.db"
 	defaultHTTPAddr     = ":8080"
 	defaultAccessTTL    = 15 * time.Minute
@@ -40,33 +41,37 @@ type AuthConfig struct {
 // LoadConfig reads settings from the environment. Username, password, and
 // JWT secret are required and must be non-empty.
 func LoadConfig() (Config, error) {
-	username := os.Getenv("PLOT_USERNAME")
-	password := os.Getenv("PLOT_PASSWORD")
-	jwtSecret := os.Getenv("PLOT_JWT_SECRET")
+	username := appEnv("USERNAME")
+	password := appEnv("PASSWORD")
+	jwtSecret := appEnv("JWT_SECRET")
 	if username == "" || password == "" || jwtSecret == "" {
-		return Config{}, fmt.Errorf("PLOT_USERNAME, PLOT_PASSWORD, and PLOT_JWT_SECRET are required")
+		return Config{}, fmt.Errorf("%sUSERNAME, %sPASSWORD, and %sJWT_SECRET are required", envPrefix, envPrefix, envPrefix)
 	}
 
 	return Config{
 		DatabasePath:    envString("DATABASE_PATH", defaultDatabasePath),
 		HTTPAddr:        envString("HTTP_ADDR", defaultHTTPAddr),
 		WebRoot:         os.Getenv("WEB_ROOT"),
-		FileStorageRoot: envString("PLOT_FILE_STORAGE_ROOT", "data/files"),
-		FileByteLimit:   envInt64("PLOT_FILE_BYTE_LIMIT"),
-		FileMaxLifetime: envDuration("PLOT_FILE_MAX_LIFETIME", 24*time.Hour),
-		APIKey:          os.Getenv("PLOT_API_KEY"),
+		FileStorageRoot: appEnvString("FILE_STORAGE_ROOT", "data/files"),
+		FileByteLimit:   appEnvInt64("FILE_BYTE_LIMIT"),
+		FileMaxLifetime: appEnvDuration("FILE_MAX_LIFETIME", 24*time.Hour),
+		APIKey:          appEnv("API_KEY"),
 		Auth: AuthConfig{
 			Username:   username,
 			Password:   password,
 			JWTSecret:  jwtSecret,
-			AccessTTL:  envDuration("PLOT_ACCESS_TTL", defaultAccessTTL),
-			RefreshTTL: envDuration("PLOT_REFRESH_TTL", defaultRefreshTTL),
+			AccessTTL:  appEnvDuration("ACCESS_TTL", defaultAccessTTL),
+			RefreshTTL: appEnvDuration("REFRESH_TTL", defaultRefreshTTL),
 		},
 	}, nil
 }
 
-func envInt64(key string) int64 {
-	value, _ := strconv.ParseInt(os.Getenv(key), 10, 64)
+func appEnv(key string) string {
+	return os.Getenv(envPrefix + key)
+}
+
+func appEnvInt64(key string) int64 {
+	value, _ := strconv.ParseInt(appEnv(key), 10, 64)
 	return value
 }
 
@@ -77,8 +82,15 @@ func envString(key, fallback string) string {
 	return fallback
 }
 
-func envDuration(key string, fallback time.Duration) time.Duration {
-	raw := os.Getenv(key)
+func appEnvString(key, fallback string) string {
+	if raw := appEnv(key); raw != "" {
+		return raw
+	}
+	return fallback
+}
+
+func appEnvDuration(key string, fallback time.Duration) time.Duration {
+	raw := appEnv(key)
 	if raw == "" {
 		return fallback
 	}

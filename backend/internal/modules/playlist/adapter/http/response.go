@@ -3,8 +3,8 @@ package http
 import (
 	"time"
 
-	"github.com/larb26656/plot/backend/internal/modules/playlist/domain"
-	trackapi "github.com/larb26656/plot/backend/internal/modules/track/api"
+	"github.com/larb26656/My-sound/backend/internal/modules/playlist/domain"
+	trackapi "github.com/larb26656/My-sound/backend/internal/modules/track/api"
 )
 
 type playlistResponse struct {

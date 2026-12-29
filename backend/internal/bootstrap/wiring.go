@@ -5,19 +5,19 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	authsqlite "github.com/larb26656/plot/backend/internal/modules/auth/adapter/sqlite"
-	authsvc "github.com/larb26656/plot/backend/internal/modules/auth/service"
-	filelocal "github.com/larb26656/plot/backend/internal/modules/file/adapter/local"
-	filesqlite "github.com/larb26656/plot/backend/internal/modules/file/adapter/sqlite"
-	filesvc "github.com/larb26656/plot/backend/internal/modules/file/service"
-	playbacksqlite "github.com/larb26656/plot/backend/internal/modules/playback/adapter/sqlite"
-	playbacksvc "github.com/larb26656/plot/backend/internal/modules/playback/service"
-	playlistsqlite "github.com/larb26656/plot/backend/internal/modules/playlist/adapter/sqlite"
-	playlistservice "github.com/larb26656/plot/backend/internal/modules/playlist/service"
-	tracksqlite "github.com/larb26656/plot/backend/internal/modules/track/adapter/sqlite"
-	tracksvc "github.com/larb26656/plot/backend/internal/modules/track/service"
-	"github.com/larb26656/plot/backend/internal/platform/database"
-	"github.com/larb26656/plot/backend/internal/platform/http/middleware"
+	authsqlite "github.com/larb26656/My-sound/backend/internal/modules/auth/adapter/sqlite"
+	authsvc "github.com/larb26656/My-sound/backend/internal/modules/auth/service"
+	filelocal "github.com/larb26656/My-sound/backend/internal/modules/file/adapter/local"
+	filesqlite "github.com/larb26656/My-sound/backend/internal/modules/file/adapter/sqlite"
+	filesvc "github.com/larb26656/My-sound/backend/internal/modules/file/service"
+	playbacksqlite "github.com/larb26656/My-sound/backend/internal/modules/playback/adapter/sqlite"
+	playbacksvc "github.com/larb26656/My-sound/backend/internal/modules/playback/service"
+	playlistsqlite "github.com/larb26656/My-sound/backend/internal/modules/playlist/adapter/sqlite"
+	playlistservice "github.com/larb26656/My-sound/backend/internal/modules/playlist/service"
+	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/track/adapter/sqlite"
+	tracksvc "github.com/larb26656/My-sound/backend/internal/modules/track/service"
+	"github.com/larb26656/My-sound/backend/internal/platform/database"
+	"github.com/larb26656/My-sound/backend/internal/platform/http/middleware"
 )
 
 type dependencies struct {

@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	httpx "github.com/larb26656/plot/backend/internal/platform/http"
-	"github.com/larb26656/plot/backend/internal/platform/http/middleware"
+	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
+	"github.com/larb26656/My-sound/backend/internal/platform/http/middleware"
 	"github.com/stretchr/testify/require"
 )
 

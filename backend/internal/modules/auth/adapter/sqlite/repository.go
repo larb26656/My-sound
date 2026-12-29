@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/larb26656/plot/backend/internal/modules/auth/domain"
-	"github.com/larb26656/plot/backend/internal/platform/apperr"
-	"github.com/larb26656/plot/backend/internal/platform/database"
+	"github.com/larb26656/My-sound/backend/internal/modules/auth/domain"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
+	"github.com/larb26656/My-sound/backend/internal/platform/database"
 )
 
 // Repository stores auth Sessions in SQLite.

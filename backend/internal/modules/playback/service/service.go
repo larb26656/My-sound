@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/larb26656/plot/backend/internal/modules/playback/domain"
-	"github.com/larb26656/plot/backend/internal/modules/playback/repository"
-	trackapi "github.com/larb26656/plot/backend/internal/modules/track/api"
-	"github.com/larb26656/plot/backend/internal/platform/apperr"
-	"github.com/larb26656/plot/backend/internal/platform/database"
+	"github.com/larb26656/My-sound/backend/internal/modules/playback/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/playback/repository"
+	trackapi "github.com/larb26656/My-sound/backend/internal/modules/track/api"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
+	"github.com/larb26656/My-sound/backend/internal/platform/database"
 )
 
 type Service struct {

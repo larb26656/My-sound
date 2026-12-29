@@ -3,7 +3,7 @@ package http
 import (
 	"time"
 
-	"github.com/larb26656/plot/backend/internal/modules/auth/service"
+	"github.com/larb26656/My-sound/backend/internal/modules/auth/service"
 )
 
 type tokenResponse struct {

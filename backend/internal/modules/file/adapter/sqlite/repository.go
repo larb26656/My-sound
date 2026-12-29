@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/larb26656/plot/backend/internal/modules/file/domain"
-	"github.com/larb26656/plot/backend/internal/modules/file/repository"
-	"github.com/larb26656/plot/backend/internal/platform/apperr"
-	"github.com/larb26656/plot/backend/internal/platform/database"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
+	"github.com/larb26656/My-sound/backend/internal/platform/database"
 )
 
 // Repository persists File metadata in SQLite.

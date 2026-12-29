@@ -14,10 +14,10 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 
-	"github.com/larb26656/plot/backend/internal/modules/auth/domain"
-	"github.com/larb26656/plot/backend/internal/modules/auth/repository"
-	"github.com/larb26656/plot/backend/internal/platform/apperr"
-	"github.com/larb26656/plot/backend/internal/platform/database"
+	"github.com/larb26656/My-sound/backend/internal/modules/auth/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/auth/repository"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
+	"github.com/larb26656/My-sound/backend/internal/platform/database"
 )
 
 // Config is the Reader credential and token lifetime settings.

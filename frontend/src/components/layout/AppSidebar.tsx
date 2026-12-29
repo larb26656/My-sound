@@ -62,7 +62,7 @@ export function AppSidebar({
 					>
 						<House className="size-5" />
 					</span>
-					{collapsed ? null : <span>Plot</span>}
+					{collapsed ? null : <span>My Sound</span>}
 				</Link>
 				{onToggle && (
 					<Button

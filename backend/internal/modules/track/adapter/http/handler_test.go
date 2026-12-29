@@ -6,11 +6,11 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	trackhttp "github.com/larb26656/plot/backend/internal/modules/track/adapter/http"
-	tracksqlite "github.com/larb26656/plot/backend/internal/modules/track/adapter/sqlite"
-	"github.com/larb26656/plot/backend/internal/modules/track/service"
-	httpx "github.com/larb26656/plot/backend/internal/platform/http"
-	"github.com/larb26656/plot/backend/internal/testkit"
+	trackhttp "github.com/larb26656/My-sound/backend/internal/modules/track/adapter/http"
+	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/track/adapter/sqlite"
+	"github.com/larb26656/My-sound/backend/internal/modules/track/service"
+	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
+	"github.com/larb26656/My-sound/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
 

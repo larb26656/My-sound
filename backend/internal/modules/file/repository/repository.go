@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/larb26656/plot/backend/internal/modules/file/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
 )
 
 // Repository persists File metadata. All methods participate in the ambient

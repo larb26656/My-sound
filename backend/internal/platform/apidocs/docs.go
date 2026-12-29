@@ -21,6 +21,6 @@ func Register(r *gin.Engine) {
 		c.Data(http.StatusOK, "text/javascript; charset=utf-8", b)
 	})
 	r.GET("/docs", func(c *gin.Context) {
-		c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Plot API</title></head><body><div id="app"></div><script src="/docs/scalar.js"></script><script>Scalar.createApiReference("#app", {url: "/openapi.json"})</script></body></html>`))
+		c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My Sound API</title></head><body><div id="app"></div><script src="/docs/scalar.js"></script><script>Scalar.createApiReference("#app", {url: "/openapi.json"})</script></body></html>`))
 	})
 }

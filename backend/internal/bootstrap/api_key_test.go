@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/larb26656/plot/backend/internal/bootstrap"
-	"github.com/larb26656/plot/backend/internal/platform/database"
-	"github.com/larb26656/plot/backend/internal/testkit"
+	"github.com/larb26656/My-sound/backend/internal/bootstrap"
+	"github.com/larb26656/My-sound/backend/internal/platform/database"
+	"github.com/larb26656/My-sound/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
 

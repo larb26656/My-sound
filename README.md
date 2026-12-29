@@ -1,4 +1,4 @@
-# Plot
+# My Sound
 
 A starter full-stack template: Go modular-monolith backend, React + TypeScript frontend, SQLite persistence, and JWT login. It carries one end-to-end example module — **Notes** — showing every layer of the house style, ready to be copied for real modules.
 
@@ -13,7 +13,7 @@ A starter full-stack template: Go modular-monolith backend, React + TypeScript f
 
 Run commands from the repository root. You need Node.js compatible with Vite (20.19+ or 22.12+), pnpm, and Docker Compose. Local backend development requires Go 1.25+ and Make.
 
-Start the application with Docker Compose (set `PLOT_PASSWORD` and `PLOT_JWT_SECRET` in your shell or a root `.env` file first):
+Start the application with Docker Compose (set `MY_SOUND_PASSWORD` and `MY_SOUND_JWT_SECRET` in your shell or a root `.env` file first):
 
 ```bash
 docker compose up -d --build
@@ -50,15 +50,17 @@ The backend reads environment variables; defaults are in [backend/.env.example](
 | `DATABASE_PATH` | `data/plot.db` | SQLite path relative to the backend working directory; Compose uses `/data/plot.db` |
 | `HTTP_ADDR` | `:8080` | HTTP listen address |
 | `WEB_ROOT` | _(empty)_ | Frontend build directory; the release image sets `/app/web` |
-| `PLOT_USERNAME` | _(required)_ | Login username |
-| `PLOT_PASSWORD` | _(required)_ | Login password |
-| `PLOT_JWT_SECRET` | _(required)_ | HS256 secret for access JWTs |
-| `PLOT_ACCESS_TTL` | `15m` | Access token lifetime |
-| `PLOT_REFRESH_TTL` | `168h` | Refresh token / Session lifetime |
-| `PLOT_API_KEY` | _(empty)_ | Optional shared Bearer for `/api/v1` (scripts); empty = JWT login only |
+| `MY_SOUND_USERNAME` | _(required)_ | Login username |
+| `MY_SOUND_PASSWORD` | _(required)_ | Login password |
+| `MY_SOUND_JWT_SECRET` | _(required)_ | HS256 secret for access JWTs |
+| `MY_SOUND_ACCESS_TTL` | `15m` | Access token lifetime |
+| `MY_SOUND_REFRESH_TTL` | `168h` | Refresh token / Session lifetime |
+| `MY_SOUND_API_KEY` | _(empty)_ | Optional shared Bearer for `/api/v1` (scripts); empty = JWT login only |
 | `VITE_API_PROXY_TARGET` | `http://localhost:8080` | Backend target for the Vite development proxy |
 | `VITE_API_BASE_URL` | `/api/v1` | Frontend API base URL |
-| `VITE_PLOT_API_KEY` | _(empty)_ | Optional: same secret as `PLOT_API_KEY` for non-login clients |
+| `VITE_MY_SOUND_API_KEY` | _(empty)_ | Optional: same secret as `MY_SOUND_API_KEY` for non-login clients |
+
+The backend prefix is defined in `backend/internal/bootstrap/config.go`; deployment configuration and Vite environment names must also be updated when adapting this project as a template.
 
 ## Development
 
@@ -80,7 +82,7 @@ To enable the Git hooks, install [Lefthook](https://lefthook.dev/install/) and r
 ## Architecture
 
 ```text
-plot/
+My-sound/
 ├── frontend/          # React + TypeScript, Vite, TanStack Router/Query, Tailwind CSS
 ├── backend/           # Go modular monolith with hexagonal ports and adapters
 │   ├── cmd/api/       # HTTP API

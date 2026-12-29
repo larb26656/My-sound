@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/larb26656/plot/backend/internal/platform/apperr"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
 
 type errorResponse struct {

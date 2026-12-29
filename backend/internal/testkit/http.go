@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	httpx "github.com/larb26656/plot/backend/internal/platform/http"
+	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
 	"github.com/stretchr/testify/require"
 )
 

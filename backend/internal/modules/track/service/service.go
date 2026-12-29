@@ -7,13 +7,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	fileapi "github.com/larb26656/plot/backend/internal/modules/file/api"
-	"github.com/larb26656/plot/backend/internal/platform/database"
+	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
+	"github.com/larb26656/My-sound/backend/internal/platform/database"
 
-	"github.com/larb26656/plot/backend/internal/modules/track/domain"
-	"github.com/larb26656/plot/backend/internal/modules/track/repository"
-	"github.com/larb26656/plot/backend/internal/platform/apperr"
-	"github.com/larb26656/plot/backend/internal/platform/cursor"
+	"github.com/larb26656/My-sound/backend/internal/modules/track/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/track/repository"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
+	"github.com/larb26656/My-sound/backend/internal/platform/cursor"
 )
 
 // Service coordinates track operations.

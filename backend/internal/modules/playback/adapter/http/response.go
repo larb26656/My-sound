@@ -3,7 +3,7 @@ package http
 import (
 	"time"
 
-	"github.com/larb26656/plot/backend/internal/modules/playback/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/playback/domain"
 )
 
 type progressResponse struct {

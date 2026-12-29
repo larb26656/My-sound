@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 
-	"github.com/larb26656/plot/backend/internal/modules/playlist/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/playlist/domain"
 )
 
 type Repository interface {

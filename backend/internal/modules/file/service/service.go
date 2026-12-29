@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/gabriel-vasile/mimetype"
-	"github.com/larb26656/plot/backend/internal/modules/file/api"
-	"github.com/larb26656/plot/backend/internal/modules/file/domain"
-	"github.com/larb26656/plot/backend/internal/modules/file/repository"
-	"github.com/larb26656/plot/backend/internal/platform/apperr"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/api"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
 
 // ErrInvalidContent is returned by a validator when bytes are not valid for it.

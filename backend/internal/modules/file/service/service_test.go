@@ -10,13 +10,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/larb26656/plot/backend/internal/modules/file/adapter/local"
-	filesqlite "github.com/larb26656/plot/backend/internal/modules/file/adapter/sqlite"
-	"github.com/larb26656/plot/backend/internal/modules/file/api"
-	"github.com/larb26656/plot/backend/internal/modules/file/repository"
-	"github.com/larb26656/plot/backend/internal/platform/apperr"
-	"github.com/larb26656/plot/backend/internal/platform/database"
-	"github.com/larb26656/plot/backend/internal/testkit"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/adapter/local"
+	filesqlite "github.com/larb26656/My-sound/backend/internal/modules/file/adapter/sqlite"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/api"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
+	"github.com/larb26656/My-sound/backend/internal/platform/database"
+	"github.com/larb26656/My-sound/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
 

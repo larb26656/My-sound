@@ -1,6 +1,6 @@
 # Application-owned file access
 
-Plot owns the storage contract and will start with the local filesystem, with S3 as a future backend. A feature module such as Track authorizes upload requests and obtains a presigned PUT URL through an internal API. The browser sends the bytes to that URL. Public buckets provide direct read URLs, and presigned GET URLs grant temporary access to private files.
+My Sound owns the storage contract and will start with the local filesystem, with S3 as a future backend. A feature module such as Track authorizes upload requests and obtains a presigned PUT URL through an internal API. The browser sends the bytes to that URL. Public buckets provide direct read URLs, and presigned GET URLs grant temporary access to private files.
 
 The File module owns file records and the transition from pending to ready. Its service stores file records in SQLite and delegates byte storage to a backend adapter. Feature modules own the relationship between their domain entities and ready files. This keeps the upload lifecycle consistent across features while allowing each feature to decide how a file is used.
 
@@ -22,4 +22,4 @@ Since PUT capability expirations are not stored in SQLite, cleanup waits the con
 
 The Local PUT handler streams the raw request body and removes incomplete writes so the same URL can be retried. A file that fails content validation is rejected. Cleanup removes its bytes on the next run and keeps the rejection reason until the 24-hour window ends. Another upload uses a new File ID and object key. The first release supports creating, confirming, and reading files. Listing, deleting ready files, moving objects, and changing buckets remain future feature decisions.
 
-An S3-compatible endpoint for local installations would expose a contract for external S3 clients. A Plot-owned contract keeps its modules independent of backend-specific APIs and lets the local backend focus on Plot's file access needs.
+An S3-compatible endpoint for local installations would expose a contract for external S3 clients. A My Sound-owned contract keeps its modules independent of backend-specific APIs and lets the local backend focus on My Sound's file access needs.

@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/larb26656/plot/backend/internal/modules/track/service"
-	httpx "github.com/larb26656/plot/backend/internal/platform/http"
+	"github.com/larb26656/My-sound/backend/internal/modules/track/service"
+	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
 )
 
 type Handler struct{ svc *service.Service }

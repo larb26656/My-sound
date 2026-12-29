@@ -32,7 +32,7 @@ test("unwraps success data and meta from the envelope", async () => {
 
 test("attaches access token from localStorage before API key", async () => {
 	setTokens("access-from-login", "refresh");
-	vi.stubEnv("VITE_PLOT_API_KEY", "dev-secret");
+	vi.stubEnv("VITE_MY_SOUND_API_KEY", "dev-secret");
 	const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => ({
 		ok: true,
 		status: 200,
@@ -48,8 +48,8 @@ test("attaches access token from localStorage before API key", async () => {
 	);
 });
 
-test("attaches Bearer token when VITE_PLOT_API_KEY is set", async () => {
-	vi.stubEnv("VITE_PLOT_API_KEY", "dev-secret");
+test("attaches Bearer token when VITE_MY_SOUND_API_KEY is set", async () => {
+	vi.stubEnv("VITE_MY_SOUND_API_KEY", "dev-secret");
 	const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => ({
 		ok: true,
 		status: 200,
@@ -66,7 +66,7 @@ test("attaches Bearer token when VITE_PLOT_API_KEY is set", async () => {
 });
 
 test("omits Authorization when no access token or API key", async () => {
-	vi.stubEnv("VITE_PLOT_API_KEY", "");
+	vi.stubEnv("VITE_MY_SOUND_API_KEY", "");
 	const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
 		expect(new Headers(init?.headers).has("Authorization")).toBe(false);
 		return {

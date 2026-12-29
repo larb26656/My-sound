@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 
-	trackapi "github.com/larb26656/plot/backend/internal/modules/track/api"
+	trackapi "github.com/larb26656/My-sound/backend/internal/modules/track/api"
 )
 
 // DurationSeconds returns the duration of a track.

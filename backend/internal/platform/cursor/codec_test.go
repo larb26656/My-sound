@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/larb26656/plot/backend/internal/platform/cursor"
+	"github.com/larb26656/My-sound/backend/internal/platform/cursor"
 	"github.com/stretchr/testify/require"
 )
 

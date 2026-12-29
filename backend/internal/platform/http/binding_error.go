@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/go-playground/validator/v10"
-	"github.com/larb26656/plot/backend/internal/platform/apperr"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
 
 type validationField struct {

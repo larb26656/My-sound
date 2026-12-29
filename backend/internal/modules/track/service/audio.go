@@ -11,12 +11,12 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/larb26656/plot/backend/internal/platform/apperr"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
 
 // audioDuration probes a local copy because formats such as MP4 require seeking.
 func audioDuration(ctx context.Context, input io.Reader) (int, error) {
-	f, err := os.CreateTemp("", "plot-audio-*")
+	f, err := os.CreateTemp("", "my-sound-audio-*")
 	if err != nil {
 		return 0, fmt.Errorf("create audio probe file: %w", err)
 	}

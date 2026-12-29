@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/larb26656/plot/backend/internal/modules/track/domain"
-	"github.com/larb26656/plot/backend/internal/modules/track/repository"
-	"github.com/larb26656/plot/backend/internal/platform/apperr"
-	"github.com/larb26656/plot/backend/internal/testkit"
+	"github.com/larb26656/My-sound/backend/internal/modules/track/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/track/repository"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
+	"github.com/larb26656/My-sound/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
 

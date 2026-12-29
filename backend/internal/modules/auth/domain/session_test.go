@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/larb26656/plot/backend/internal/modules/auth/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/auth/domain"
 	"github.com/stretchr/testify/require"
 )
 

@@ -1,4 +1,4 @@
-module github.com/larb26656/plot/backend
+module github.com/larb26656/My-sound/backend
 
 go 1.25.7
 

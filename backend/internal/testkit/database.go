@@ -9,7 +9,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/larb26656/plot/backend/internal/platform/database"
+	"github.com/larb26656/My-sound/backend/internal/platform/database"
 	"github.com/pressly/goose/v3"
 	"github.com/stretchr/testify/require"
 )

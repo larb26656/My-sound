@@ -15,8 +15,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/larb26656/plot/backend/internal/modules/file/domain"
-	"github.com/larb26656/plot/backend/internal/modules/file/repository"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
 	"github.com/stretchr/testify/require"
 )
 

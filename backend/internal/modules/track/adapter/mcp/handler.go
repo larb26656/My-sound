@@ -7,8 +7,8 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	playlistservice "github.com/larb26656/plot/backend/internal/modules/playlist/service"
-	trackservice "github.com/larb26656/plot/backend/internal/modules/track/service"
+	playlistservice "github.com/larb26656/My-sound/backend/internal/modules/playlist/service"
+	trackservice "github.com/larb26656/My-sound/backend/internal/modules/track/service"
 )
 
 type Handler struct{ http.Handler }
@@ -62,7 +62,7 @@ type addOutput struct {
 }
 
 func NewServer(tracks *trackservice.Service, playlists *playlistservice.Service) *mcp.Server {
-	s := mcp.NewServer(&mcp.Implementation{Name: "plot", Version: "v1"}, nil)
+	s := mcp.NewServer(&mcp.Implementation{Name: "my-sound", Version: "v1"}, nil)
 	h := &tools{tracks: tracks, playlists: playlists}
 	mcp.AddTool(s, &mcp.Tool{Name: "create_track", Description: "Create a draft Track. Then request an audio upload URL, upload the audio bytes with HTTP PUT, and confirm the upload.", InputSchema: &jsonschema.Schema{Type: "object", Required: []string{"title", "artist"}, Properties: map[string]*jsonschema.Schema{"title": {Type: "string"}, "artist": {Type: "string"}}}}, h.createTrack)
 	mcp.AddTool(s, &mcp.Tool{Name: "start_track_audio_upload", Description: "Request a Presigned Put URL for a Track audio file. The caller must HTTP PUT the file bytes to upload_url before calling confirm_track_audio_upload.", InputSchema: &jsonschema.Schema{Type: "object", Required: []string{"track_id", "filename"}, Properties: map[string]*jsonschema.Schema{"track_id": {Type: "string"}, "filename": {Type: "string"}}}}, h.startUpload)
@@ -83,6 +83,7 @@ func (h *tools) createTrack(ctx context.Context, _ *mcp.CallToolRequest, in crea
 	}
 	return nil, createTrackOutput{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), State: string(t.State())}, nil
 }
+
 func (h *tools) startUpload(ctx context.Context, _ *mcp.CallToolRequest, in uploadInput) (*mcp.CallToolResult, uploadOutput, error) {
 	u, err := h.tracks.StartAudioUpload(ctx, in.TrackID, in.Filename)
 	if err != nil {
@@ -90,6 +91,7 @@ func (h *tools) startUpload(ctx context.Context, _ *mcp.CallToolRequest, in uplo
 	}
 	return nil, uploadOutput{TrackID: in.TrackID, FileID: u.FileID, UploadURL: u.PutURL, ExpiresAt: u.ExpiresAt.Format("2006-01-02T15:04:05Z07:00")}, nil
 }
+
 func (h *tools) confirmUpload(ctx context.Context, _ *mcp.CallToolRequest, in confirmInput) (*mcp.CallToolResult, trackOutput, error) {
 	t, err := h.tracks.ConfirmAudioUpload(ctx, in.TrackID, in.FileID)
 	if err != nil {
@@ -97,6 +99,7 @@ func (h *tools) confirmUpload(ctx context.Context, _ *mcp.CallToolRequest, in co
 	}
 	return nil, trackOutput{ID: t.ID(), State: string(t.State()), DurationSeconds: t.DurationSeconds()}, nil
 }
+
 func (h *tools) listPlaylists(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, []playlistOutput, error) {
 	ps, err := h.playlists.List(ctx)
 	if err != nil {
@@ -108,6 +111,7 @@ func (h *tools) listPlaylists(ctx context.Context, _ *mcp.CallToolRequest, _ str
 	}
 	return nil, out, nil
 }
+
 func (h *tools) addTrack(ctx context.Context, _ *mcp.CallToolRequest, in addInput) (*mcp.CallToolResult, addOutput, error) {
 	_, err := h.playlists.Add(ctx, in.PlaylistID, in.TrackID)
 	if err != nil {

@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 
-	"github.com/larb26656/plot/backend/internal/modules/track/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/track/domain"
 )
 
 //go:generate go run go.uber.org/mock/mockgen@v0.6.0 -destination=mocks/mock_repository.go -package=mocks . Repository

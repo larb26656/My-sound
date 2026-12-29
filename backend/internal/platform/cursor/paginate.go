@@ -3,7 +3,7 @@ package cursor
 import (
 	"fmt"
 
-	"github.com/larb26656/plot/backend/internal/platform/apperr"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
 
 // Position validates the endpoint-specific fields in a cursor.
