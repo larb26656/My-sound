@@ -11,6 +11,7 @@ type playlistResponse struct {
 	ID          string    `json:"id"`
 	Name        string    `json:"name"`
 	Description *string   `json:"description"`
+	CoverURL    *string   `json:"cover_url" extensions:"x-nullable"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }
@@ -20,5 +21,10 @@ type detailResponse struct {
 }
 
 func toResponse(p *domain.Playlist) playlistResponse {
-	return playlistResponse{p.ID, p.Name, p.Description, p.CreatedAt, p.UpdatedAt}
+	var coverURL *string
+	if p.CoverFileID != nil {
+		url := "/media/" + *p.CoverFileID
+		coverURL = &url
+	}
+	return playlistResponse{ID: p.ID, Name: p.Name, Description: p.Description, CoverURL: coverURL, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
 }

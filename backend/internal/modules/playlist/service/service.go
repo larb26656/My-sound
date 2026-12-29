@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
 	"github.com/larb26656/My-sound/backend/internal/modules/playlist/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/playlist/repository"
 	trackapi "github.com/larb26656/My-sound/backend/internal/modules/track/api"
@@ -15,6 +16,7 @@ type Service struct {
 	repo   repository.Repository
 	tracks trackapi.PlaylistTracks
 	tx     database.Transactor
+	files  fileapi.Files
 }
 type Detail struct {
 	Playlist *domain.Playlist
@@ -103,4 +105,23 @@ func (s *Service) Remove(ctx context.Context, id, trackID string) (*domain.Playl
 func (s *Service) Reorder(ctx context.Context, id string, ids []string) (*domain.Playlist, error) {
 	return s.mutate(ctx, id, func(_ context.Context, p *domain.Playlist) error { return p.Reorder(ids, time.Now()) })
 }
-func (s *Service) Delete(ctx context.Context, id string) error { return s.repo.Delete(ctx, id) }
+func (s *Service) WithFiles(files fileapi.Files) *Service { s.files = files; return s }
+
+func (s *Service) Delete(ctx context.Context, id string) error {
+	if s.files == nil {
+		return s.repo.Delete(ctx, id)
+	}
+	return s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
+		p, err := s.repo.Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := s.repo.Delete(ctx, id); err != nil {
+			return err
+		}
+		if p.CoverFileID != nil {
+			return s.files.MarkDeleted(ctx, *p.CoverFileID)
+		}
+		return nil
+	})
+}

@@ -16,12 +16,25 @@ type PlaylistDetailProps = {
 
 const artStyles = ["wave", "glow", "dawn", "road", "cloud", "water", "moon"];
 
-function Artwork({ art, className = "" }: { art: string; className?: string }) {
+function Artwork({
+	art,
+	url,
+	className = "",
+}: {
+	art: string;
+	url?: string | null;
+	className?: string;
+}) {
 	return (
-		<div
-			aria-hidden="true"
-			className={`home-art home-art-${art} ${className}`}
-		/>
+		<div aria-hidden="true" className={`home-art home-art-${art} ${className}`}>
+			{url && (
+				<img
+					src={url}
+					alt=""
+					className="absolute inset-0 size-full rounded-[inherit] object-cover"
+				/>
+			)}
+		</div>
 	);
 }
 
@@ -40,6 +53,7 @@ export function PlaylistDetail({
 			<div className="mx-auto flex max-w-md flex-col items-center text-center">
 				<Artwork
 					art="road"
+					url={playlist?.cover_url}
 					className="aspect-square w-52 rounded-[1.75rem] shadow-xl sm:w-60"
 				/>
 				<h2 id="playlist-preview-heading" className="mt-4 text-2xl font-bold">
@@ -66,6 +80,7 @@ export function PlaylistDetail({
 						>
 							<Artwork
 								art={artStyles[index % artStyles.length]}
+								url={track.cover_url}
 								className="size-11 shrink-0 rounded-xl"
 							/>
 							<div className="min-w-0 flex-1">

@@ -1,12 +1,15 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AppBar, AppBarButton } from "#/components/layout/AppBar";
 import { AppMenuButton } from "#/components/layout/AppMenuButton";
 import { Input } from "#/components/ui/input";
 import { useTracks } from "#/hooks/queries";
 import { useCreatePlaylist, usePlaylists } from "#/hooks/queries/usePlaylists";
+import { uploadCover } from "#/lib/api/covers";
 import type { CreatePlaylistInput } from "#/lib/api/playlists";
+import { playlistKeys } from "#/lib/query-keys";
 import { usePlayerStore } from "#/stores/player";
 import { CreatePlaylistDialog } from "./CreatePlaylistDialog";
 import { PlaylistSection } from "./PlaylistSection";
@@ -16,6 +19,10 @@ export function HomePage() {
 	const [searchOpen, setSearchOpen] = useState(false);
 	const [search, setSearch] = useState("");
 	const [createOpen, setCreateOpen] = useState(false);
+	const [coverError, setCoverError] = useState<string>();
+	const [uploading, setUploading] = useState(false);
+	const createdID = useRef<string | undefined>(undefined);
+	const client = useQueryClient();
 	const tracksQuery = useTracks(30);
 	const playlistsQuery = usePlaylists();
 	const createPlaylist = useCreatePlaylist();
@@ -34,22 +41,37 @@ export function HomePage() {
 	}, [search, tracks]);
 	const recentSounds = filteredTracks.slice(0, 4);
 	const createError =
-		createPlaylist.error instanceof Error
+		coverError ??
+		(createPlaylist.error instanceof Error
 			? createPlaylist.error.message
-			: undefined;
-	const submitPlaylist = (values: CreatePlaylistInput) => {
+			: undefined);
+	const submitPlaylist = async (values: CreatePlaylistInput, cover?: File) => {
 		const payload = values.description ? values : { name: values.name };
-		void createPlaylist
-			.mutateAsync(payload)
-			.then((playlist) => {
-				setCreateOpen(false);
-				if (playlist.id)
-					void navigate({
-						to: "/playlist/$playlistId",
-						params: { playlistId: playlist.id },
-					});
-			})
-			.catch(() => undefined);
+		setCoverError(undefined);
+		setUploading(true);
+		try {
+			if (!createdID.current) {
+				const playlist = await createPlaylist.mutateAsync(payload);
+				if (!playlist.id) throw new Error("Playlist was created without an ID");
+				createdID.current = playlist.id;
+			}
+			const id = createdID.current;
+			if (cover) await uploadCover("playlists", id, cover);
+			await client.invalidateQueries({ queryKey: playlistKeys.all });
+			createdID.current = undefined;
+			setCreateOpen(false);
+			if (id)
+				void navigate({
+					to: "/playlist/$playlistId",
+					params: { playlistId: id },
+				});
+		} catch (caught) {
+			setCoverError(
+				caught instanceof Error ? caught.message : "Could not create playlist",
+			);
+		} finally {
+			setUploading(false);
+		}
 	};
 
 	return (
@@ -102,9 +124,12 @@ export function HomePage() {
 			</main>
 			<CreatePlaylistDialog
 				open={createOpen}
-				onOpenChange={setCreateOpen}
-				onSubmit={submitPlaylist}
-				isSubmitting={createPlaylist.isPending}
+				onOpenChange={(open) => {
+					if (!open) createdID.current = undefined;
+					setCreateOpen(open);
+				}}
+				onSubmit={(values, cover) => void submitPlaylist(values, cover)}
+				isSubmitting={createPlaylist.isPending || uploading}
 				error={createError}
 			/>
 		</div>

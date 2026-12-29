@@ -22,6 +22,9 @@ func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	r.POST("/:id/tracks", h.add)
 	r.DELETE("/:id/tracks/:trackId", h.remove)
 	r.PUT("/:id/track-order", h.order)
+	r.POST("/:id/cover/uploads", h.startCoverUpload)
+	r.POST("/:id/cover/uploads/:fileId/confirm", h.confirmCoverUpload)
+	r.DELETE("/:id/cover", h.removeCover)
 }
 
 // @Summary Create playlist

@@ -20,6 +20,7 @@ type Track struct {
 	title           string
 	artist          string
 	coverKey        *string
+	coverFileID     *string
 	audioKey        string
 	audioFileID     *string
 	durationSeconds int
@@ -61,6 +62,14 @@ func (t *Track) AudioFileID() *string {
 }
 
 func (t *Track) DurationSeconds() int { return t.durationSeconds }
+
+func (t *Track) CoverFileID() *string { return cloneString(t.coverFileID) }
+
+func (t *Track) SetCover(fileID *string, now time.Time) {
+	t.coverFileID = cloneString(fileID)
+	t.coverKey = nil
+	t.updatedAt = now.UTC()
+}
 
 // AttachAudio associates a confirmed audio file and its measured duration.
 func (t *Track) AttachAudio(fileID string, duration int, now time.Time) error {
@@ -106,18 +115,18 @@ func cloneString(value *string) *string {
 }
 
 type StoredTrack struct {
-	ID, Title, Artist, AudioKey string
-	CoverKey, AudioFileID       *string
-	DurationSeconds             int
-	State                       State
-	CreatedAt, UpdatedAt        time.Time
+	ID, Title, Artist, AudioKey        string
+	CoverKey, AudioFileID, CoverFileID *string
+	DurationSeconds                    int
+	State                              State
+	CreatedAt, UpdatedAt               time.Time
 }
 
 func RestoreTrack(stored StoredTrack) (*Track, error) {
 	if strings.TrimSpace(stored.ID) == "" {
 		return nil, fmt.Errorf("invalid track ID")
 	}
-	t := &Track{id: stored.ID, title: stored.Title, artist: stored.Artist, coverKey: cloneString(stored.CoverKey), audioKey: stored.AudioKey, createdAt: stored.CreatedAt, updatedAt: stored.UpdatedAt}
+	t := &Track{id: stored.ID, title: stored.Title, artist: stored.Artist, coverKey: cloneString(stored.CoverKey), coverFileID: cloneString(stored.CoverFileID), audioKey: stored.AudioKey, createdAt: stored.CreatedAt, updatedAt: stored.UpdatedAt}
 	if err := restoreTrackAudio(t, stored.State, stored.AudioFileID, stored.DurationSeconds); err != nil {
 		return nil, err
 	}

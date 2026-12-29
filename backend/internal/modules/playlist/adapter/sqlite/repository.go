@@ -24,7 +24,7 @@ func (r *Repository) Create(ctx context.Context, p *domain.Playlist) error {
 func (r *Repository) Get(ctx context.Context, id string) (*domain.Playlist, error) {
 	p := &domain.Playlist{TrackIDs: []string{}}
 	var created, updated int64
-	err := r.db.QueryRowContext(ctx, `SELECT id,name,description,created_at,updated_at FROM playlists WHERE id=?`, id).Scan(&p.ID, &p.Name, &p.Description, &created, &updated)
+	err := r.db.QueryRowContext(ctx, `SELECT id,name,description,created_at,updated_at,cover_file_id FROM playlists WHERE id=?`, id).Scan(&p.ID, &p.Name, &p.Description, &created, &updated, &p.CoverFileID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.ResourceNotFound.New("Playlist not found")
 	}
@@ -49,7 +49,7 @@ func (r *Repository) Get(ctx context.Context, id string) (*domain.Playlist, erro
 }
 
 func (r *Repository) List(ctx context.Context) ([]*domain.Playlist, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT id,name,description,created_at,updated_at FROM playlists ORDER BY created_at DESC,id ASC`)
+	rows, err := r.db.QueryContext(ctx, `SELECT id,name,description,created_at,updated_at,cover_file_id FROM playlists ORDER BY created_at DESC,id ASC`)
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +58,7 @@ func (r *Repository) List(ctx context.Context) ([]*domain.Playlist, error) {
 	for rows.Next() {
 		p := &domain.Playlist{}
 		var a, b int64
-		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &a, &b); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &a, &b, &p.CoverFileID); err != nil {
 			return nil, err
 		}
 		p.CreatedAt = time.Unix(0, a).UTC()
@@ -69,7 +69,7 @@ func (r *Repository) List(ctx context.Context) ([]*domain.Playlist, error) {
 }
 
 func (r *Repository) Save(ctx context.Context, p *domain.Playlist) error {
-	if _, err := r.db.ExecContext(ctx, `UPDATE playlists SET name=?,description=?,updated_at=? WHERE id=?`, p.Name, p.Description, p.UpdatedAt.UnixNano(), p.ID); err != nil {
+	if _, err := r.db.ExecContext(ctx, `UPDATE playlists SET name=?,description=?,updated_at=?,cover_file_id=? WHERE id=?`, p.Name, p.Description, p.UpdatedAt.UnixNano(), p.CoverFileID, p.ID); err != nil {
 		return err
 	}
 	if _, err := r.db.ExecContext(ctx, `DELETE FROM playlist_tracks WHERE playlist_id=? AND track_id NOT IN (SELECT value FROM json_each(?))`, p.ID, jsonIDs(p.TrackIDs)); err != nil {

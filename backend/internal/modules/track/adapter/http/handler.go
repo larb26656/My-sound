@@ -20,6 +20,9 @@ func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	r.DELETE("/:id", h.delete)
 	r.POST("/:id/audio/uploads", h.startAudioUpload)
 	r.POST("/:id/audio/uploads/:fileId/confirm", h.confirmAudioUpload)
+	r.POST("/:id/cover/uploads", h.startCoverUpload)
+	r.POST("/:id/cover/uploads/:fileId/confirm", h.confirmCoverUpload)
+	r.DELETE("/:id/cover", h.removeCover)
 }
 
 // @Summary Create a track
@@ -37,7 +40,7 @@ func (h *Handler) create(c *gin.Context) {
 	if !httpx.BindJSON(c, &req) {
 		return
 	}
-	t, err := h.svc.Create(c.Request.Context(), service.CreateTrackInput{Title: req.Title, Artist: req.Artist, CoverKey: req.CoverKey, AudioKey: req.AudioKey, DurationSeconds: req.DurationSeconds})
+	t, err := h.svc.Create(c.Request.Context(), service.CreateTrackInput{Title: req.Title, Artist: req.Artist, AudioKey: req.AudioKey, DurationSeconds: req.DurationSeconds})
 	if err != nil {
 		_ = c.Error(err)
 		return

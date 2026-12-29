@@ -15,5 +15,6 @@ type Repository interface {
 	GetByID(ctx context.Context, id string) (*domain.Track, error)
 	UpdateMetadata(ctx context.Context, track *domain.Track) error
 	UpdateState(ctx context.Context, track *domain.Track) error
+	UpdateCover(ctx context.Context, track *domain.Track) error
 	Delete(ctx context.Context, id string) error
 }

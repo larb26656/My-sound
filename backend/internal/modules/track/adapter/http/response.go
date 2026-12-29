@@ -10,7 +10,7 @@ type trackResponse struct {
 	ID              string       `json:"id"`
 	Title           string       `json:"title"`
 	Artist          string       `json:"artist"`
-	CoverKey        *string      `json:"cover_key"`
+	CoverURL        *string      `json:"cover_url" extensions:"x-nullable"`
 	AudioFileID     *string      `json:"audio_file_id"`
 	AudioKey        string       `json:"audio_key"`
 	DurationSeconds int          `json:"duration_seconds"`
@@ -20,7 +20,12 @@ type trackResponse struct {
 }
 
 func toResponse(t *domain.Track) trackResponse {
-	return trackResponse{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverKey: t.CoverKey(), AudioKey: t.AudioKey(), AudioFileID: t.AudioFileID(), DurationSeconds: t.DurationSeconds(), State: t.State(), CreatedAt: t.CreatedAt(), UpdatedAt: t.UpdatedAt()}
+	var coverURL *string
+	if id := t.CoverFileID(); id != nil {
+		url := "/media/" + *id
+		coverURL = &url
+	}
+	return trackResponse{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverURL: coverURL, AudioKey: t.AudioKey(), AudioFileID: t.AudioFileID(), DurationSeconds: t.DurationSeconds(), State: t.State(), CreatedAt: t.CreatedAt(), UpdatedAt: t.UpdatedAt()}
 }
 
 type uploadResponse struct {

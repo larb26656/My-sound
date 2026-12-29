@@ -39,7 +39,7 @@ func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
 	})
 
 	fileRepo := filesqlite.NewRepository(pool)
-	buckets := map[string]bool{"track-audio": false}
+	buckets := map[string]bool{"track-audio": false, "covers": true}
 	root := cfg.FileStorageRoot
 	if root == "" {
 		root = filepath.Join(filepath.Dir(cfg.DatabasePath), "files")
@@ -50,6 +50,7 @@ func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
 	}
 	files, err := filesvc.New(fileRepo, store, filesvc.Config{
 		Buckets:      buckets,
+		Validators:   map[string]filesvc.Validator{"cover-webp": filesvc.ValidateCover},
 		MaxByteLimit: cfg.FileByteLimit,
 		MaxLifetime:  cfg.FileMaxLifetime,
 	})
@@ -65,7 +66,7 @@ func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
 		media:        store,
 		tracks:       trackService,
 		playback:     playbackService,
-		playlists:    playlistservice.New(playlistsqlite.NewRepository(pool), trackService, pool),
+		playlists:    playlistservice.New(playlistsqlite.NewRepository(pool), trackService, pool).WithFiles(files),
 		authenticate: middleware.Authenticate(cfg.Auth.JWTSecret, cfg.APIKey),
 	}, nil
 }

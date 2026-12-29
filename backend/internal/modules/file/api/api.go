@@ -13,6 +13,7 @@ type Files interface {
 	StartUpload(context.Context, StartUploadInput) (Upload, error)
 	RenewUpload(context.Context, RenewUploadInput) (Upload, error)
 	Confirm(context.Context, string) (Confirmation, error)
+	MarkDeleted(context.Context, string) error
 	GetLocation(context.Context, string) (Location, error)
 	Open(context.Context, string) (io.ReadCloser, error)
 	GetReadURL(context.Context, GetReadURLInput) (ReadURL, error)

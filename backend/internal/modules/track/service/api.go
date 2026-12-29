@@ -21,5 +21,10 @@ func (s *Service) PlaylistTrack(ctx context.Context, id string) (trackapi.Playli
 	if err != nil {
 		return trackapi.PlaylistTrack{}, err
 	}
-	return trackapi.PlaylistTrack{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), DurationSeconds: t.DurationSeconds(), State: string(t.State())}, nil
+	var coverURL *string
+	if id := t.CoverFileID(); id != nil {
+		url := "/media/" + *id
+		coverURL = &url
+	}
+	return trackapi.PlaylistTrack{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverURL: coverURL, DurationSeconds: t.DurationSeconds(), State: string(t.State())}, nil
 }

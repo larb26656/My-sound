@@ -252,6 +252,24 @@ type countingReader struct {
 	n      int64
 }
 
+// MarkDeleted makes a ready file unavailable without removing its bytes.
+func (s *Service) MarkDeleted(ctx context.Context, id string) error {
+	file, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return fmt.Errorf("load file for deletion: %w", err)
+	}
+	if file.State() == domain.Deleted {
+		return nil
+	}
+	if err := file.MarkDeleted(); err != nil {
+		return err
+	}
+	if err := s.repo.UpdateState(ctx, file); err != nil {
+		return fmt.Errorf("mark file deleted: %w", err)
+	}
+	return nil
+}
+
 func (r *countingReader) Read(p []byte) (int, error) {
 	n, err := r.reader.Read(p)
 	r.n += int64(n)

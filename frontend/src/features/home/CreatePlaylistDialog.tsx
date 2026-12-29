@@ -1,7 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
+import { ImagePicker } from "#/components/ImagePicker";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -43,7 +44,7 @@ export function CreatePlaylistDialog({
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	onSubmit: (values: CreatePlaylistInput) => void;
+	onSubmit: (values: CreatePlaylistInput, cover?: File) => void;
 	isSubmitting: boolean;
 	error?: string;
 }) {
@@ -51,9 +52,13 @@ export function CreatePlaylistDialog({
 		resolver: zodResolver(playlistSchema),
 		defaultValues: { name: "", description: "" },
 	});
+	const [cover, setCover] = useState<File>();
 
 	useEffect(() => {
-		if (open) form.reset({ name: "", description: "" });
+		if (open) {
+			form.reset({ name: "", description: "" });
+			setCover(undefined);
+		}
 	}, [open, form.reset]);
 
 	return (
@@ -63,7 +68,7 @@ export function CreatePlaylistDialog({
 					<DialogTitle>Create playlist</DialogTitle>
 				</DialogHeader>
 				<form
-					onSubmit={form.handleSubmit(onSubmit)}
+					onSubmit={form.handleSubmit((values) => onSubmit(values, cover))}
 					noValidate
 					className="space-y-4"
 				>
@@ -109,6 +114,7 @@ export function CreatePlaylistDialog({
 							)}
 						/>
 					</FieldGroup>
+					<ImagePicker label="Cover image" file={cover} onChange={setCover} />
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
 							{error}

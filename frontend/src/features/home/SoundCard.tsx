@@ -16,7 +16,15 @@ export function SoundCard({ sound, art, onSelect }: SoundCardProps) {
 			<div
 				aria-hidden="true"
 				className={`home-art home-art-${art} aspect-square w-full rounded-2xl shadow-md`}
-			/>
+			>
+				{sound.cover_url && (
+					<img
+						src={sound.cover_url}
+						alt=""
+						className="absolute inset-0 size-full rounded-2xl object-cover"
+					/>
+				)}
+			</div>
 			<h3 className="mt-2 truncate font-semibold">
 				{sound.title || "Untitled track"}
 			</h3>

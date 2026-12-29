@@ -100,6 +100,20 @@ func (mr *MockRepositoryMockRecorder) List(ctx, position, limit any) *gomock.Cal
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockRepository)(nil).List), ctx, position, limit)
 }
 
+// UpdateCover mocks base method.
+func (m *MockRepository) UpdateCover(ctx context.Context, track *domain.Track) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateCover", ctx, track)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UpdateCover indicates an expected call of UpdateCover.
+func (mr *MockRepositoryMockRecorder) UpdateCover(ctx, track any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateCover", reflect.TypeOf((*MockRepository)(nil).UpdateCover), ctx, track)
+}
+
 // UpdateMetadata mocks base method.
 func (m *MockRepository) UpdateMetadata(ctx context.Context, track *domain.Track) error {
 	m.ctrl.T.Helper()

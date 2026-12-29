@@ -67,6 +67,21 @@ func (s *Service) EditMetadata(ctx context.Context, id string, input EditMetadat
 }
 
 func (s *Service) Delete(ctx context.Context, id string) error {
+	if s.tx != nil && s.files != nil {
+		return s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
+			track, err := s.repo.GetByID(ctx, id)
+			if err != nil {
+				return err
+			}
+			if err := s.repo.Delete(ctx, id); err != nil {
+				return err
+			}
+			if track.CoverFileID() != nil {
+				return s.files.MarkDeleted(ctx, *track.CoverFileID())
+			}
+			return nil
+		})
+	}
 	if err := s.repo.Delete(ctx, id); err != nil {
 		return fmt.Errorf("delete track: %w", err)
 	}

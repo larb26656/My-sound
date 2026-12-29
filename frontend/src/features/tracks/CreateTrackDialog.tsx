@@ -1,7 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
+import { ImagePicker } from "#/components/ImagePicker";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -23,6 +25,8 @@ import {
 	usePutTrackAudio,
 	useStartTrackUpload,
 } from "#/hooks/queries";
+import { uploadCover } from "#/lib/api/covers";
+import { trackKeys } from "#/lib/query-keys";
 
 const schema = z.object({
 	title: z.string().trim().min(1, "Please enter a title").max(200),
@@ -50,7 +54,13 @@ export function CreateTrackDialog({
 	const putAudio = usePutTrackAudio();
 	const confirmUpload = useConfirmTrackUpload();
 	const [flowError, setFlowError] = useState<string>();
+	const [cover, setCover] = useState<File>();
+	const [coverUploading, setCoverUploading] = useState(false);
+	const createdTrack = useRef<string | undefined>(undefined);
+	const audioReady = useRef(false);
+	const client = useQueryClient();
 	const isSubmitting =
+		coverUploading ||
 		createTrack.isPending ||
 		startUpload.isPending ||
 		putAudio.isPending ||
@@ -60,31 +70,57 @@ export function CreateTrackDialog({
 		if (open) {
 			form.reset({ title: "", artist: "" });
 			setFlowError(undefined);
+			setCover(undefined);
+			createdTrack.current = undefined;
+			audioReady.current = false;
 			createTrack.reset();
 			startUpload.reset();
 			putAudio.reset();
 			confirmUpload.reset();
 		}
-	}, [open, form.reset]);
+	}, [
+		open,
+		form.reset,
+		createTrack.reset,
+		startUpload.reset,
+		putAudio.reset,
+		confirmUpload.reset,
+	]);
 
 	const onSubmit = async ({ title, artist, file }: FormValues) => {
 		try {
-			const track = await createTrack.mutateAsync({ title, artist });
-			if (!track.id) throw new Error("Track was created without an ID");
-			const upload = await startUpload.mutateAsync({
-				id: track.id,
-				filename: file.name,
-			});
-			if (!upload.upload_url || !upload.file_id)
-				throw new Error("Could not start audio upload");
-			await putAudio.mutateAsync({ url: upload.upload_url, file });
-			await confirmUpload.mutateAsync({ id: track.id, fileId: upload.file_id });
+			if (!createdTrack.current) {
+				const track = await createTrack.mutateAsync({ title, artist });
+				if (!track.id) throw new Error("Track was created without an ID");
+				createdTrack.current = track.id;
+			}
+			const id = createdTrack.current;
+			if (!audioReady.current) {
+				const upload = await startUpload.mutateAsync({
+					id,
+					filename: file.name,
+				});
+				if (!upload.upload_url || !upload.file_id)
+					throw new Error("Could not start audio upload");
+				await putAudio.mutateAsync({ url: upload.upload_url, file });
+				await confirmUpload.mutateAsync({ id, fileId: upload.file_id });
+				audioReady.current = true;
+			}
+			if (cover) {
+				setCoverUploading(true);
+				await uploadCover("tracks", id, cover);
+				await client.invalidateQueries({ queryKey: trackKeys.all });
+			}
 			onOpenChange(false);
 		} catch (caught) {
 			setFlowError(
-				caught instanceof Error ? caught.message : "Could not upload this track.",
+				caught instanceof Error
+					? caught.message
+					: "Could not upload this track.",
 			);
 			// Mutation errors are shown below; React Hook Form keeps the dialog open.
+		} finally {
+			setCoverUploading(false);
 		}
 	};
 	const error =
@@ -132,7 +168,10 @@ export function CreateTrackDialog({
 						<Controller
 							name="file"
 							control={form.control}
-							render={({ field: { onChange, ...field }, fieldState }) => (
+							render={({
+								field: { onChange, value: _value, ...field },
+								fieldState,
+							}) => (
 								<Field data-invalid={fieldState.invalid}>
 									<FieldLabel htmlFor="track-audio">Audio file</FieldLabel>
 									<Input
@@ -150,6 +189,7 @@ export function CreateTrackDialog({
 							)}
 						/>
 					</FieldGroup>
+					<ImagePicker label="Cover image" file={cover} onChange={setCover} />
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
 							{error}

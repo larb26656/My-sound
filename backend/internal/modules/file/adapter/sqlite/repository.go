@@ -74,10 +74,14 @@ func (r *Repository) GetByID(ctx context.Context, id string) (*domain.File, erro
 }
 
 func (r *Repository) UpdateState(ctx context.Context, file *domain.File) error {
-	if file == nil || (file.State() != domain.Ready && file.State() != domain.Rejected) {
-		return apperr.InvalidInput.New("A ready or rejected file is required")
+	if file == nil || (file.State() != domain.Ready && file.State() != domain.Rejected && file.State() != domain.Deleted) {
+		return apperr.InvalidInput.New("A ready, rejected or deleted file is required")
 	}
-	result, err := r.q.ExecContext(ctx, `UPDATE files SET state = ?, verified_media_type = ?, actual_size = ?, rejection_reason = ? WHERE id = ? AND state = ?`, file.State(), file.VerifiedMediaType(), file.ActualSize(), file.RejectionReason(), file.ID(), domain.Pending)
+	previous := domain.Pending
+	if file.State() == domain.Deleted {
+		previous = domain.Ready
+	}
+	result, err := r.q.ExecContext(ctx, `UPDATE files SET state = ?, verified_media_type = ?, actual_size = ?, rejection_reason = ? WHERE id = ? AND state = ?`, file.State(), file.VerifiedMediaType(), file.ActualSize(), file.RejectionReason(), file.ID(), previous)
 	if err != nil {
 		return fmt.Errorf("update file state: %w", err)
 	}
@@ -89,6 +93,9 @@ func (r *Repository) UpdateState(ctx context.Context, file *domain.File) error {
 		_, err := r.GetByID(ctx, file.ID())
 		if err != nil {
 			return err
+		}
+		if previous == domain.Ready {
+			return apperr.ResourceConflict.New("Only a ready file can be deleted")
 		}
 		return domain.ErrFileNotPending.New("Only a pending file can be updated")
 	}

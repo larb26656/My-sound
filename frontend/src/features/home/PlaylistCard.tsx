@@ -10,19 +10,27 @@ type PlaylistCardProps = {
 	art: string;
 };
 
-function Artwork({ art }: { art: string }) {
+function Artwork({ art, url }: { art: string; url?: string | null }) {
 	return (
 		<div
 			aria-hidden="true"
 			className={`home-art home-art-${art} size-20 shrink-0 rounded-2xl`}
-		/>
+		>
+			{url && (
+				<img
+					src={url}
+					alt=""
+					className="absolute inset-0 size-full rounded-2xl object-cover"
+				/>
+			)}
+		</div>
 	);
 }
 
 export function PlaylistCard({ playlist, art }: PlaylistCardProps) {
 	return (
 		<li className="flex min-h-24 items-center gap-4 rounded-2xl px-1">
-			<Artwork art={art} />
+			<Artwork art={art} url={playlist.cover_url} />
 			<div className="min-w-0 flex-1">
 				<h3 className="truncate text-lg font-bold">
 					{playlist.name || "Untitled playlist"}

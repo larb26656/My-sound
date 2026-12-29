@@ -32,12 +32,17 @@ func RestoreFile(stored StoredFile) (*File, error) {
 		if stored.VerifiedMediaType != "" || stored.ActualSize != 0 || stored.RejectionReason != "" {
 			return nil, fmt.Errorf("invalid pending file metadata")
 		}
-	case Ready:
+	case Ready, Deleted:
 		if stored.RejectionReason != "" {
 			return nil, fmt.Errorf("invalid ready file metadata")
 		}
 		if err := file.MarkReady(stored.VerifiedMediaType, stored.ActualSize); err != nil {
 			return nil, fmt.Errorf("restore ready file: %w", err)
+		}
+		if stored.State == Deleted {
+			if err := file.MarkDeleted(); err != nil {
+				return nil, fmt.Errorf("restore deleted file: %w", err)
+			}
 		}
 	case Rejected:
 		if stored.VerifiedMediaType != "" || stored.ActualSize != 0 {

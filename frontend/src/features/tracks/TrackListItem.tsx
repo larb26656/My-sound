@@ -46,9 +46,9 @@ export function TrackListItem({
 				aria-hidden="true"
 				className={`home-art home-art-${artStyles[index % artStyles.length]} size-11 shrink-0 rounded-xl`}
 			>
-				{track.cover_key?.startsWith("http") ? (
+				{track.cover_url ? (
 					<img
-						src={track.cover_key}
+						src={track.cover_url}
 						alt=""
 						className="absolute inset-0 z-10 size-full rounded-xl object-cover"
 					/>

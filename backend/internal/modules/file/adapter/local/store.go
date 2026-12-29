@@ -319,5 +319,8 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request, file File) {
 		return
 	}
 	w.Header().Set("Content-Type", file.MediaType)
+	if file.Public && file.Location.Bucket == "covers" {
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+	}
 	http.ServeContent(w, r, "", info.ModTime(), f)
 }

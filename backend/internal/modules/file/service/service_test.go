@@ -26,6 +26,32 @@ type fixture struct {
 	db      *database.Pool
 }
 
+func TestMarkDeleted(t *testing.T) {
+	t.Run("should revoke reads and roll back with the caller transaction", func(t *testing.T) {
+		f := newFixture(t)
+		u := start(t, f, "public", "covers/example")
+		require.Equal(t, http.StatusCreated, upload(f, u, "valid"))
+		_, err := f.service.Confirm(context.Background(), u.FileID)
+		require.NoError(t, err)
+		read, err := f.service.GetReadURL(context.Background(), api.GetReadURLInput{FileID: u.FileID})
+		require.NoError(t, err)
+		rollback := errors.New("rollback")
+		err = f.db.WithinTransaction(context.Background(), func(ctx context.Context) error {
+			require.NoError(t, f.service.MarkDeleted(ctx, u.FileID))
+			return rollback
+		})
+		require.ErrorIs(t, err, rollback)
+		w := httptest.NewRecorder()
+		f.store.ServeHTTP(w, httptest.NewRequest(http.MethodGet, read.URL, nil))
+		require.Equal(t, http.StatusOK, w.Code)
+		require.NoError(t, f.service.MarkDeleted(context.Background(), u.FileID))
+		require.NoError(t, f.service.MarkDeleted(context.Background(), u.FileID))
+		w = httptest.NewRecorder()
+		f.store.ServeHTTP(w, httptest.NewRequest(http.MethodGet, read.URL, nil))
+		require.Equal(t, http.StatusNotFound, w.Code)
+	})
+}
+
 func newFixture(t *testing.T) fixture {
 	t.Helper()
 	db := testkit.NewDatabase(t)

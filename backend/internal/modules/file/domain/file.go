@@ -14,7 +14,20 @@ const (
 	Pending  State = "pending"
 	Ready    State = "ready"
 	Rejected State = "rejected"
+	Deleted  State = "deleted"
 )
+
+// MarkDeleted makes a ready file unavailable for further reads.
+func (f *File) MarkDeleted() error {
+	if f.state == Deleted {
+		return nil
+	}
+	if f.state != Ready {
+		return apperr.ResourceConflict.New("Only a ready file can be deleted")
+	}
+	f.state = Deleted
+	return nil
+}
 
 // NewFileInput describes the upload rule and reserved storage location.
 type NewFileInput struct {
