@@ -8,5 +8,5 @@ func (s *Service) DurationSeconds(ctx context.Context, id string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	return track.DurationSeconds, nil
+	return track.DurationSeconds(), nil
 }

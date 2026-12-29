@@ -3,6 +3,7 @@ package api
 
 import (
 	"context"
+	"io"
 	"time"
 )
 
@@ -13,6 +14,7 @@ type Files interface {
 	RenewUpload(context.Context, RenewUploadInput) (Upload, error)
 	Confirm(context.Context, string) (Confirmation, error)
 	GetLocation(context.Context, string) (Location, error)
+	Open(context.Context, string) (io.ReadCloser, error)
 	GetReadURL(context.Context, GetReadURLInput) (ReadURL, error)
 }
 

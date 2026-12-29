@@ -2,6 +2,7 @@ package bootstrap_test
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -28,7 +29,7 @@ func TestTrackAudioUpload(t *testing.T) {
 		return rec
 	}
 	create := func() string {
-		rec := request(http.MethodPost, "/api/v1/tracks", []byte(`{"title":"Song","artist":"Artist"}`), true)
+		rec := request(http.MethodPost, "/api/v1/tracks", []byte(`{"title":"Song","artist":"Artist","duration_seconds":42}`), true)
 		require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
 		var response struct {
 			Data struct {
@@ -55,6 +56,26 @@ func TestTrackAudioUpload(t *testing.T) {
 	var rejectedState string
 	require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT state FROM files WHERE id = ?`, invalid.Data.FileID).Scan(&rejectedState))
 	require.Equal(t, "rejected", rejectedState)
+	// A recognized but incomplete WAV must not make either record ready.
+	brokenTrack := create()
+	brokenStart := request(http.MethodPost, "/api/v1/tracks/"+brokenTrack+"/audio/uploads", []byte(`{"filename":"empty.wav"}`), true)
+	require.Equal(t, http.StatusCreated, brokenStart.Code)
+	var broken struct {
+		Data struct {
+			FileID string `json:"file_id"`
+			URL    string `json:"upload_url"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(brokenStart.Body.Bytes(), &broken))
+	emptyWAV := []byte("RIFF\x24\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x44\xac\x00\x00\x88\x58\x01\x00\x02\x00\x10\x00data\x00\x00\x00\x00")
+	require.Equal(t, http.StatusCreated, request(http.MethodPut, broken.Data.URL, emptyWAV, false).Code)
+	brokenConfirm := request(http.MethodPost, "/api/v1/tracks/"+brokenTrack+"/audio/uploads/"+broken.Data.FileID+"/confirm", nil, true)
+	require.Equal(t, http.StatusBadRequest, brokenConfirm.Code, brokenConfirm.Body.String())
+	var brokenState string
+	require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT state FROM files WHERE id = ?`, broken.Data.FileID).Scan(&brokenState))
+	require.Equal(t, "pending", brokenState)
+	require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT state FROM tracks WHERE id = ?`, brokenTrack).Scan(&brokenState))
+	require.Equal(t, "draft", brokenState)
 	trackID, otherID := create(), create()
 	audioPath := "/api/v1/tracks/" + trackID + "/audio"
 	require.Equal(t, http.StatusUnauthorized, request(http.MethodGet, audioPath, nil, false).Code)
@@ -75,6 +96,9 @@ func TestTrackAudioUpload(t *testing.T) {
 	rec = request(http.MethodPost, "/api/v1/tracks/"+otherID+"/audio/uploads/"+upload.Data.FileID+"/confirm", nil, true)
 	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
 	wav := []byte("RIFF\x24\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x44\xac\x00\x00\x88\x58\x01\x00\x02\x00\x10\x00data\x00\x00\x00\x00")
+	wav = append(wav, make([]byte, 88200)...)
+	binary.LittleEndian.PutUint32(wav[4:8], uint32(len(wav)-8))
+	binary.LittleEndian.PutUint32(wav[40:44], uint32(len(wav)-44))
 	rec = request(http.MethodPut, upload.Data.URL, wav, false)
 	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
 	_, err := app.Pool.ExecContext(t.Context(), `CREATE TRIGGER fail_audio_attachment BEFORE UPDATE ON tracks BEGIN SELECT RAISE(ABORT, 'attachment failed'); END`)
@@ -91,13 +115,15 @@ func TestTrackAudioUpload(t *testing.T) {
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 		var track struct {
 			Data struct {
-				State  string `json:"state"`
-				FileID string `json:"audio_file_id"`
+				State    string `json:"state"`
+				FileID   string `json:"audio_file_id"`
+				Duration int    `json:"duration_seconds"`
 			} `json:"data"`
 		}
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &track))
 		require.Equal(t, "ready", track.Data.State)
 		require.Equal(t, upload.Data.FileID, track.Data.FileID)
+		require.Equal(t, 1, track.Data.Duration)
 	}
 	rec = request(http.MethodGet, audioPath, nil, true)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -117,6 +143,6 @@ func TestTrackAudioUpload(t *testing.T) {
 	rangeResponse := httptest.NewRecorder()
 	app.Router.ServeHTTP(rangeResponse, rangeRequest)
 	require.Equal(t, http.StatusPartialContent, rangeResponse.Code)
-	require.Equal(t, "bytes 0-3/44", rangeResponse.Header().Get("Content-Range"))
+	require.Equal(t, "bytes 0-3/88244", rangeResponse.Header().Get("Content-Range"))
 	require.Equal(t, "RIFF", rangeResponse.Body.String())
 }

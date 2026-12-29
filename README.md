@@ -99,3 +99,5 @@ To add a module, copy `backend/internal/modules/notes` and follow [docs/patterns
 - [Domain glossary](GLOSSARY.md) — Note and Session terminology.
 - [Architecture decisions](docs/adr/) — module boundaries and SQLite deployment.
 - [Backend patterns](docs/patterns/) — implementation conventions.
+
+Local backend development requires `ffprobe` (from FFmpeg) on `PATH` to confirm audio uploads. The Docker image includes it.

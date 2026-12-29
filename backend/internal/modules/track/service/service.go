@@ -94,10 +94,10 @@ func (s *Service) GetAudioURL(ctx context.Context, id string) (fileapi.ReadURL, 
 	if err != nil {
 		return fileapi.ReadURL{}, fmt.Errorf("load track for audio: %w", err)
 	}
-	if track.State != domain.Ready || track.AudioFileID == nil {
+	if track.State() != domain.Ready || track.AudioFileID() == nil {
 		return fileapi.ReadURL{}, apperr.ResourceNotFound.New("Track audio not found")
 	}
-	read, err := s.files.GetReadURL(ctx, fileapi.GetReadURLInput{FileID: *track.AudioFileID})
+	read, err := s.files.GetReadURL(ctx, fileapi.GetReadURLInput{FileID: *track.AudioFileID()})
 	if err != nil {
 		return fileapi.ReadURL{}, fmt.Errorf("get track audio URL: %w", err)
 	}
@@ -129,7 +129,21 @@ func (s *Service) ConfirmAudioUpload(ctx context.Context, id, fileID string) (*d
 			rejection = result.RejectionReason
 			return nil
 		}
-		track.AttachAudio(fileID, s.now())
+		stream, err := s.files.Open(ctx, fileID)
+		if err != nil {
+			return fmt.Errorf("open confirmed audio: %w", err)
+		}
+		duration, probeErr := audioDuration(ctx, stream)
+		closeErr := stream.Close()
+		if probeErr != nil {
+			return probeErr
+		}
+		if closeErr != nil {
+			return fmt.Errorf("close audio: %w", closeErr)
+		}
+		if err := track.AttachAudio(fileID, duration, s.now()); err != nil {
+			return err
+		}
 		return s.repo.UpdateState(ctx, track)
 	})
 	if err != nil {

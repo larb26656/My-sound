@@ -23,6 +23,7 @@ FROM --platform=$BUILDPLATFORM alpine:3.22 AS runtime-files
 RUN apk add --no-cache ca-certificates && mkdir -p /data
 
 FROM alpine:3.22
+RUN apk add --no-cache ffmpeg
 WORKDIR /app
 COPY --from=runtime-files /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=runtime-files /data /data

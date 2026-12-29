@@ -297,3 +297,15 @@ func (s *Service) GetLocation(ctx context.Context, id string) (api.Location, err
 	}
 	return api.Location{Bucket: file.Bucket(), ObjectKey: file.ObjectKey()}, nil
 }
+
+// Open returns the contents of a confirmed file to an authorized feature.
+func (s *Service) Open(ctx context.Context, id string) (io.ReadCloser, error) {
+	file, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("load file: %w", err)
+	}
+	if file.State() != domain.Ready {
+		return nil, apperr.ResourceNotFound.New("File not found")
+	}
+	return s.store.Open(ctx, location(file))
+}

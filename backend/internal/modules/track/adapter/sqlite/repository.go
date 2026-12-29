@@ -26,7 +26,7 @@ func (r *Repository) Create(ctx context.Context, track *domain.Track) error {
 	_, err := r.q.ExecContext(ctx, `INSERT INTO tracks
 		(id, title, artist, cover_key, audio_key, duration_seconds, state, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, track.ID, track.Title, track.Artist,
-		track.CoverKey, track.AudioKey, track.DurationSeconds, track.State,
+		track.CoverKey, track.AudioKey, track.DurationSeconds(), track.State(),
 		track.CreatedAt.UTC().UnixNano(), track.UpdatedAt.UTC().UnixNano())
 	if err != nil {
 		return fmt.Errorf("create track: %w", err)
@@ -39,25 +39,29 @@ func (r *Repository) GetByID(ctx context.Context, id string) (*domain.Track, err
 	var state domain.State
 	var cover, audioFile sql.NullString
 	var createdAt, updatedAt int64
+	var duration int
 	err := r.q.QueryRowContext(ctx, `SELECT id, title, artist, cover_key, audio_key,
 		duration_seconds, state, created_at, updated_at, audio_file_id FROM tracks WHERE id = ?`, id).
 		Scan(&track.ID, &track.Title, &track.Artist, &cover, &track.AudioKey,
-			&track.DurationSeconds, &state, &createdAt, &updatedAt, &audioFile)
+			&duration, &state, &createdAt, &updatedAt, &audioFile)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.ResourceNotFound.Wrap(err, "Track not found")
 	}
 	if err != nil {
 		return nil, fmt.Errorf("get track: %w", err)
 	}
+	var fileID *string
 	if audioFile.Valid {
-		track.AudioFileID = &audioFile.String
+		fileID = &audioFile.String
+	}
+	if err := domain.RestoreTrackAudio(&track, state, fileID, duration); err != nil {
+		return nil, fmt.Errorf("restore track: %w", err)
 	}
 	if cover.Valid {
 		track.CoverKey = &cover.String
 	}
 	track.CreatedAt = time.Unix(0, createdAt).UTC()
 	track.UpdatedAt = time.Unix(0, updatedAt).UTC()
-	track.State = state
 	return &track, nil
 }
 
@@ -68,7 +72,7 @@ func (r *Repository) UpdateMetadata(ctx context.Context, track *domain.Track) er
 }
 
 func (r *Repository) UpdateState(ctx context.Context, track *domain.Track) error {
-	result, err := r.q.ExecContext(ctx, `UPDATE tracks SET state = ?, audio_file_id = ?, updated_at = ? WHERE id = ?`, track.State, track.AudioFileID, track.UpdatedAt.UTC().UnixNano(), track.ID)
+	result, err := r.q.ExecContext(ctx, `UPDATE tracks SET state = ?, audio_file_id = ?, duration_seconds = ?, updated_at = ? WHERE id = ?`, track.State(), track.AudioFileID(), track.DurationSeconds(), track.UpdatedAt.UTC().UnixNano(), track.ID)
 	return checkWrite(result, err, "update track state")
 }
 
@@ -110,11 +114,17 @@ func (r *Repository) List(ctx context.Context, position *repository.TrackListCur
 		var t domain.Track
 		var cover, audioFile sql.NullString
 		var created, updated int64
-		if err := rows.Scan(&t.ID, &t.Title, &t.Artist, &cover, &t.AudioKey, &t.DurationSeconds, &t.State, &created, &updated, &audioFile); err != nil {
+		var state domain.State
+		var duration int
+		if err := rows.Scan(&t.ID, &t.Title, &t.Artist, &cover, &t.AudioKey, &duration, &state, &created, &updated, &audioFile); err != nil {
 			return nil, fmt.Errorf("scan track: %w", err)
 		}
+		var fileID *string
 		if audioFile.Valid {
-			t.AudioFileID = &audioFile.String
+			fileID = &audioFile.String
+		}
+		if err := domain.RestoreTrackAudio(&t, state, fileID, duration); err != nil {
+			return nil, fmt.Errorf("restore track: %w", err)
 		}
 		if cover.Valid {
 			t.CoverKey = &cover.String
