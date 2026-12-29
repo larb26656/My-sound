@@ -16,7 +16,9 @@ import (
 
 	authhttp "github.com/larb26656/plot/backend/internal/modules/auth/adapter/http"
 	playbackhttp "github.com/larb26656/plot/backend/internal/modules/playback/adapter/http"
+	playlisthttp "github.com/larb26656/plot/backend/internal/modules/playlist/adapter/http"
 	trackhttp "github.com/larb26656/plot/backend/internal/modules/track/adapter/http"
+	trackmcp "github.com/larb26656/plot/backend/internal/modules/track/adapter/mcp"
 	"github.com/larb26656/plot/backend/internal/platform/apidocs"
 	"github.com/larb26656/plot/backend/internal/platform/database"
 	httpx "github.com/larb26656/plot/backend/internal/platform/http"
@@ -75,6 +77,9 @@ func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 	tracks := api.Group("/tracks", deps.authenticate)
 	trackhttp.NewHandler(deps.tracks).RegisterRoutes(tracks)
 	playbackhttp.NewHandler(deps.playback).RegisterRoutes(tracks)
+	playlisthttp.NewHandler(deps.playlists).RegisterRoutes(api.Group("/playlists", deps.authenticate))
+	mcpServer := trackmcp.NewServer(deps.tracks, deps.playlists)
+	r.Any("/mcp", deps.authenticate, gin.WrapH(trackmcp.NewStreamableHandler(mcpServer)))
 
 	return &App{Pool: pool, Router: r}, nil
 }

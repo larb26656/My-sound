@@ -1,10 +1,10 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Music2, NotebookPen } from "lucide-react";
+import { House, Music2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "#/lib/utils";
 
 const destinations = [
-	{ to: "/", label: "Notes", Icon: NotebookPen },
+	{ to: "/", label: "Home", Icon: House },
 	{ to: "/tracks", label: "Tracks", Icon: Music2 },
 ] as const;
 

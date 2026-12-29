@@ -49,6 +49,20 @@ func TestHealthzStaysOpenWhenAuthConfigured(t *testing.T) {
 	require.Equal(t, http.StatusOK, recorder.Code)
 }
 
+func TestMCPRequiresAuth(t *testing.T) {
+	app := newTestApp(t, "mcp-secret")
+	defer app.Close()
+	denied := httptest.NewRecorder()
+	app.Router.ServeHTTP(denied, httptest.NewRequest(http.MethodPost, "/mcp", nil))
+	require.Equal(t, http.StatusUnauthorized, denied.Code)
+	allowed := httptest.NewRequest(http.MethodPost, "/mcp", nil)
+	allowed.Header.Set("Authorization", "Bearer mcp-secret")
+	// The request body is intentionally empty; auth must pass before MCP rejects it.
+	recorder := httptest.NewRecorder()
+	app.Router.ServeHTTP(recorder, allowed)
+	require.NotEqual(t, http.StatusUnauthorized, recorder.Code)
+}
+
 func newTestApp(t *testing.T, apiKey string) *bootstrap.App {
 	t.Helper()
 	dbPath := filepath.Join(t.TempDir(), "test.db")

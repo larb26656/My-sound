@@ -1,65 +1,35 @@
-import { Music2 } from "lucide-react";
-import { useState } from "react";
+import { Music2, Play } from "lucide-react";
 import { EmptyState } from "#/components/EmptyState";
 import { ErrorState } from "#/components/ErrorState";
 import { AppBar } from "#/components/layout/AppBar";
 import { AppMenuButton } from "#/components/layout/AppMenuButton";
 import { Button } from "#/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
-import { useTrackAudio, useTracks } from "#/hooks/queries";
-import type { Track } from "#/lib/api/tracks";
+import { useTracks } from "#/hooks/queries";
+import { usePlayerStore } from "#/stores/player";
 
 export function TracksPage() {
 	const query = useTracks();
-	const audio = useTrackAudio();
-	const [selected, setSelected] = useState<{ title: string; url: string }>();
-	const [playbackError, setPlaybackError] = useState(false);
+	const selectTrack = usePlayerStore((state) => state.selectTrack);
 	const tracks = query.data?.pages.flatMap((page) => page.tracks) ?? [];
-
-	async function selectTrack(track: Track) {
-		if (!track.id) return;
-		setSelected(undefined);
-		setPlaybackError(false);
-		try {
-			const result = await audio.mutateAsync(track.id);
-			if (!result.url) {
-				setPlaybackError(true);
-				return;
-			}
-			setSelected({ title: track.title || "Untitled track", url: result.url });
-		} catch {
-			setPlaybackError(true);
-		}
-	}
 
 	return (
 		<>
 			<AppBar title="Tracks" left={<AppMenuButton />} />
-			<section className="mx-auto max-w-3xl space-y-4 p-4 sm:px-6 md:py-7">
-				<h1 className="sr-only">Tracks</h1>
-				{selected && (
-					<Card>
-						<CardHeader>
-							<CardTitle>Now playing: {selected.title}</CardTitle>
-						</CardHeader>
-						<CardContent>
-							{/* biome-ignore lint/a11y/useMediaCaption: Audio tracks do not have caption files. */}
-							<audio
-								aria-label={`Audio player for ${selected.title}`}
-								className="w-full"
-								controls
-								autoPlay
-								src={selected.url}
-								onError={() => setPlaybackError(true)}
-							/>
-						</CardContent>
-					</Card>
-				)}
-				{playbackError && (
-					<p role="alert" className="text-sm text-destructive">
-						Could not play this track. Please try again.
-					</p>
-				)}
+			<section className="mx-auto max-w-3xl space-y-6 p-5 sm:px-8 md:py-12">
+				<div className="flex items-center gap-5 py-5 sm:gap-7">
+					<div className="grid size-28 shrink-0 place-items-center rounded-2xl bg-[#171b27] text-white shadow-xl shadow-black/15 sm:size-36">
+						<Music2 className="size-10" strokeWidth={1.2} aria-hidden="true" />
+					</div>
+					<div>
+						<p className="text-sm text-muted-foreground">
+							Your music collection
+						</p>
+						<h1 className="mt-1 text-3xl font-bold tracking-tight">Tracks</h1>
+						<p className="mt-2 text-sm text-muted-foreground">
+							{tracks.length} {tracks.length === 1 ? "track" : "tracks"}
+						</p>
+					</div>
+				</div>
 				{query.isPending ? (
 					<output className="block text-sm text-muted-foreground">
 						Loading tracks...
@@ -82,47 +52,35 @@ export function TracksPage() {
 					/>
 				) : (
 					<>
-						<ul className="space-y-3">
+						<ul className="space-y-1">
 							{tracks.map((track, index) => (
-								<li key={track.id ?? `missing-id-${index}`}>
-									<Card>
-										<CardContent className="flex items-center justify-between gap-4">
-											<div className="min-w-0">
-												<p className="flex items-center gap-2 font-medium">
-													<Music2
-														className="size-4 shrink-0"
-														aria-hidden="true"
-													/>
-													<span className="truncate">
-														{track.title || "Untitled track"}
-													</span>
-												</p>
-												<p className="mt-1 text-sm text-muted-foreground">
-													{track.artist || "Unknown artist"}
-												</p>
-											</div>
-											<Button
-												variant="outline"
-												aria-label={`Play ${track.title || "track"}`}
-												disabled={!track.id || audio.isPending}
-												onClick={() => void selectTrack(track)}
-											>
-												Play
-												<span className="sr-only">
-													{" "}
-													{track.title || "track"}
-												</span>
-											</Button>
-										</CardContent>
-									</Card>
+								<li
+									key={track.id ?? `missing-id-${index}`}
+									className="flex min-h-16 items-center gap-4 rounded-xl px-1 transition-colors hover:bg-muted"
+								>
+									<span className="w-7 shrink-0 text-sm tabular-nums text-muted-foreground">
+										{String(index + 1).padStart(2, "0")}
+									</span>
+									<div className="min-w-0 flex-1">
+										<p className="truncate text-sm font-semibold">
+											{track.title || "Untitled track"}
+										</p>
+										<p className="mt-1 truncate text-sm text-muted-foreground">
+											{track.artist || "Unknown artist"}
+										</p>
+									</div>
+									<Button
+										variant="ghost"
+										size="icon"
+										aria-label={`Play ${track.title || "track"}`}
+										disabled={!track.id}
+										onClick={() => void selectTrack(track)}
+									>
+										<Play className="size-4" fill="currentColor" />
+									</Button>
 								</li>
 							))}
 						</ul>
-						{audio.isPending && (
-							<output className="block text-sm text-muted-foreground">
-								Loading audio...
-							</output>
-						)}
 						{query.isFetchNextPageError && (
 							<p role="alert" className="text-sm text-destructive">
 								Could not load more tracks. Please try again.

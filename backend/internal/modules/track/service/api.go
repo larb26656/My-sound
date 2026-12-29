@@ -1,6 +1,10 @@
 package service
 
-import "context"
+import (
+	"context"
+
+	trackapi "github.com/larb26656/plot/backend/internal/modules/track/api"
+)
 
 // DurationSeconds returns the duration of a track.
 func (s *Service) DurationSeconds(ctx context.Context, id string) (int, error) {
@@ -9,4 +13,13 @@ func (s *Service) DurationSeconds(ctx context.Context, id string) (int, error) {
 		return 0, err
 	}
 	return track.DurationSeconds(), nil
+}
+
+// PlaylistTrack returns the track information exposed to playlists.
+func (s *Service) PlaylistTrack(ctx context.Context, id string) (trackapi.PlaylistTrack, error) {
+	t, err := s.GetByID(ctx, id)
+	if err != nil {
+		return trackapi.PlaylistTrack{}, err
+	}
+	return trackapi.PlaylistTrack{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), DurationSeconds: t.DurationSeconds(), State: string(t.State())}, nil
 }

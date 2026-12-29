@@ -61,3 +61,9 @@ An upload tracked by Plot using a stable **File ID**. A pending **File** awaits 
 ## File ID
 
 The stable identifier a feature uses to refer to a **File** in Plot.
+
+## Track
+A piece of audio that can be added to a Playlist when it is ready.
+
+## Playlist
+An ordered collection of Tracks. A Track can appear in multiple Playlists, but only once in any one Playlist.

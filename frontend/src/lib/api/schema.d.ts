@@ -181,6 +181,392 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/playlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List playlists */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-array_internal_modules_playlist_adapter_http_playlistResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create playlist */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Playlist */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["internal_modules_playlist_adapter_http.playlistRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_playlistResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/playlists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get playlist */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Playlist ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_detailResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete playlist */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Playlist ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Edit playlist */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Playlist ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Playlist */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["internal_modules_playlist_adapter_http.editRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_playlistResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/playlists/{id}/track-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder playlist tracks */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Playlist ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Complete track order */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["internal_modules_playlist_adapter_http.orderRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_playlistResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/playlists/{id}/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a ready track to playlist */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Playlist ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Track */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["internal_modules_playlist_adapter_http.addTrackRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_playlistResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/playlists/{id}/tracks/{trackId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove track from playlist */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Playlist ID */
+                    id: string;
+                    /** @description Track ID */
+                    trackId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_playlistResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tracks": {
         parameters: {
             query?: never;
@@ -750,6 +1136,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        "github_com_larb26656_plot_backend_internal_modules_track_api.PlaylistTrack": {
+            artist?: string;
+            duration_seconds?: number;
+            id?: string;
+            state?: string;
+            title?: string;
+        };
         /** @enum {string} */
         "github_com_larb26656_plot_backend_internal_modules_track_domain.State": "draft" | "ready";
         "github_com_larb26656_plot_backend_internal_platform_http.ErrorBody": {
@@ -759,6 +1152,11 @@ export interface components {
         };
         "github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse": {
             error?: components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorBody"];
+            success?: boolean;
+        };
+        "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-array_internal_modules_playlist_adapter_http_playlistResponse": {
+            data?: components["schemas"]["internal_modules_playlist_adapter_http.playlistResponse"][];
+            meta?: unknown;
             success?: boolean;
         };
         "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-array_internal_modules_track_adapter_http_trackResponse": {
@@ -778,6 +1176,16 @@ export interface components {
         };
         "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_playback_adapter_http_progressResponse": {
             data?: components["schemas"]["internal_modules_playback_adapter_http.progressResponse"];
+            meta?: unknown;
+            success?: boolean;
+        };
+        "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_detailResponse": {
+            data?: components["schemas"]["internal_modules_playlist_adapter_http.detailResponse"];
+            meta?: unknown;
+            success?: boolean;
+        };
+        "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_playlistResponse": {
+            data?: components["schemas"]["internal_modules_playlist_adapter_http.playlistResponse"];
             meta?: unknown;
             success?: boolean;
         };
@@ -825,6 +1233,35 @@ export interface components {
         };
         "internal_modules_playback_adapter_http.saveProgressRequest": {
             positionSeconds: number;
+        };
+        "internal_modules_playlist_adapter_http.addTrackRequest": {
+            track_id: string;
+        };
+        "internal_modules_playlist_adapter_http.detailResponse": {
+            created_at?: string;
+            description?: string;
+            id?: string;
+            name?: string;
+            tracks?: components["schemas"]["github_com_larb26656_plot_backend_internal_modules_track_api.PlaylistTrack"][];
+            updated_at?: string;
+        };
+        "internal_modules_playlist_adapter_http.editRequest": {
+            description?: string;
+            name?: string;
+        };
+        "internal_modules_playlist_adapter_http.orderRequest": {
+            track_ids: string[];
+        };
+        "internal_modules_playlist_adapter_http.playlistRequest": {
+            description?: string;
+            name: string;
+        };
+        "internal_modules_playlist_adapter_http.playlistResponse": {
+            created_at?: string;
+            description?: string;
+            id?: string;
+            name?: string;
+            updated_at?: string;
         };
         "internal_modules_track_adapter_http.audioResponse": {
             expires_at?: string;

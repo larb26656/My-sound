@@ -36,7 +36,7 @@ export function AppBar({
 	return (
 		<header
 			className={cn(
-				"z-30 border-b bg-card pt-[env(safe-area-inset-top,0px)]",
+				"z-30 bg-background pt-[env(safe-area-inset-top,0px)]",
 				persistent ? "sticky top-0" : "md:hidden",
 				className,
 			)}

@@ -12,6 +12,8 @@ import (
 	filesvc "github.com/larb26656/plot/backend/internal/modules/file/service"
 	playbacksqlite "github.com/larb26656/plot/backend/internal/modules/playback/adapter/sqlite"
 	playbacksvc "github.com/larb26656/plot/backend/internal/modules/playback/service"
+	playlistsqlite "github.com/larb26656/plot/backend/internal/modules/playlist/adapter/sqlite"
+	playlistservice "github.com/larb26656/plot/backend/internal/modules/playlist/service"
 	tracksqlite "github.com/larb26656/plot/backend/internal/modules/track/adapter/sqlite"
 	tracksvc "github.com/larb26656/plot/backend/internal/modules/track/service"
 	"github.com/larb26656/plot/backend/internal/platform/database"
@@ -23,6 +25,7 @@ type dependencies struct {
 	media        *filelocal.Store
 	tracks       *tracksvc.Service
 	playback     *playbacksvc.Service
+	playlists    *playlistservice.Service
 	authenticate gin.HandlerFunc
 }
 
@@ -62,6 +65,7 @@ func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
 		media:        store,
 		tracks:       trackService,
 		playback:     playbackService,
+		playlists:    playlistservice.New(playlistsqlite.NewRepository(pool), trackService, pool),
 		authenticate: middleware.Authenticate(cfg.Auth.JWTSecret, cfg.APIKey),
 	}, nil
 }

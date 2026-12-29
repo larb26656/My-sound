@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { NotesPage } from "#/features/notes/NotesPage";
+import { HomePage } from "#/features/home/HomePage";
 
 export const Route = createFileRoute("/_app/_shell/_main/")({
-	component: NotesPage,
+	component: HomePage,
 });

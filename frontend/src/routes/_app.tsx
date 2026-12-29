@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_app")({
 
 function AppLayout() {
 	return (
-		<div className="min-h-screen bg-muted/50 text-foreground dark:bg-background">
+		<div className="min-h-screen bg-background text-foreground">
 			<Outlet />
 		</div>
 	);

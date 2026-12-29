@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { AppSidebar } from "#/components/layout/AppSidebar";
+import { Player } from "#/features/player/Player";
 import { useSidebarStore } from "#/stores/sidebar";
 
 export const Route = createFileRoute("/_app/_shell")({
@@ -18,6 +19,7 @@ function SidebarLayout() {
 			</div>
 			<main className="min-w-0 bg-muted/50 dark:bg-background">
 				<Outlet />
+				<Player />
 			</main>
 		</div>
 	);

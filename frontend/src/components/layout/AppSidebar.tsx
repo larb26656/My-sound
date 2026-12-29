@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+	House,
 	Music2,
-	NotebookPen,
 	PanelLeftClose,
 	PanelLeftOpen,
 	Settings,
@@ -54,13 +54,13 @@ export function AppSidebar({
 				<Link
 					to="/"
 					onClick={onClose}
-					aria-label="Plot"
+					aria-label="my sound"
 					className="flex items-center gap-2 text-left text-xl font-bold tracking-tight"
 				>
 					<span
 						className={`grid size-9 place-items-center rounded-lg bg-primary/10 text-primary ${collapsed ? "sr-only" : ""}`}
 					>
-						<NotebookPen className="size-5" />
+						<House className="size-5" />
 					</span>
 					{collapsed ? null : <span>Plot</span>}
 				</Link>
@@ -114,8 +114,8 @@ export function AppSidebar({
 					active={path === "/"}
 					activeOptions={{ exact: true }}
 				>
-					<NotebookPen data-icon="inline-start" />
-					<span className={collapsed ? "sr-only" : ""}>Notes</span>
+					<House data-icon="inline-start" />
+					<span className={collapsed ? "sr-only" : ""}>Home</span>
 				</NavItem>
 				<NavItem onClick={onClose} to="/tracks" active={path === "/tracks"}>
 					<Music2 data-icon="inline-start" />
