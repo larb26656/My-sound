@@ -10,6 +10,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "#/components/ui/dialog";
+import { encodeCover } from "#/lib/encode-cover";
 
 export function ImagePicker({
 	onChange,
@@ -106,11 +107,7 @@ export function ImagePicker({
 				canvas.width,
 				canvas.height,
 			);
-			const blob = await new Promise<Blob | null>((resolve) =>
-				canvas.toBlob(resolve, "image/webp", 0.9),
-			);
-			if (!blob || blob.type !== "image/webp" || blob.size > 5 * 1024 * 1024)
-				throw new Error("Could not create a WebP image under 5 MiB");
+			const blob = await encodeCover(canvas);
 			onChange(new File([blob], "image.webp", { type: "image/webp" }));
 			setSource(undefined);
 			setError(undefined);
