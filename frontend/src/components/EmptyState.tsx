@@ -3,23 +3,23 @@ import type { ReactNode } from "react";
 export const EMPTY_STATE_ILLUSTRATIONS = {
 	feed: {
 		src: "/empty-states/feed-empty.png",
-		alt: "Mascot holding a box of reading items",
+		alt: "Empty tray with a sheet of paper",
 	},
 	sleeping: {
 		src: "/empty-states/sleeping.png",
-		alt: "Sleeping mascot",
+		alt: "Crescent moon and stars",
 	},
 	saved: {
 		src: "/empty-states/saved-items.png",
-		alt: "Mascot holding a saved items bookmark",
+		alt: "Bookmark in a tray",
 	},
 	search: {
 		src: "/empty-states/search-empty.png",
-		alt: "Mascot searching",
+		alt: "Magnifying glass over a sheet of paper",
 	},
 	error: {
 		src: "/empty-states/error.png",
-		alt: "Mascot showing an error symbol",
+		alt: "Computer displaying an error",
 	},
 } as const;
 

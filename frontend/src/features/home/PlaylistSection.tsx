@@ -28,7 +28,11 @@ export function PlaylistSection({
 				id="playlists-heading"
 				action={
 					<div className="flex items-center gap-1">
-						<Button size="sm" onClick={onCreate}>
+						<Button
+							size="sm"
+							onClick={onCreate}
+							className="hidden md:inline-flex"
+						>
 							Create playlist
 						</Button>
 						<Link

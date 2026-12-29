@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "source": {
+    "file": "source.png",
+    "original_name": "orca-paste-1798572993496-e81a8e6d-91b2-4150-887b-ee65a909f614.jpg",
+    "original_sha256": "69f6cd2a10c817321212f03692c10ac8a7e6350bcd31bf95391870c215cb6d1f",
+    "size": [
+      923,
+      2000
+    ]
+  },
+  "coordinate_system": "pixel-xywh-top-left",
+  "elements": [
+    {
+      "id": "element-001",
+      "type": "visual",
+      "bounds": [
+        87,
+        771,
+        42,
+        42
+      ],
+      "parent": null,
+      "order": 1,
+      "label": "White sound wave symbol",
+      "regenerate": true,
+      "transparent": true,
+      "bounds_uncertainty": null,
+      "reconstruction_notes": "Small source; edges reconstructed.",
+      "reference": "references/element-001.png"
+    }
+  ]
+}

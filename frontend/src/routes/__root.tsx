@@ -22,7 +22,7 @@ function NotFound() {
 			<EmptyState
 				size="screen"
 				imageSrc="/empty-states/confused.png"
-				imageAlt="Curious mascot"
+				imageAlt="Map with a question mark"
 				title="Page not found"
 				description="The page you are looking for may have been moved or deleted"
 				action={
