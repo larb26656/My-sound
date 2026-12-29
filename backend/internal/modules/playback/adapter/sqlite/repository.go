@@ -19,21 +19,22 @@ var _ repository.Repository = (*Repository)(nil)
 
 func NewRepository(q database.Executor) *Repository { return &Repository{q: q} }
 func (r *Repository) Get(ctx context.Context, trackID string) (*domain.Progress, error) {
-	var p domain.Progress
+	var storedTrackID string
+	var position int
 	var updated int64
-	err := r.q.QueryRowContext(ctx, `SELECT track_id, position_seconds, updated_at FROM playback_progress WHERE track_id = ?`, trackID).Scan(&p.TrackID, &p.PositionSeconds, &updated)
+	err := r.q.QueryRowContext(ctx, `SELECT track_id, position_seconds, updated_at FROM playback_progress WHERE track_id = ?`, trackID).Scan(&storedTrackID, &position, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.ResourceNotFound.Wrap(err, "Playback progress not found")
 	}
 	if err != nil {
 		return nil, fmt.Errorf("get playback progress: %w", err)
 	}
-	p.UpdatedAt = time.Unix(0, updated).UTC()
-	return &p, nil
+	p := domain.NewProgress(storedTrackID, position, time.Unix(0, updated))
+	return p, nil
 }
 
 func (r *Repository) Upsert(ctx context.Context, p *domain.Progress) error {
-	_, err := r.q.ExecContext(ctx, `INSERT INTO playback_progress (track_id, position_seconds, updated_at) VALUES (?, ?, ?) ON CONFLICT(track_id) DO UPDATE SET position_seconds = excluded.position_seconds, updated_at = excluded.updated_at`, p.TrackID, p.PositionSeconds, p.UpdatedAt.UnixNano())
+	_, err := r.q.ExecContext(ctx, `INSERT INTO playback_progress (track_id, position_seconds, updated_at) VALUES (?, ?, ?) ON CONFLICT(track_id) DO UPDATE SET position_seconds = excluded.position_seconds, updated_at = excluded.updated_at`, p.TrackID(), p.PositionSeconds(), p.UpdatedAt().UnixNano())
 	if err != nil {
 		return fmt.Errorf("upsert playback progress: %w", err)
 	}

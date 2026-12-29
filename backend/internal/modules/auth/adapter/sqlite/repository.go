@@ -24,7 +24,7 @@ func NewRepository(db database.Executor) *Repository { return &Repository{q: db}
 func (r *Repository) CreateSession(ctx context.Context, session *domain.Session) error {
 	_, err := r.q.ExecContext(ctx,
 		`INSERT INTO auth_sessions (id, created_at, revoked_at) VALUES (?, ?, NULL)`,
-		session.ID.String(), session.CreatedAt.UTC().UnixNano())
+		session.ID().String(), session.CreatedAt().UTC().UnixNano())
 	if err != nil {
 		return fmt.Errorf("create auth session: %w", err)
 	}
@@ -50,24 +50,24 @@ func (r *Repository) GetSession(ctx context.Context, id uuid.UUID) (*domain.Sess
 	if err != nil {
 		return nil, fmt.Errorf("parse auth session id: %w", err)
 	}
-	session := &domain.Session{
+	stored := domain.StoredSession{
 		ID:        sessionID,
 		CreatedAt: unixTime(createdAt),
 	}
 	if revokedAt.Valid {
 		t := unixTime(revokedAt.Int64)
-		session.RevokedAt = &t
+		stored.RevokedAt = &t
 	}
-	return session, nil
+	return domain.RestoreSession(stored), nil
 }
 
 func (r *Repository) RevokeSession(ctx context.Context, session *domain.Session) error {
-	if session.RevokedAt == nil {
+	if session.RevokedAt() == nil {
 		return fmt.Errorf("revoke auth session: revoked_at is required")
 	}
 	res, err := r.q.ExecContext(ctx,
 		`UPDATE auth_sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL`,
-		session.RevokedAt.UTC().UnixNano(), session.ID.String())
+		session.RevokedAt().UTC().UnixNano(), session.ID().String())
 	if err != nil {
 		return fmt.Errorf("revoke auth session: %w", err)
 	}
@@ -86,8 +86,8 @@ func (r *Repository) CreateRefreshToken(ctx context.Context, token *domain.Refre
 	_, err := r.q.ExecContext(ctx,
 		`INSERT INTO auth_refresh_tokens (id, session_id, token_hash, expires_at, replaced_by_id, created_at)
 		 VALUES (?, ?, ?, ?, NULL, ?)`,
-		token.ID.String(), token.SessionID.String(), token.TokenHash,
-		token.ExpiresAt.UTC().UnixNano(), token.CreatedAt.UTC().UnixNano())
+		token.ID().String(), token.SessionID().String(), token.TokenHash(),
+		token.ExpiresAt().UTC().UnixNano(), token.CreatedAt().UTC().UnixNano())
 	if err != nil {
 		return fmt.Errorf("create refresh token: %w", err)
 	}
@@ -120,7 +120,7 @@ func (r *Repository) GetRefreshTokenByHash(ctx context.Context, tokenHash string
 	if err != nil {
 		return nil, fmt.Errorf("parse refresh token session id: %w", err)
 	}
-	token := &domain.RefreshToken{
+	stored := domain.StoredRefreshToken{
 		ID:        id,
 		SessionID: sessionID,
 		TokenHash: tokenHashOut,
@@ -132,18 +132,18 @@ func (r *Repository) GetRefreshTokenByHash(ctx context.Context, tokenHash string
 		if err != nil {
 			return nil, fmt.Errorf("parse replaced_by id: %w", err)
 		}
-		token.ReplacedByID = &replacedID
+		stored.ReplacedByID = &replacedID
 	}
-	return token, nil
+	return domain.RestoreRefreshToken(stored), nil
 }
 
 func (r *Repository) MarkRefreshTokenReplaced(ctx context.Context, token *domain.RefreshToken) error {
-	if token.ReplacedByID == nil {
+	if token.ReplacedByID() == nil {
 		return fmt.Errorf("mark refresh token replaced: replaced_by_id is required")
 	}
 	res, err := r.q.ExecContext(ctx,
 		`UPDATE auth_refresh_tokens SET replaced_by_id = ? WHERE id = ? AND replaced_by_id IS NULL`,
-		token.ReplacedByID.String(), token.ID.String())
+		token.ReplacedByID().String(), token.ID().String())
 	if err != nil {
 		return fmt.Errorf("mark refresh token replaced: %w", err)
 	}

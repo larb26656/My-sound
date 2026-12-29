@@ -17,7 +17,7 @@ func TestNewFile(t *testing.T) {
 		input := validInput()
 		file, err := NewFile(input)
 		require.NoError(t, err)
-		require.NotEmpty(t, file.ID)
+		require.NotEmpty(t, file.ID())
 		require.Equal(t, Pending, file.State())
 		require.Equal(t, input.ObjectKey, file.ObjectKey())
 		input.AllowedMediaTypes[0] = "changed"

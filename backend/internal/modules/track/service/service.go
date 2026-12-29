@@ -162,7 +162,7 @@ func (s *Service) List(ctx context.Context, token string, pageSize int) ([]*doma
 			return s.repo.List(ctx, position, limit)
 		},
 		func(track *domain.Track) repository.TrackListCursor {
-			return repository.TrackListCursor{CreatedAt: track.CreatedAt.UnixNano(), ID: track.ID}
+			return repository.TrackListCursor{CreatedAt: track.CreatedAt().UnixNano(), ID: track.ID()}
 		},
 	)
 }

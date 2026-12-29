@@ -35,7 +35,7 @@ func newFixture(t *testing.T) fixture {
 		if err != nil {
 			return local.File{}, err
 		}
-		return local.File{Location: repository.FileLocation{FileID: file.ID, Bucket: file.Bucket(), ObjectKey: file.ObjectKey()}, State: file.State(), ByteLimit: file.ByteLimit, MediaType: file.VerifiedMediaType(), Public: file.Bucket() == "public"}, nil
+		return local.File{Location: repository.FileLocation{FileID: file.ID(), Bucket: file.Bucket(), ObjectKey: file.ObjectKey()}, State: file.State(), ByteLimit: file.ByteLimit(), MediaType: file.VerifiedMediaType(), Public: file.Bucket() == "public"}, nil
 	})
 	require.NoError(t, err)
 	svc, err := New(repo, store, Config{Buckets: map[string]bool{"public": true, "private": false}, Validators: map[string]Validator{"example": func(_ context.Context, r io.Reader) (string, error) {

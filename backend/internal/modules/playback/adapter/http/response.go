@@ -13,5 +13,5 @@ type progressResponse struct {
 }
 
 func toResponse(p *domain.Progress) progressResponse {
-	return progressResponse{TrackID: p.TrackID, PositionSeconds: p.PositionSeconds, UpdatedAt: p.UpdatedAt}
+	return progressResponse{TrackID: p.TrackID(), PositionSeconds: p.PositionSeconds(), UpdatedAt: p.UpdatedAt()}
 }

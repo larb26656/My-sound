@@ -26,7 +26,7 @@ func RestoreFile(stored StoredFile) (*File, error) {
 	if err != nil {
 		return nil, fmt.Errorf("restore file: %w", err)
 	}
-	file.ID = stored.ID
+	file.id = stored.ID
 	switch stored.State {
 	case Pending:
 		if stored.VerifiedMediaType != "" || stored.ActualSize != 0 || stored.RejectionReason != "" {

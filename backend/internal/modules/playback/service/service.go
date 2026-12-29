@@ -43,7 +43,7 @@ func (s *Service) SaveProgress(ctx context.Context, trackID string, positionSeco
 		if positionSeconds > duration {
 			return apperr.InvalidInput.New("Position exceeds track duration")
 		}
-		p = &domain.Progress{TrackID: trackID, PositionSeconds: positionSeconds, UpdatedAt: time.Now().UTC()}
+		p = domain.NewProgress(trackID, positionSeconds, time.Now())
 		if err := s.repo.Upsert(ctx, p); err != nil {
 			return fmt.Errorf("save playback progress: %w", err)
 		}

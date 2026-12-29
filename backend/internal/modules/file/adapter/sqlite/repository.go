@@ -31,7 +31,7 @@ func (r *Repository) Create(ctx context.Context, file *domain.File) error {
 	if err != nil {
 		return fmt.Errorf("encode allowed media types: %w", err)
 	}
-	_, err = r.q.ExecContext(ctx, `INSERT INTO files (`+columns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, file.ID, file.Bucket(), file.ObjectKey(), file.OriginalName, string(mediaTypes), file.ValidatorID, file.ByteLimit, file.State(), file.CreatedAt.UnixNano(), file.ConfirmationDeadline.UnixNano(), file.VerifiedMediaType(), file.ActualSize(), file.RejectionReason())
+	_, err = r.q.ExecContext(ctx, `INSERT INTO files (`+columns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, file.ID(), file.Bucket(), file.ObjectKey(), file.OriginalName(), string(mediaTypes), file.ValidatorID(), file.ByteLimit(), file.State(), file.CreatedAt().UnixNano(), file.ConfirmationDeadline().UnixNano(), file.VerifiedMediaType(), file.ActualSize(), file.RejectionReason())
 	if database.IsUniqueConstraintViolation(err, "files.bucket", "files.object_key") {
 		return apperr.ResourceConflict.Wrap(err, "File location is already reserved")
 	}
@@ -77,7 +77,7 @@ func (r *Repository) UpdateState(ctx context.Context, file *domain.File) error {
 	if file == nil || (file.State() != domain.Ready && file.State() != domain.Rejected) {
 		return apperr.InvalidInput.New("A ready or rejected file is required")
 	}
-	result, err := r.q.ExecContext(ctx, `UPDATE files SET state = ?, verified_media_type = ?, actual_size = ?, rejection_reason = ? WHERE id = ? AND state = ?`, file.State(), file.VerifiedMediaType(), file.ActualSize(), file.RejectionReason(), file.ID, domain.Pending)
+	result, err := r.q.ExecContext(ctx, `UPDATE files SET state = ?, verified_media_type = ?, actual_size = ?, rejection_reason = ? WHERE id = ? AND state = ?`, file.State(), file.VerifiedMediaType(), file.ActualSize(), file.RejectionReason(), file.ID(), domain.Pending)
 	if err != nil {
 		return fmt.Errorf("update file state: %w", err)
 	}
@@ -86,7 +86,7 @@ func (r *Repository) UpdateState(ctx context.Context, file *domain.File) error {
 		return fmt.Errorf("count updated files: %w", err)
 	}
 	if n == 0 {
-		_, err := r.GetByID(ctx, file.ID)
+		_, err := r.GetByID(ctx, file.ID())
 		if err != nil {
 			return err
 		}

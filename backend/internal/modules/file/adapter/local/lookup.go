@@ -16,12 +16,12 @@ func LookupFromRepository(repo repository.Repository, buckets map[string]bool) L
 		bucket := file.Bucket()
 		return File{
 			Location: repository.FileLocation{
-				FileID:    file.ID,
+				FileID:    file.ID(),
 				Bucket:    bucket,
 				ObjectKey: file.ObjectKey(),
 			},
 			State:     file.State(),
-			ByteLimit: file.ByteLimit,
+			ByteLimit: file.ByteLimit(),
 			MediaType: file.VerifiedMediaType(),
 			Public:    buckets[bucket],
 		}, nil

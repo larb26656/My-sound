@@ -30,12 +30,12 @@ type NewFileInput struct {
 
 // File represents an upload tracked through verification.
 type File struct {
-	ID                   string
-	OriginalName         string
-	ValidatorID          string
-	ByteLimit            int64
-	CreatedAt            time.Time
-	ConfirmationDeadline time.Time
+	id                   string
+	originalName         string
+	validatorID          string
+	byteLimit            int64
+	createdAt            time.Time
+	confirmationDeadline time.Time
 	bucket               string
 	objectKey            string
 	allowedMediaTypes    []string
@@ -57,8 +57,8 @@ func NewFile(input NewFileInput) (*File, error) {
 		}
 	}
 	return &File{
-		ID: uuid.NewString(), OriginalName: input.OriginalName, ValidatorID: input.ValidatorID,
-		ByteLimit: input.ByteLimit, CreatedAt: input.CreatedAt.UTC(), ConfirmationDeadline: input.ConfirmationDeadline.UTC(),
+		id: uuid.NewString(), originalName: input.OriginalName, validatorID: input.ValidatorID,
+		byteLimit: input.ByteLimit, createdAt: input.CreatedAt.UTC(), confirmationDeadline: input.ConfirmationDeadline.UTC(),
 		bucket: input.Bucket, objectKey: input.ObjectKey, allowedMediaTypes: append([]string(nil), input.AllowedMediaTypes...), state: Pending,
 	}, nil
 }
@@ -75,6 +75,13 @@ func validObjectKey(key string) bool {
 	return true
 }
 
+func (f *File) ID() string                      { return f.id }
+func (f *File) OriginalName() string            { return f.originalName }
+func (f *File) ValidatorID() string             { return f.validatorID }
+func (f *File) ByteLimit() int64                { return f.byteLimit }
+func (f *File) CreatedAt() time.Time            { return f.createdAt }
+func (f *File) ConfirmationDeadline() time.Time { return f.confirmationDeadline }
+
 func (f *File) Bucket() string              { return f.bucket }
 func (f *File) ObjectKey() string           { return f.objectKey }
 func (f *File) AllowedMediaTypes() []string { return append([]string(nil), f.allowedMediaTypes...) }
@@ -88,7 +95,7 @@ func (f *File) MarkReady(mediaType string, size int64) error {
 	if f.state != Pending {
 		return ErrFileNotPending.New("Only a pending file can be verified")
 	}
-	if strings.TrimSpace(mediaType) == "" || size < 0 || size > f.ByteLimit {
+	if strings.TrimSpace(mediaType) == "" || size < 0 || size > f.byteLimit {
 		return apperr.InvalidInput.New("Invalid verified file details")
 	}
 	allowed := false

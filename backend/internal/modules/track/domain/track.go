@@ -16,36 +16,36 @@ const (
 )
 
 type Track struct {
-	ID              string
-	Title           string
-	Artist          string
-	CoverKey        *string
-	AudioKey        string
+	id              string
+	title           string
+	artist          string
+	coverKey        *string
+	audioKey        string
 	audioFileID     *string
 	durationSeconds int
 	state           State
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	createdAt       time.Time
+	updatedAt       time.Time
 }
 
 func NewTrack(title, artist string, coverKey *string, audioKey string, durationSeconds int, now time.Time) *Track {
 	return &Track{
-		ID:              uuid.NewString(),
-		Title:           title,
-		Artist:          artist,
-		CoverKey:        coverKey,
-		AudioKey:        audioKey,
+		id:              uuid.NewString(),
+		title:           title,
+		artist:          artist,
+		coverKey:        cloneString(coverKey),
+		audioKey:        audioKey,
 		durationSeconds: durationSeconds,
-		CreatedAt:       now.UTC(),
-		UpdatedAt:       now.UTC(),
+		createdAt:       now.UTC(),
+		updatedAt:       now.UTC(),
 		state:           Draft,
 	}
 }
 
 func (t *Track) EditMetadata(title, artist string, now time.Time) {
-	t.Title = title
-	t.Artist = artist
-	t.UpdatedAt = now.UTC()
+	t.title = title
+	t.artist = artist
+	t.updatedAt = now.UTC()
 }
 
 // State returns the track state.
@@ -70,12 +70,12 @@ func (t *Track) AttachAudio(fileID string, duration int, now time.Time) error {
 	t.audioFileID = &fileID
 	t.durationSeconds = duration
 	t.state = Ready
-	t.UpdatedAt = now.UTC()
+	t.updatedAt = now.UTC()
 	return nil
 }
 
-// RestoreTrackAudio reconstructs persisted audio state without changing timestamps.
-func RestoreTrackAudio(t *Track, state State, fileID *string, duration int) error {
+// restoreTrackAudio reconstructs persisted audio state without changing timestamps.
+func restoreTrackAudio(t *Track, state State, fileID *string, duration int) error {
 	if duration < 0 {
 		return fmt.Errorf("invalid track duration")
 	}
@@ -96,3 +96,38 @@ func RestoreTrackAudio(t *Track, state State, fileID *string, duration int) erro
 	}
 	return nil
 }
+
+func cloneString(value *string) *string {
+	if value == nil {
+		return nil
+	}
+	v := *value
+	return &v
+}
+
+type StoredTrack struct {
+	ID, Title, Artist, AudioKey string
+	CoverKey, AudioFileID       *string
+	DurationSeconds             int
+	State                       State
+	CreatedAt, UpdatedAt        time.Time
+}
+
+func RestoreTrack(stored StoredTrack) (*Track, error) {
+	if strings.TrimSpace(stored.ID) == "" {
+		return nil, fmt.Errorf("invalid track ID")
+	}
+	t := &Track{id: stored.ID, title: stored.Title, artist: stored.Artist, coverKey: cloneString(stored.CoverKey), audioKey: stored.AudioKey, createdAt: stored.CreatedAt, updatedAt: stored.UpdatedAt}
+	if err := restoreTrackAudio(t, stored.State, stored.AudioFileID, stored.DurationSeconds); err != nil {
+		return nil, err
+	}
+	return t, nil
+}
+
+func (t *Track) ID() string           { return t.id }
+func (t *Track) Title() string        { return t.title }
+func (t *Track) Artist() string       { return t.artist }
+func (t *Track) CoverKey() *string    { return cloneString(t.coverKey) }
+func (t *Track) AudioKey() string     { return t.audioKey }
+func (t *Track) CreatedAt() time.Time { return t.createdAt }
+func (t *Track) UpdatedAt() time.Time { return t.updatedAt }

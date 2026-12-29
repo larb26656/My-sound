@@ -4,7 +4,7 @@
 
 1. The aggregate root owns its state and enforces the rules for changing it.
 2. Validate required inputs in the factory and initialize the aggregate in a valid state.
-3. Expose methods named for business actions, such as `Publish` or `ReserveStock`. Keep fields such as status, stock, and usage private when changing them directly could bypass an invariant.
+3. Expose methods named for business actions, such as `Publish` or `ReserveStock`. Keep entity fields private, including identity and timestamps. Expose read accessors and business methods; use explicit restore functions for persisted state and copy mutable values at boundaries.
 4. Return typed `apperr` errors for business failures. See the [application error pattern](./errors.md) for shared definitions, module-specific codes, and structured details.
 
 ## Example aggregate
@@ -25,10 +25,10 @@ const (
 )
 
 type Product struct {
-    ID        uuid.UUID
+    id        uuid.UUID
     status    Status
-    CreatedAt time.Time
-    UpdatedAt time.Time
+    createdAt time.Time
+    updatedAt time.Time
 }
 
 func (p *Product) Status() Status {
@@ -40,7 +40,7 @@ func (p *Product) Publish() error {
         return ErrProductNotDraft.New("Only draft products can be published")
     }
     p.status = StatusAvailable
-    p.UpdatedAt = time.Now().UTC()
+    p.updatedAt = time.Now().UTC()
     return nil
 }
 ```

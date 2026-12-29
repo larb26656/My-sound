@@ -34,14 +34,14 @@ func TestCreate(t *testing.T) {
 		// Assert
 		require.NoError(t, err)
 		require.Same(t, saved, created)
-		require.NotEmpty(t, created.ID)
+		require.NotEmpty(t, created.ID())
 		require.Equal(t, domain.Draft, created.State())
-		require.Equal(t, "Title", created.Title)
-		require.Equal(t, "Artist", created.Artist)
-		require.Equal(t, &coverKey, created.CoverKey)
-		require.Equal(t, "audio", created.AudioKey)
+		require.Equal(t, "Title", created.Title())
+		require.Equal(t, "Artist", created.Artist())
+		require.Equal(t, &coverKey, created.CoverKey())
+		require.Equal(t, "audio", created.AudioKey())
 		require.Equal(t, 10, created.DurationSeconds())
-		require.Equal(t, now, created.CreatedAt)
+		require.Equal(t, now, created.CreatedAt())
 	})
 	t.Run("RejectsInvalidInput", func(t *testing.T) {
 		cases := []struct {
@@ -92,11 +92,11 @@ func TestGetByID(t *testing.T) {
 		ctx := context.Background()
 		repo := mocks.NewMockRepository(gomock.NewController(t))
 		track := domain.NewTrack("Title", "Artist", nil, "audio", 10, time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC))
-		repo.EXPECT().GetByID(ctx, track.ID).Return(track, nil)
+		repo.EXPECT().GetByID(ctx, track.ID()).Return(track, nil)
 		svc := New(repo)
 
 		// Act
-		got, err := svc.GetByID(ctx, track.ID)
+		got, err := svc.GetByID(ctx, track.ID())
 
 		// Assert
 		require.NoError(t, err)
@@ -129,18 +129,18 @@ func TestEditMetadata(t *testing.T) {
 		repo := mocks.NewMockRepository(gomock.NewController(t))
 		now := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
 		track := domain.NewTrack("Title", "Artist", nil, "audio", 10, now)
-		repo.EXPECT().GetByID(ctx, track.ID).Return(track, nil)
+		repo.EXPECT().GetByID(ctx, track.ID()).Return(track, nil)
 		repo.EXPECT().UpdateMetadata(ctx, track).DoAndReturn(func(_ context.Context, got *domain.Track) error {
-			require.Equal(t, "New title", got.Title)
-			require.Equal(t, "New artist", got.Artist)
-			require.Equal(t, now.Add(time.Hour), got.UpdatedAt)
+			require.Equal(t, "New title", got.Title())
+			require.Equal(t, "New artist", got.Artist())
+			require.Equal(t, now.Add(time.Hour), got.UpdatedAt())
 			return nil
 		})
 		svc := New(repo)
 		svc.now = func() time.Time { return now.Add(time.Hour) }
 
 		// Act
-		updated, err := svc.EditMetadata(ctx, track.ID, EditMetadataInput{Title: "New title", Artist: "New artist"})
+		updated, err := svc.EditMetadata(ctx, track.ID(), EditMetadataInput{Title: "New title", Artist: "New artist"})
 
 		// Assert
 		require.NoError(t, err)
@@ -198,12 +198,12 @@ func TestEditMetadata(t *testing.T) {
 		repo := mocks.NewMockRepository(gomock.NewController(t))
 		track := domain.NewTrack("Title", "Artist", nil, "audio", 10, time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC))
 		failure := errors.New("repository failure")
-		repo.EXPECT().GetByID(ctx, track.ID).Return(track, nil)
+		repo.EXPECT().GetByID(ctx, track.ID()).Return(track, nil)
 		repo.EXPECT().UpdateMetadata(ctx, track).Return(failure)
 		svc := New(repo)
 
 		// Act
-		updated, err := svc.EditMetadata(ctx, track.ID, EditMetadataInput{Title: "New title", Artist: "New artist"})
+		updated, err := svc.EditMetadata(ctx, track.ID(), EditMetadataInput{Title: "New title", Artist: "New artist"})
 
 		// Assert
 		require.Nil(t, updated)

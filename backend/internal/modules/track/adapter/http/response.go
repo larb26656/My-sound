@@ -20,7 +20,7 @@ type trackResponse struct {
 }
 
 func toResponse(t *domain.Track) trackResponse {
-	return trackResponse{ID: t.ID, Title: t.Title, Artist: t.Artist, CoverKey: t.CoverKey, AudioKey: t.AudioKey, AudioFileID: t.AudioFileID(), DurationSeconds: t.DurationSeconds(), State: t.State(), CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt}
+	return trackResponse{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverKey: t.CoverKey(), AudioKey: t.AudioKey(), AudioFileID: t.AudioFileID(), DurationSeconds: t.DurationSeconds(), State: t.State(), CreatedAt: t.CreatedAt(), UpdatedAt: t.UpdatedAt()}
 }
 
 type uploadResponse struct {

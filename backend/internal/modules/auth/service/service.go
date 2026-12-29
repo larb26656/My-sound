@@ -68,7 +68,7 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (*TokenPair, error) 
 	if err != nil {
 		return nil, fmt.Errorf("generate refresh token: %w", err)
 	}
-	refresh := domain.NewRefreshToken(session.ID, hash, now.Add(s.cfg.RefreshTTL), now)
+	refresh := domain.NewRefreshToken(session.ID(), hash, now.Add(s.cfg.RefreshTTL), now)
 
 	err = s.db.WithinTransaction(ctx, func(ctx context.Context) error {
 		if err := s.repo.CreateSession(ctx, session); err != nil {
@@ -112,7 +112,7 @@ func (s *Service) Refresh(ctx context.Context, in RefreshInput) (*TokenPair, err
 			return err
 		}
 
-		session, err := s.repo.GetSession(ctx, token.SessionID)
+		session, err := s.repo.GetSession(ctx, token.SessionID())
 		if err != nil {
 			if isNotFound(err) {
 				return domain.ErrInvalidRefresh.New("invalid refresh token")
@@ -143,11 +143,11 @@ func (s *Service) Refresh(ctx context.Context, in RefreshInput) (*TokenPair, err
 		if err != nil {
 			return fmt.Errorf("generate refresh token: %w", err)
 		}
-		next := domain.NewRefreshToken(session.ID, nextHash, now.Add(s.cfg.RefreshTTL), now)
+		next := domain.NewRefreshToken(session.ID(), nextHash, now.Add(s.cfg.RefreshTTL), now)
 		if err := s.repo.CreateRefreshToken(ctx, next); err != nil {
 			return err
 		}
-		token.MarkReplaced(next.ID)
+		token.MarkReplaced(next.ID())
 		if err := s.repo.MarkRefreshTokenReplaced(ctx, token); err != nil {
 			return err
 		}
@@ -188,7 +188,7 @@ func (s *Service) Logout(ctx context.Context, in RefreshInput) error {
 			}
 			return err
 		}
-		session, err := s.repo.GetSession(ctx, token.SessionID)
+		session, err := s.repo.GetSession(ctx, token.SessionID())
 		if err != nil {
 			if isNotFound(err) {
 				return domain.ErrInvalidRefresh.New("invalid refresh token")

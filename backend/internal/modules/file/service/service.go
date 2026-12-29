@@ -90,11 +90,11 @@ func (s *Service) lifetime(requested time.Duration) (time.Duration, error) {
 }
 
 func location(file *domain.File) repository.FileLocation {
-	return repository.FileLocation{FileID: file.ID, Bucket: file.Bucket(), ObjectKey: file.ObjectKey()}
+	return repository.FileLocation{FileID: file.ID(), Bucket: file.Bucket(), ObjectKey: file.ObjectKey()}
 }
 
 func result(file *domain.File) api.File {
-	return api.File{ID: file.ID, OriginalName: file.OriginalName, MediaType: file.VerifiedMediaType(), Size: file.ActualSize()}
+	return api.File{ID: file.ID(), OriginalName: file.OriginalName(), MediaType: file.VerifiedMediaType(), Size: file.ActualSize()}
 }
 
 func (s *Service) StartUpload(ctx context.Context, input api.StartUploadInput) (api.Upload, error) {
@@ -133,11 +133,11 @@ func (s *Service) StartUpload(ctx context.Context, input api.StartUploadInput) (
 }
 
 func (s *Service) putURL(ctx context.Context, file *domain.File, expiry time.Time) (api.Upload, error) {
-	u, err := s.store.CreatePutURL(ctx, repository.PutURLInput{File: location(file), ExpiresAt: expiry, ByteLimit: file.ByteLimit})
+	u, err := s.store.CreatePutURL(ctx, repository.PutURLInput{File: location(file), ExpiresAt: expiry, ByteLimit: file.ByteLimit()})
 	if err != nil {
 		return api.Upload{}, fmt.Errorf("create upload URL: %w", err)
 	}
-	return api.Upload{FileID: file.ID, PutURL: u, ExpiresAt: expiry}, nil
+	return api.Upload{FileID: file.ID(), PutURL: u, ExpiresAt: expiry}, nil
 }
 
 func (s *Service) RenewUpload(ctx context.Context, input api.RenewUploadInput) (api.Upload, error) {
@@ -150,7 +150,7 @@ func (s *Service) RenewUpload(ctx context.Context, input api.RenewUploadInput) (
 		return api.Upload{}, fmt.Errorf("load file for renewal: %w", err)
 	}
 	now := s.now().UTC().Truncate(time.Second)
-	if file.State() != domain.Pending || !now.Before(file.ConfirmationDeadline) {
+	if file.State() != domain.Pending || !now.Before(file.ConfirmationDeadline()) {
 		return api.Upload{}, apperr.ResourceConflict.New("File cannot be renewed")
 	}
 	stream, err := s.store.Open(ctx, location(file))
@@ -180,7 +180,7 @@ func (s *Service) Confirm(ctx context.Context, id string) (api.Confirmation, err
 	default:
 		return api.Confirmation{}, apperr.ResourceConflict.New("Invalid file state")
 	}
-	if !s.now().Before(file.ConfirmationDeadline) {
+	if !s.now().Before(file.ConfirmationDeadline()) {
 		return api.Confirmation{}, apperr.ResourceConflict.New("File confirmation window expired")
 	}
 	mediaType, size, err := s.verify(ctx, file)
@@ -215,12 +215,12 @@ func (s *Service) verify(ctx context.Context, file *domain.File) (string, int64,
 		return "", 0, err
 	}
 	defer func() { _ = stream.Close() }()
-	counter := &countingReader{reader: io.LimitReader(stream, file.ByteLimit+1)}
+	counter := &countingReader{reader: io.LimitReader(stream, file.ByteLimit()+1)}
 	var mediaType string
-	if file.ValidatorID != "" {
-		validator, ok := s.config.Validators[file.ValidatorID]
+	if file.ValidatorID() != "" {
+		validator, ok := s.config.Validators[file.ValidatorID()]
 		if !ok {
-			return "", 0, fmt.Errorf("validator %q is unavailable", file.ValidatorID)
+			return "", 0, fmt.Errorf("validator %q is unavailable", file.ValidatorID())
 		}
 		mediaType, err = validator(ctx, counter)
 	} else {
@@ -236,7 +236,7 @@ func (s *Service) verify(ctx context.Context, file *domain.File) (string, int64,
 	if _, err = io.Copy(io.Discard, counter); err != nil {
 		return "", 0, err
 	}
-	if counter.n > file.ByteLimit {
+	if counter.n > file.ByteLimit() {
 		return "", 0, ErrInvalidContent
 	}
 	for _, allowed := range file.AllowedMediaTypes() {
