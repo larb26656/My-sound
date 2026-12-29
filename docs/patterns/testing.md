@@ -15,6 +15,11 @@ Use the [glossary](../../GLOSSARY.md) to name scenarios. Give each test one prim
 
 Add a case at another layer when it proves a different outcome. For example, test sort tie-breakers in the adapter and verify pagination metadata through HTTP. Use existing coverage for simple pass-through calls.
 
+## Test grouping
+- Group tests by the function or method under test: use a top-level `Test<FunctionOrMethod>` and a `t.Run` subtest for each scenario.
+- For HTTP controllers, group tests by API operation, such as `TestCreateTrack`, with a subtest for each scenario.
+- Use nested subtests for input variations within a scenario when useful.
+
 ## Fixtures and assertions
 
 - Use fresh fixtures in each test. Put setup, action, and assertions in `// Arrange`, `// Act`, and `// Assert` sections. Use table-driven subtests for variations of one rule.

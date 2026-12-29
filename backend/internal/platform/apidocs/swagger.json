@@ -1,6 +1,17 @@
 {
     "components": {
         "schemas": {
+            "github_com_larb26656_plot_backend_internal_modules_track_domain.State": {
+                "enum": [
+                    "draft",
+                    "ready"
+                ],
+                "type": "string",
+                "x-enum-varnames": [
+                    "Draft",
+                    "Ready"
+                ]
+            },
             "github_com_larb26656_plot_backend_internal_platform_http.ErrorBody": {
                 "properties": {
                     "code": {
@@ -18,6 +29,22 @@
                     "error": {
                         "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorBody"
                     },
+                    "success": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
+            "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-array_internal_modules_track_adapter_http_trackResponse": {
+                "properties": {
+                    "data": {
+                        "items": {
+                            "$ref": "#/components/schemas/internal_modules_track_adapter_http.trackResponse"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "meta": {},
                     "success": {
                         "type": "boolean"
                     }
@@ -48,70 +75,10 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteListResponse": {
+            "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse": {
                 "properties": {
                     "data": {
-                        "$ref": "#/components/schemas/internal_modules_notes_adapter_http.noteListResponse"
-                    },
-                    "meta": {},
-                    "success": {
-                        "type": "boolean"
-                    }
-                },
-                "type": "object"
-            },
-            "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/internal_modules_notes_adapter_http.noteResponse"
-                    },
-                    "meta": {},
-                    "success": {
-                        "type": "boolean"
-                    }
-                },
-                "type": "object"
-            },
-            "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderListResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/internal_modules_order_adapter_http.orderListResponse"
-                    },
-                    "meta": {},
-                    "success": {
-                        "type": "boolean"
-                    }
-                },
-                "type": "object"
-            },
-            "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/internal_modules_order_adapter_http.orderResponse"
-                    },
-                    "meta": {},
-                    "success": {
-                        "type": "boolean"
-                    }
-                },
-                "type": "object"
-            },
-            "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productListResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/internal_modules_product_adapter_http.productListResponse"
-                    },
-                    "meta": {},
-                    "success": {
-                        "type": "boolean"
-                    }
-                },
-                "type": "object"
-            },
-            "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/internal_modules_product_adapter_http.productResponse"
+                        "$ref": "#/components/schemas/internal_modules_track_adapter_http.trackResponse"
                     },
                     "meta": {},
                     "success": {
@@ -190,43 +157,69 @@
                 },
                 "type": "object"
             },
-            "internal_modules_notes_adapter_http.noteListResponse": {
+            "internal_modules_track_adapter_http.createRequest": {
                 "properties": {
-                    "notes": {
-                        "items": {
-                            "$ref": "#/components/schemas/internal_modules_notes_adapter_http.noteResponse"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    }
-                },
-                "type": "object"
-            },
-            "internal_modules_notes_adapter_http.noteRequest": {
-                "properties": {
-                    "body": {
+                    "artist": {
                         "type": "string"
                     },
+                    "audio_key": {
+                        "type": "string"
+                    },
+                    "cover_key": {
+                        "type": "string"
+                    },
+                    "duration_seconds": {
+                        "minimum": 0,
+                        "type": "integer"
+                    },
                     "title": {
-                        "maxLength": 200,
                         "type": "string"
                     }
                 },
                 "required": [
+                    "artist",
+                    "audio_key",
                     "title"
                 ],
                 "type": "object"
             },
-            "internal_modules_notes_adapter_http.noteResponse": {
+            "internal_modules_track_adapter_http.editMetadataRequest": {
                 "properties": {
-                    "body": {
+                    "artist": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "artist",
+                    "title"
+                ],
+                "type": "object"
+            },
+            "internal_modules_track_adapter_http.trackResponse": {
+                "properties": {
+                    "artist": {
+                        "type": "string"
+                    },
+                    "audio_key": {
+                        "type": "string"
+                    },
+                    "cover_key": {
                         "type": "string"
                     },
                     "created_at": {
                         "type": "string"
                     },
+                    "duration_seconds": {
+                        "type": "integer"
+                    },
                     "id": {
                         "type": "string"
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_modules_track_domain.State"
                     },
                     "title": {
                         "type": "string"
@@ -236,138 +229,13 @@
                     }
                 },
                 "type": "object"
-            },
-            "internal_modules_order_adapter_http.orderItemRequest": {
-                "properties": {
-                    "product_id": {
-                        "type": "string"
-                    },
-                    "quantity": {
-                        "minimum": 1,
-                        "type": "integer"
-                    }
-                },
-                "required": [
-                    "product_id",
-                    "quantity"
-                ],
-                "type": "object"
-            },
-            "internal_modules_order_adapter_http.orderItemResponse": {
-                "properties": {
-                    "product_id": {
-                        "type": "string"
-                    },
-                    "product_name": {
-                        "type": "string"
-                    },
-                    "product_price_cents": {
-                        "type": "integer"
-                    },
-                    "quantity": {
-                        "type": "integer"
-                    }
-                },
-                "type": "object"
-            },
-            "internal_modules_order_adapter_http.orderListResponse": {
-                "properties": {
-                    "orders": {
-                        "items": {
-                            "$ref": "#/components/schemas/internal_modules_order_adapter_http.orderResponse"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    }
-                },
-                "type": "object"
-            },
-            "internal_modules_order_adapter_http.orderRequest": {
-                "properties": {
-                    "items": {
-                        "items": {
-                            "$ref": "#/components/schemas/internal_modules_order_adapter_http.orderItemRequest"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    }
-                },
-                "type": "object"
-            },
-            "internal_modules_order_adapter_http.orderResponse": {
-                "properties": {
-                    "created_at": {
-                        "type": "string"
-                    },
-                    "id": {
-                        "type": "string"
-                    },
-                    "items": {
-                        "items": {
-                            "$ref": "#/components/schemas/internal_modules_order_adapter_http.orderItemResponse"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    },
-                    "updated_at": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "internal_modules_product_adapter_http.productListResponse": {
-                "properties": {
-                    "products": {
-                        "items": {
-                            "$ref": "#/components/schemas/internal_modules_product_adapter_http.productResponse"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    }
-                },
-                "type": "object"
-            },
-            "internal_modules_product_adapter_http.productRequest": {
-                "properties": {
-                    "description": {
-                        "type": "string"
-                    },
-                    "name": {
-                        "maxLength": 200,
-                        "type": "string"
-                    },
-                    "price_cents": {
-                        "minimum": 0,
-                        "type": "integer"
-                    }
-                },
-                "required": [
-                    "name"
-                ],
-                "type": "object"
-            },
-            "internal_modules_product_adapter_http.productResponse": {
-                "properties": {
-                    "created_at": {
-                        "type": "string"
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "id": {
-                        "type": "string"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "price_cents": {
-                        "type": "integer"
-                    },
-                    "updated_at": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
+            }
+        },
+        "securitySchemes": {
+            "BearerAuth": {
+                "in": "header",
+                "name": "Authorization",
+                "type": "apiKey"
             }
         }
     },
@@ -539,20 +407,38 @@
                 ]
             }
         },
-        "/api/v1/notes": {
+        "/api/v1/tracks": {
             "get": {
+                "parameters": [
+                    {
+                        "description": "Cursor from the previous page",
+                        "in": "query",
+                        "name": "cursor",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Page size (1-100, default 10)",
+                        "in": "query",
+                        "name": "pageSize",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteListResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-array_internal_modules_track_adapter_http_trackResponse"
                                 }
                             }
                         },
                         "description": "OK"
                     },
-                    "500": {
+                    "400": {
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -560,12 +446,27 @@
                                 }
                             }
                         },
-                        "description": "Internal Server Error"
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
                     }
                 },
-                "summary": "List Notes",
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "List tracks, newest first",
                 "tags": [
-                    "Notes"
+                    "Tracks"
                 ]
             },
             "post": {
@@ -573,13 +474,13 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/internal_modules_notes_adapter_http.noteRequest",
+                                "$ref": "#/components/schemas/internal_modules_track_adapter_http.createRequest",
                                 "summary": "request",
-                                "description": "Note fields"
+                                "description": "Track"
                             }
                         }
                     },
-                    "description": "Note fields",
+                    "description": "Track",
                     "required": true
                 },
                 "responses": {
@@ -587,7 +488,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"
                                 }
                             }
                         },
@@ -603,7 +504,7 @@
                         },
                         "description": "Bad Request"
                     },
-                    "500": {
+                    "401": {
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -611,62 +512,25 @@
                                 }
                             }
                         },
-                        "description": "Internal Server Error"
+                        "description": "Unauthorized"
                     }
                 },
-                "summary": "Create Note",
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Create a track",
                 "tags": [
-                    "Notes"
+                    "Tracks"
                 ]
             }
         },
-        "/api/v1/notes/{id}": {
-            "delete": {
-                "parameters": [
-                    {
-                        "description": "Note ID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Delete Note",
-                "tags": [
-                    "Notes"
-                ]
-            },
+        "/api/v1/tracks/{id}": {
             "get": {
                 "parameters": [
                     {
-                        "description": "Note ID",
+                        "description": "Track ID",
                         "in": "path",
                         "name": "id",
                         "required": true,
@@ -680,13 +544,13 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"
                                 }
                             }
                         },
                         "description": "OK"
                     },
-                    "400": {
+                    "401": {
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -694,7 +558,7 @@
                                 }
                             }
                         },
-                        "description": "Bad Request"
+                        "description": "Unauthorized"
                     },
                     "404": {
                         "content": {
@@ -707,15 +571,22 @@
                         "description": "Not Found"
                     }
                 },
-                "summary": "Get Note",
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get a track",
                 "tags": [
-                    "Notes"
+                    "Tracks"
                 ]
-            },
-            "patch": {
+            }
+        },
+        "/api/v1/tracks/{id}/metadata": {
+            "put": {
                 "parameters": [
                     {
-                        "description": "Note ID",
+                        "description": "Track ID",
                         "in": "path",
                         "name": "id",
                         "required": true,
@@ -728,13 +599,13 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/internal_modules_notes_adapter_http.noteRequest",
+                                "$ref": "#/components/schemas/internal_modules_track_adapter_http.editMetadataRequest",
                                 "summary": "request",
-                                "description": "Note fields"
+                                "description": "Metadata"
                             }
                         }
                     },
-                    "description": "Note fields",
+                    "description": "Metadata",
                     "required": true
                 },
                 "responses": {
@@ -742,7 +613,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"
                                 }
                             }
                         },
@@ -758,6 +629,16 @@
                         },
                         "description": "Bad Request"
                     },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
                     "404": {
                         "content": {
                             "application/json": {
@@ -769,150 +650,22 @@
                         "description": "Not Found"
                     }
                 },
-                "summary": "Update Note",
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Edit track metadata",
                 "tags": [
-                    "Notes"
+                    "Tracks"
                 ]
             }
         },
-        "/api/v1/orders": {
-            "get": {
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderListResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "500": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Internal Server Error"
-                    }
-                },
-                "summary": "List Orders",
-                "tags": [
-                    "Orders"
-                ]
-            },
+        "/api/v1/tracks/{id}/ready": {
             "post": {
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/internal_modules_order_adapter_http.orderRequest",
-                                "summary": "request",
-                                "description": "Order items"
-                            }
-                        }
-                    },
-                    "description": "Order items",
-                    "required": true
-                },
-                "responses": {
-                    "201": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderResponse"
-                                }
-                            }
-                        },
-                        "description": "Created"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    },
-                    "500": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Internal Server Error"
-                    }
-                },
-                "summary": "Create Order",
-                "tags": [
-                    "Orders"
-                ]
-            }
-        },
-        "/api/v1/orders/{id}": {
-            "delete": {
                 "parameters": [
                     {
-                        "description": "Order ID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Delete Order",
-                "tags": [
-                    "Orders"
-                ]
-            },
-            "get": {
-                "parameters": [
-                    {
-                        "description": "Order ID",
+                        "description": "Track ID",
                         "in": "path",
                         "name": "id",
                         "required": true,
@@ -926,13 +679,13 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"
                                 }
                             }
                         },
                         "description": "OK"
                     },
-                    "400": {
+                    "401": {
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -940,7 +693,7 @@
                                 }
                             }
                         },
-                        "description": "Bad Request"
+                        "description": "Unauthorized"
                     },
                     "404": {
                         "content": {
@@ -953,307 +706,14 @@
                         "description": "Not Found"
                     }
                 },
-                "summary": "Get Order",
-                "tags": [
-                    "Orders"
-                ]
-            },
-            "patch": {
-                "parameters": [
+                "security": [
                     {
-                        "description": "Order ID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
+                        "BearerAuth": []
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/internal_modules_order_adapter_http.orderRequest",
-                                "summary": "request",
-                                "description": "Order items"
-                            }
-                        }
-                    },
-                    "description": "Order items",
-                    "required": true
-                },
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Update Order",
+                "summary": "Mark a track ready",
                 "tags": [
-                    "Orders"
-                ]
-            }
-        },
-        "/api/v1/products": {
-            "get": {
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productListResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "500": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Internal Server Error"
-                    }
-                },
-                "summary": "List Products",
-                "tags": [
-                    "Products"
-                ]
-            },
-            "post": {
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/internal_modules_product_adapter_http.productRequest",
-                                "summary": "request",
-                                "description": "Product fields"
-                            }
-                        }
-                    },
-                    "description": "Product fields",
-                    "required": true
-                },
-                "responses": {
-                    "201": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productResponse"
-                                }
-                            }
-                        },
-                        "description": "Created"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "500": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Internal Server Error"
-                    }
-                },
-                "summary": "Create Product",
-                "tags": [
-                    "Products"
-                ]
-            }
-        },
-        "/api/v1/products/{id}": {
-            "delete": {
-                "parameters": [
-                    {
-                        "description": "Product ID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Delete Product",
-                "tags": [
-                    "Products"
-                ]
-            },
-            "get": {
-                "parameters": [
-                    {
-                        "description": "Product ID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Get Product",
-                "tags": [
-                    "Products"
-                ]
-            },
-            "patch": {
-                "parameters": [
-                    {
-                        "description": "Product ID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/internal_modules_product_adapter_http.productRequest",
-                                "summary": "request",
-                                "description": "Product fields"
-                            }
-                        }
-                    },
-                    "description": "Product fields",
-                    "required": true
-                },
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Update Product",
-                "tags": [
-                    "Products"
+                    "Tracks"
                 ]
             }
         },

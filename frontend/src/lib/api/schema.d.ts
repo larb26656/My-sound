@@ -181,17 +181,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/notes": {
+    "/api/v1/tracks": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Notes */
+        /** List tracks, newest first */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Cursor from the previous page */
+                    cursor?: string;
+                    /** @description Page size (1-100, default 10) */
+                    pageSize?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -204,43 +209,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteListResponse"];
-                    };
-                };
-                /** @description Internal Server Error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        /** Create Note */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Note fields */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["internal_modules_notes_adapter_http.noteRequest"];
-                };
-            };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteResponse"];
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-array_internal_modules_track_adapter_http_trackResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -252,8 +221,53 @@ export interface paths {
                         "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
                     };
                 };
-                /** @description Internal Server Error */
-                500: {
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a track */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Track */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["internal_modules_track_adapter_http.createRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -269,20 +283,20 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/notes/{id}": {
+    "/api/v1/tracks/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Note */
+        /** Get a track */
         get: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
-                    /** @description Note ID */
+                    /** @description Track ID */
                     id: string;
                 };
                 cookie?: never;
@@ -295,11 +309,11 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteResponse"];
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"];
                     };
                 };
-                /** @description Bad Request */
-                400: {
+                /** @description Unauthorized */
+                401: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -320,113 +334,37 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** Delete Note */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Note ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-            };
-        };
+        delete?: never;
         options?: never;
         head?: never;
-        /** Update Note */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Note ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Note fields */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["internal_modules_notes_adapter_http.noteRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteResponse"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-            };
-        };
+        patch?: never;
         trace?: never;
     };
-    "/api/v1/orders": {
+    "/api/v1/tracks/{id}/metadata": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Orders */
-        get: {
+        get?: never;
+        /** Edit track metadata */
+        put: {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    /** @description Track ID */
+                    id: string;
+                };
                 cookie?: never;
             };
-            requestBody?: never;
+            /** @description Metadata */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["internal_modules_track_adapter_http.editMetadataRequest"];
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
@@ -434,11 +372,11 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderListResponse"];
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"];
                     };
                 };
-                /** @description Internal Server Error */
-                500: {
+                /** @description Bad Request */
+                400: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -446,35 +384,8 @@ export interface paths {
                         "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
                     };
                 };
-            };
-        };
-        put?: never;
-        /** Create Order */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Order items */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["internal_modules_order_adapter_http.orderRequest"];
-                };
-            };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderResponse"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
+                /** @description Unauthorized */
+                401: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -491,8 +402,57 @@ export interface paths {
                         "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
                     };
                 };
-                /** @description Internal Server Error */
-                500: {
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracks/{id}/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a track ready */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Track ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -506,378 +466,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/v1/orders/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Order */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Order ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderResponse"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        /** Delete Order */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Order ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        /** Update Order */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Order ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Order items */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["internal_modules_order_adapter_http.orderRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderResponse"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-            };
-        };
-        trace?: never;
-    };
-    "/api/v1/products": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Products */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productListResponse"];
-                    };
-                };
-                /** @description Internal Server Error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        /** Create Product */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Product fields */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["internal_modules_product_adapter_http.productRequest"];
-                };
-            };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productResponse"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-                /** @description Internal Server Error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/products/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Product */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Product ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productResponse"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        /** Delete Product */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Product ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        /** Update Product */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Product ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Product fields */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["internal_modules_product_adapter_http.productRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productResponse"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"];
-                    };
-                };
-            };
-        };
         trace?: never;
     };
     "/healthz": {
@@ -920,6 +508,8 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        "github_com_larb26656_plot_backend_internal_modules_track_domain.State": "draft" | "ready";
         "github_com_larb26656_plot_backend_internal_platform_http.ErrorBody": {
             code?: string;
             detail?: unknown;
@@ -927,6 +517,11 @@ export interface components {
         };
         "github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse": {
             error?: components["schemas"]["github_com_larb26656_plot_backend_internal_platform_http.ErrorBody"];
+            success?: boolean;
+        };
+        "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-array_internal_modules_track_adapter_http_trackResponse": {
+            data?: components["schemas"]["internal_modules_track_adapter_http.trackResponse"][];
+            meta?: unknown;
             success?: boolean;
         };
         "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_auth_adapter_http_logoutResponse": {
@@ -939,33 +534,8 @@ export interface components {
             meta?: unknown;
             success?: boolean;
         };
-        "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteListResponse": {
-            data?: components["schemas"]["internal_modules_notes_adapter_http.noteListResponse"];
-            meta?: unknown;
-            success?: boolean;
-        };
-        "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteResponse": {
-            data?: components["schemas"]["internal_modules_notes_adapter_http.noteResponse"];
-            meta?: unknown;
-            success?: boolean;
-        };
-        "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderListResponse": {
-            data?: components["schemas"]["internal_modules_order_adapter_http.orderListResponse"];
-            meta?: unknown;
-            success?: boolean;
-        };
-        "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderResponse": {
-            data?: components["schemas"]["internal_modules_order_adapter_http.orderResponse"];
-            meta?: unknown;
-            success?: boolean;
-        };
-        "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productListResponse": {
-            data?: components["schemas"]["internal_modules_product_adapter_http.productListResponse"];
-            meta?: unknown;
-            success?: boolean;
-        };
-        "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productResponse": {
-            data?: components["schemas"]["internal_modules_product_adapter_http.productResponse"];
+        "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse": {
+            data?: components["schemas"]["internal_modules_track_adapter_http.trackResponse"];
             meta?: unknown;
             success?: boolean;
         };
@@ -991,56 +561,26 @@ export interface components {
             refresh_token?: string;
             token_type?: string;
         };
-        "internal_modules_notes_adapter_http.noteListResponse": {
-            notes?: components["schemas"]["internal_modules_notes_adapter_http.noteResponse"][];
-        };
-        "internal_modules_notes_adapter_http.noteRequest": {
-            body?: string;
+        "internal_modules_track_adapter_http.createRequest": {
+            artist: string;
+            audio_key: string;
+            cover_key?: string;
+            duration_seconds?: number;
             title: string;
         };
-        "internal_modules_notes_adapter_http.noteResponse": {
-            body?: string;
+        "internal_modules_track_adapter_http.editMetadataRequest": {
+            artist: string;
+            title: string;
+        };
+        "internal_modules_track_adapter_http.trackResponse": {
+            artist?: string;
+            audio_key?: string;
+            cover_key?: string;
             created_at?: string;
+            duration_seconds?: number;
             id?: string;
+            state?: components["schemas"]["github_com_larb26656_plot_backend_internal_modules_track_domain.State"];
             title?: string;
-            updated_at?: string;
-        };
-        "internal_modules_order_adapter_http.orderItemRequest": {
-            product_id: string;
-            quantity: number;
-        };
-        "internal_modules_order_adapter_http.orderItemResponse": {
-            product_id?: string;
-            product_name?: string;
-            product_price_cents?: number;
-            quantity?: number;
-        };
-        "internal_modules_order_adapter_http.orderListResponse": {
-            orders?: components["schemas"]["internal_modules_order_adapter_http.orderResponse"][];
-        };
-        "internal_modules_order_adapter_http.orderRequest": {
-            items?: components["schemas"]["internal_modules_order_adapter_http.orderItemRequest"][];
-        };
-        "internal_modules_order_adapter_http.orderResponse": {
-            created_at?: string;
-            id?: string;
-            items?: components["schemas"]["internal_modules_order_adapter_http.orderItemResponse"][];
-            updated_at?: string;
-        };
-        "internal_modules_product_adapter_http.productListResponse": {
-            products?: components["schemas"]["internal_modules_product_adapter_http.productResponse"][];
-        };
-        "internal_modules_product_adapter_http.productRequest": {
-            description?: string;
-            name: string;
-            price_cents?: number;
-        };
-        "internal_modules_product_adapter_http.productResponse": {
-            created_at?: string;
-            description?: string;
-            id?: string;
-            name?: string;
-            price_cents?: number;
             updated_at?: string;
         };
     };

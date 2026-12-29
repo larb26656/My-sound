@@ -1,0 +1,12 @@
+meta {
+  name: Mark ready
+  type: http
+  seq: 5
+}
+post {
+  url: {{baseUrl}}/api/v1/tracks/{{trackId}}/ready
+  auth: bearer
+}
+auth:bearer {
+  token: {{token}}
+}
