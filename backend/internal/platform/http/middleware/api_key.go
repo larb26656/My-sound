@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/larb26656/plot/backend/internal/platform/apperr"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
 
 // APIKey requires Authorization: Bearer <secret> when secret is non-empty.

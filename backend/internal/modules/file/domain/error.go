@@ -1,14 +1,5 @@
 package domain
 
-import "errors"
+import "github.com/larb26656/My-sound/backend/internal/platform/apperr"
 
-var (
-	ErrInvalidPolicy    = errors.New("invalid file policy")
-	ErrNotFound         = errors.New("file not found")
-	ErrUploadIneligible = errors.New("file is not eligible for upload renewal")
-	ErrObjectExists     = errors.New("object exists; confirm the file")
-)
-
-type Rejection struct{ Reason string }
-
-func (r *Rejection) Error() string { return r.Reason }
+var ErrFileNotPending = apperr.Definition{Kind: apperr.KindConflict, Code: "FILE_NOT_PENDING"}

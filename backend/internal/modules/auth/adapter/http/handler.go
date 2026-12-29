@@ -5,8 +5,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/larb26656/plot/backend/internal/modules/auth/service"
-	httpx "github.com/larb26656/plot/backend/internal/platform/http"
+	"github.com/larb26656/My-sound/backend/internal/modules/auth/service"
+	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
 )
 
 // Handler exposes login, refresh, and logout routes.

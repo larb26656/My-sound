@@ -1,0 +1,19 @@
+meta {
+  name: Create track
+  type: http
+  seq: 2
+}
+post {
+  url: {{baseUrl}}/api/v1/tracks
+  body: json
+  auth: bearer
+}
+auth:bearer {
+  token: {{token}}
+}
+body:json {
+  {"title":"Example track","artist":"Example artist","duration_seconds":0}
+}
+script:post-response {
+  if (res.status === 201) bru.setVar("trackId", res.body.data.id);
+}

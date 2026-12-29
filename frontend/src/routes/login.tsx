@@ -58,7 +58,7 @@ function LoginPage() {
 			<section className="w-full max-w-sm space-y-6">
 				<div className="space-y-2">
 					<p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-						Plot
+						My Sound
 					</p>
 					<h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
 					<p className="text-sm text-muted-foreground">

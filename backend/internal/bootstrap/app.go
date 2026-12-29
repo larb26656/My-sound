@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"path/filepath"
 	"reflect"
 	"strings"
 	"sync"
@@ -15,37 +14,21 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"github.com/go-playground/validator/v10"
 
-	authhttp "github.com/larb26656/plot/backend/internal/modules/auth/adapter/http"
-	authsqlite "github.com/larb26656/plot/backend/internal/modules/auth/adapter/sqlite"
-	authsvc "github.com/larb26656/plot/backend/internal/modules/auth/service"
-	filelocalstorage "github.com/larb26656/plot/backend/internal/modules/file/adapter/localstorage"
-	filesqlite "github.com/larb26656/plot/backend/internal/modules/file/adapter/sqlite"
-	fileapi "github.com/larb26656/plot/backend/internal/modules/file/api"
-	fileservice "github.com/larb26656/plot/backend/internal/modules/file/service"
-	noteshttp "github.com/larb26656/plot/backend/internal/modules/notes/adapter/http"
-	notessqlite "github.com/larb26656/plot/backend/internal/modules/notes/adapter/sqlite"
-	notessvc "github.com/larb26656/plot/backend/internal/modules/notes/service"
-	orderhttp "github.com/larb26656/plot/backend/internal/modules/order/adapter/http"
-	ordersqlite "github.com/larb26656/plot/backend/internal/modules/order/adapter/sqlite"
-	ordersvc "github.com/larb26656/plot/backend/internal/modules/order/service"
-	producthttp "github.com/larb26656/plot/backend/internal/modules/product/adapter/http"
-	productpublic "github.com/larb26656/plot/backend/internal/modules/product/adapter/publicapi"
-	productsqlite "github.com/larb26656/plot/backend/internal/modules/product/adapter/sqlite"
-	productsvc "github.com/larb26656/plot/backend/internal/modules/product/service"
-	"github.com/larb26656/plot/backend/internal/platform/apidocs"
-	"github.com/larb26656/plot/backend/internal/platform/database"
-	httpx "github.com/larb26656/plot/backend/internal/platform/http"
-	"github.com/larb26656/plot/backend/internal/platform/http/middleware"
+	trackmcp "github.com/larb26656/My-sound/backend/internal/bootstrap/mcp"
+	authhttp "github.com/larb26656/My-sound/backend/internal/modules/auth/adapter/http"
+	playbackhttp "github.com/larb26656/My-sound/backend/internal/modules/playback/adapter/http"
+	playlisthttp "github.com/larb26656/My-sound/backend/internal/modules/playlist/adapter/http"
+	trackhttp "github.com/larb26656/My-sound/backend/internal/modules/track/adapter/http"
+	"github.com/larb26656/My-sound/backend/internal/platform/apidocs"
+	"github.com/larb26656/My-sound/backend/internal/platform/database"
+	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
 )
 
 // App owns the process-wide dependencies of the running API.
 type App struct {
-	Pool        *database.Pool
-	Router      *gin.Engine
-	Files       fileapi.Provider
-	stopCleanup context.CancelFunc
-	cleanupDone chan struct{}
-	closeOnce   sync.Once
+	Pool      *database.Pool
+	Router    *gin.Engine
+	closeOnce sync.Once
 }
 
 var configureJSONValidator sync.Once
@@ -63,24 +46,6 @@ func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	root := cfg.FileStorageRoot
-	if root == "" {
-		root = filepath.Join(filepath.Dir(cfg.DatabasePath), "files")
-	}
-	storage, err := filelocalstorage.New(root)
-	if err != nil {
-		_ = pool.Close()
-		return nil, err
-	}
-	files, err := fileservice.New(pool, filesqlite.NewRepository(pool), storage, fileservice.Config{ByteLimit: cfg.FileByteLimit, MaxLifetime: cfg.FileMaxLifetime})
-	if err != nil {
-		_ = pool.Close()
-		return nil, err
-	}
-
-	if err := files.Cleanup(ctx); err != nil {
-		slog.Error("cleanup file storage at startup", "error", err)
-	}
 
 	configureJSONValidator.Do(func() {
 		if v, ok := binding.Validator.Engine().(*validator.Validate); ok {
@@ -94,68 +59,33 @@ func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 		}
 	})
 
-	authService := authsvc.New(authsqlite.NewRepository(pool), pool, authsvc.Config{
-		Username:   cfg.Auth.Username,
-		Password:   cfg.Auth.Password,
-		JWTSecret:  cfg.Auth.JWTSecret,
-		AccessTTL:  cfg.Auth.AccessTTL,
-		RefreshTTL: cfg.Auth.RefreshTTL,
-	})
-
-	notesService := notessvc.New(notessqlite.NewRepository(pool))
-
-	productService := productsvc.New(productsqlite.NewRepository(pool))
-	orderService := ordersvc.New(ordersqlite.NewRepository(pool), productpublic.NewReader(productService), pool)
+	deps, err := wireDependencies(cfg, pool)
+	if err != nil {
+		_ = pool.Close()
+		return nil, err
+	}
 
 	r := httpx.NewRouter()
+	r.Any("/media/:id", gin.WrapH(deps.media))
 	httpx.ServeWeb(r, cfg.WebRoot)
 	apidocs.Register(r)
 
 	r.GET("/healthz", health)
-	fileHandler := storage.Handler(files, time.Now)
-	r.PUT("/media/upload/:id", gin.WrapH(fileHandler))
-	r.GET("/media/public/:id", gin.WrapH(fileHandler))
-	r.HEAD("/media/public/:id", gin.WrapH(fileHandler))
-	r.GET("/media/private/:id", gin.WrapH(fileHandler))
-	r.HEAD("/media/private/:id", gin.WrapH(fileHandler))
 
 	api := r.Group("/api/v1")
-	authhttp.NewHandler(authService).RegisterRoutes(api.Group("/auth"))
+	authhttp.NewHandler(deps.auth).RegisterRoutes(api.Group("/auth"))
+	tracks := api.Group("/tracks", deps.authenticate)
+	trackhttp.NewHandler(deps.tracks).RegisterRoutes(tracks)
+	playbackhttp.NewHandler(deps.playback).RegisterRoutes(tracks)
+	playlisthttp.NewHandler(deps.playlists).RegisterRoutes(api.Group("/playlists", deps.authenticate))
+	mcpServer := trackmcp.NewServer(deps.tracks, deps.playlists)
+	r.Any("/mcp", deps.authenticate, gin.WrapH(trackmcp.NewStreamableHandler(mcpServer)))
 
-	protected := api.Group("")
-	protected.Use(middleware.Authenticate(cfg.Auth.JWTSecret, cfg.APIKey))
-
-	noteshttp.NewHandler(notesService).RegisterRoutes(protected.Group("/notes"))
-
-	producthttp.NewHandler(productService).RegisterRoutes(protected.Group("/products"))
-	orderhttp.NewHandler(orderService).RegisterRoutes(protected.Group("/orders"))
-
-	cleanupCtx, cancelCleanup := context.WithCancel(ctx)
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		ticker := time.NewTicker(time.Hour)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-cleanupCtx.Done():
-				return
-			case <-ticker.C:
-				if err := files.Cleanup(cleanupCtx); err != nil {
-					slog.Error("cleanup file storage", "error", err)
-				}
-			}
-		}
-	}()
-	return &App{Pool: pool, Router: r, Files: files, stopCleanup: cancelCleanup, cleanupDone: done}, nil
+	return &App{Pool: pool, Router: r}, nil
 }
 
 func (a *App) Close() {
 	a.closeOnce.Do(func() {
-		if a.stopCleanup != nil {
-			a.stopCleanup()
-			<-a.cleanupDone
-		}
 		if a.Pool != nil {
 			if err := a.Pool.Close(); err != nil {
 				slog.Error("close database pool", "error", err)

@@ -1,107 +1,145 @@
-// Package sqlite implements File metadata persistence.
 package sqlite
 
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"time"
 
-	"github.com/larb26656/plot/backend/internal/modules/file/domain"
-	"github.com/larb26656/plot/backend/internal/modules/file/repository"
-	"github.com/larb26656/plot/backend/internal/platform/database"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
+	"github.com/larb26656/My-sound/backend/internal/platform/database"
 )
 
-type Repository struct{ db *database.Pool }
+// Repository persists File metadata in SQLite.
+type Repository struct{ q database.Executor }
 
-func NewRepository(db *database.Pool) *Repository { return &Repository{db: db} }
-func (r *Repository) Create(ctx context.Context, v repository.Record) error {
-	_, err := r.db.ExecContext(ctx, `INSERT INTO files(id,bucket,object_key,original_name,allowed_media_types,validator_id,byte_limit,created_at,confirmation_deadline) VALUES(?,?,?,?,?,?,?,?,?)`, v.ID, v.Bucket, v.Key, v.OriginalName, v.Allowed, v.Validator, v.Limit, v.Created, v.Deadline)
-	return err
-}
-
-func (r *Repository) UploadAccess(ctx context.Context, id string) (limit int64, state domain.State, err error) {
-	err = r.db.QueryRowContext(ctx, `SELECT byte_limit,state FROM files WHERE id=?`, id).Scan(&limit, &state)
-	return limit, state, translateNotFound(err)
-}
-
-func (r *Repository) Verification(ctx context.Context, id string) (v repository.Verification, err error) {
-	err = r.db.QueryRowContext(ctx, `SELECT state,allowed_media_types,validator_id,rejection_reason,verified_media_type,actual_size,confirmation_deadline FROM files WHERE id=?`, id).Scan(&v.State, &v.Allowed, &v.Validator, &v.Reason, &v.Media, &v.Size, &v.Deadline)
-	return v, translateNotFound(err)
-}
-
-func (r *Repository) Reject(ctx context.Context, id, reason string) (bool, error) {
-	v, e := r.db.ExecContext(ctx, `UPDATE files SET state='rejected', rejection_reason=? WHERE id=? AND state='pending'`, reason, id)
-	if e != nil {
-		return false, e
-	}
-	n, e := v.RowsAffected()
-	return n > 0, e
-}
-
-func (r *Repository) Confirm(ctx context.Context, id, media string, size, now int64) (bool, error) {
-	v, e := r.db.ExecContext(ctx, `UPDATE files SET state='ready',verified_media_type=?,actual_size=? WHERE id=? AND state='pending' AND confirmation_deadline>?`, media, size, id, now)
-	if e != nil {
-		return false, e
-	}
-	n, e := v.RowsAffected()
-	return n > 0, e
-}
-
-func (r *Repository) State(ctx context.Context, id string) (v domain.State, e error) {
-	e = r.db.QueryRowContext(ctx, `SELECT state FROM files WHERE id=?`, id).Scan(&v)
-	return v, translateNotFound(e)
-}
-
-func (r *Repository) ReadPolicy(ctx context.Context, id string) (bucket domain.Bucket, state domain.State, err error) {
-	err = r.db.QueryRowContext(ctx, `SELECT bucket,state FROM files WHERE id=?`, id).Scan(&bucket, &state)
-	return bucket, state, translateNotFound(err)
-}
-
-func (r *Repository) ReadAccess(ctx context.Context, id string, bucket domain.Bucket) (media string, err error) {
-	err = r.db.QueryRowContext(ctx, `SELECT verified_media_type FROM files WHERE id=? AND bucket=? AND state='ready'`, id, bucket).Scan(&media)
-	return media, translateNotFound(err)
-}
-
-func (r *Repository) Renewal(ctx context.Context, id string) (state domain.State, deadline int64, err error) {
-	err = r.db.QueryRowContext(ctx, `SELECT state, confirmation_deadline FROM files WHERE id = ?`, id).Scan(&state, &deadline)
-	return state, deadline, translateNotFound(err)
-}
-
-const condition = `(f.state = 'rejected' OR (f.state = 'pending' AND f.confirmation_deadline <= ?))`
-
-func translateNotFound(err error) error {
-	if errors.Is(err, sql.ErrNoRows) {
-		return domain.ErrNotFound
-	}
-	return err
-}
-
-func (r *Repository) Candidates(ctx context.Context, pendingDeadline int64) ([]repository.Candidate, error) {
-	rows, e := r.db.QueryContext(ctx, `SELECT f.id, f.state, f.confirmation_deadline FROM files f WHERE `+condition, pendingDeadline)
-	if e != nil {
-		return nil, e
-	}
-	defer func() { _ = rows.Close() }()
-	var out []repository.Candidate
-	for rows.Next() {
-		var c repository.Candidate
-		if e = rows.Scan(&c.ID, &c.State, &c.Deadline); e != nil {
-			return nil, e
-		}
-		out = append(out, c)
-	}
-	return out, rows.Err()
-}
-
-func (r *Repository) Eligible(ctx context.Context, id string, pendingDeadline int64) (bool, error) {
-	var n int
-	e := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM files f WHERE f.id = ? AND `+condition, id, pendingDeadline).Scan(&n)
-	return n > 0, e
-}
-
-func (r *Repository) Delete(ctx context.Context, id, state string) error {
-	_, e := r.db.ExecContext(ctx, `DELETE FROM files WHERE id = ? AND state = ?`, id, state)
-	return e
-}
+func NewRepository(db database.Executor) *Repository { return &Repository{q: db} }
 
 var _ repository.Repository = (*Repository)(nil)
+
+const columns = `id, bucket, object_key, original_name, allowed_media_types, validator_id, byte_limit, state, created_at, confirmation_deadline, verified_media_type, actual_size, rejection_reason`
+
+func (r *Repository) Create(ctx context.Context, file *domain.File) error {
+	if file == nil || file.State() != domain.Pending {
+		return apperr.InvalidInput.New("A pending file is required")
+	}
+	mediaTypes, err := json.Marshal(file.AllowedMediaTypes())
+	if err != nil {
+		return fmt.Errorf("encode allowed media types: %w", err)
+	}
+	_, err = r.q.ExecContext(ctx, `INSERT INTO files (`+columns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, file.ID(), file.Bucket(), file.ObjectKey(), file.OriginalName(), string(mediaTypes), file.ValidatorID(), file.ByteLimit(), file.State(), file.CreatedAt().UnixNano(), file.ConfirmationDeadline().UnixNano(), file.VerifiedMediaType(), file.ActualSize(), file.RejectionReason())
+	if database.IsUniqueConstraintViolation(err, "files.bucket", "files.object_key") {
+		return apperr.ResourceConflict.Wrap(err, "File location is already reserved")
+	}
+	if err != nil {
+		return fmt.Errorf("create file: %w", err)
+	}
+	return nil
+}
+
+type scanner interface{ Scan(dest ...any) error }
+
+func scanFile(row scanner) (*domain.File, error) {
+	var stored domain.StoredFile
+	var mediaTypes string
+	var created, deadline int64
+	err := row.Scan(&stored.ID, &stored.Bucket, &stored.ObjectKey, &stored.OriginalName, &mediaTypes, &stored.ValidatorID, &stored.ByteLimit, &stored.State, &created, &deadline, &stored.VerifiedMediaType, &stored.ActualSize, &stored.RejectionReason)
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal([]byte(mediaTypes), &stored.AllowedMediaTypes); err != nil {
+		return nil, fmt.Errorf("decode allowed media types: %w", err)
+	}
+	stored.CreatedAt, stored.ConfirmationDeadline = time.Unix(0, created).UTC(), time.Unix(0, deadline).UTC()
+	file, err := domain.RestoreFile(stored)
+	if err != nil {
+		return nil, fmt.Errorf("restore stored file: %w", err)
+	}
+	return file, nil
+}
+
+func (r *Repository) GetByID(ctx context.Context, id string) (*domain.File, error) {
+	file, err := scanFile(r.q.QueryRowContext(ctx, `SELECT `+columns+` FROM files WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, apperr.ResourceNotFound.Wrap(err, "File not found")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get file by ID: %w", err)
+	}
+	return file, nil
+}
+
+func (r *Repository) UpdateState(ctx context.Context, file *domain.File) error {
+	if file == nil || (file.State() != domain.Ready && file.State() != domain.Rejected && file.State() != domain.Deleted) {
+		return apperr.InvalidInput.New("A ready, rejected or deleted file is required")
+	}
+	previous := domain.Pending
+	if file.State() == domain.Deleted {
+		previous = domain.Ready
+	}
+	result, err := r.q.ExecContext(ctx, `UPDATE files SET state = ?, verified_media_type = ?, actual_size = ?, rejection_reason = ? WHERE id = ? AND state = ?`, file.State(), file.VerifiedMediaType(), file.ActualSize(), file.RejectionReason(), file.ID(), previous)
+	if err != nil {
+		return fmt.Errorf("update file state: %w", err)
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("count updated files: %w", err)
+	}
+	if n == 0 {
+		_, err := r.GetByID(ctx, file.ID())
+		if err != nil {
+			return err
+		}
+		if previous == domain.Ready {
+			return apperr.ResourceConflict.New("Only a ready file can be deleted")
+		}
+		return domain.ErrFileNotPending.New("Only a pending file can be updated")
+	}
+	return nil
+}
+
+func (r *Repository) ListCleanupCandidates(ctx context.Context, pendingBefore time.Time, afterID string, limit int) ([]*domain.File, error) {
+	if limit <= 0 {
+		return nil, apperr.InvalidInput.New("Cleanup limit must be positive")
+	}
+	rows, err := r.q.QueryContext(ctx, `SELECT `+columns+` FROM files WHERE id > ? AND (state = ? OR (state = ? AND confirmation_deadline <= ?)) ORDER BY id LIMIT ?`, afterID, domain.Rejected, domain.Pending, pendingBefore.UnixNano(), limit)
+	if err != nil {
+		return nil, fmt.Errorf("list cleanup candidates: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	files := make([]*domain.File, 0)
+	for rows.Next() {
+		file, err := scanFile(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan cleanup candidate: %w", err)
+		}
+		files = append(files, file)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read cleanup candidates: %w", err)
+	}
+	return files, nil
+}
+
+func (r *Repository) DeleteExpired(ctx context.Context, id string, pendingBefore, rejectedBefore time.Time) error {
+	result, err := r.q.ExecContext(ctx, `DELETE FROM files WHERE id = ? AND ((state = ? AND confirmation_deadline <= ?) OR (state = ? AND confirmation_deadline <= ?))`, id, domain.Pending, pendingBefore.UnixNano(), domain.Rejected, rejectedBefore.UnixNano())
+	if err != nil {
+		return fmt.Errorf("delete expired file: %w", err)
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("count deleted files: %w", err)
+	}
+	if n == 0 {
+		_, err := r.GetByID(ctx, id)
+		if err != nil {
+			return err
+		}
+		return apperr.ResourceConflict.New("File is not eligible for deletion")
+	}
+	return nil
+}

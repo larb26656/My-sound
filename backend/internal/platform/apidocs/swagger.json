@@ -1,7 +1,44 @@
 {
     "components": {
         "schemas": {
-            "github_com_larb26656_plot_backend_internal_platform_http.ErrorBody": {
+            "github_com_larb26656_My-sound_backend_internal_modules_track_api.PlaylistTrack": {
+                "properties": {
+                    "artist": {
+                        "type": "string"
+                    },
+                    "cover_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "duration_seconds": {
+                        "type": "integer"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "state": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "github_com_larb26656_My-sound_backend_internal_modules_track_domain.State": {
+                "enum": [
+                    "draft",
+                    "ready"
+                ],
+                "type": "string",
+                "x-enum-varnames": [
+                    "Draft",
+                    "Ready"
+                ]
+            },
+            "github_com_larb26656_My-sound_backend_internal_platform_http.ErrorBody": {
                 "properties": {
                     "code": {
                         "type": "string"
@@ -13,10 +50,10 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse": {
+            "github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse": {
                 "properties": {
                     "error": {
-                        "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorBody"
+                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorBody"
                     },
                     "success": {
                         "type": "boolean"
@@ -24,7 +61,39 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_auth_adapter_http_logoutResponse": {
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-array_internal_modules_playlist_adapter_http_playlistResponse": {
+                "properties": {
+                    "data": {
+                        "items": {
+                            "$ref": "#/components/schemas/internal_modules_playlist_adapter_http.playlistResponse"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "meta": {},
+                    "success": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-array_internal_modules_track_adapter_http_trackResponse": {
+                "properties": {
+                    "data": {
+                        "items": {
+                            "$ref": "#/components/schemas/internal_modules_track_adapter_http.trackResponse"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "meta": {},
+                    "success": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_auth_adapter_http_logoutResponse": {
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/internal_modules_auth_adapter_http.logoutResponse"
@@ -36,7 +105,7 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_auth_adapter_http_tokenResponse": {
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_auth_adapter_http_tokenResponse": {
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/internal_modules_auth_adapter_http.tokenResponse"
@@ -48,10 +117,10 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteListResponse": {
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_playback_adapter_http_progressResponse": {
                 "properties": {
                     "data": {
-                        "$ref": "#/components/schemas/internal_modules_notes_adapter_http.noteListResponse"
+                        "$ref": "#/components/schemas/internal_modules_playback_adapter_http.progressResponse"
                     },
                     "meta": {},
                     "success": {
@@ -60,10 +129,10 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteResponse": {
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_coverUploadResponse": {
                 "properties": {
                     "data": {
-                        "$ref": "#/components/schemas/internal_modules_notes_adapter_http.noteResponse"
+                        "$ref": "#/components/schemas/internal_modules_playlist_adapter_http.coverUploadResponse"
                     },
                     "meta": {},
                     "success": {
@@ -72,10 +141,10 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderListResponse": {
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_detailResponse": {
                 "properties": {
                     "data": {
-                        "$ref": "#/components/schemas/internal_modules_order_adapter_http.orderListResponse"
+                        "$ref": "#/components/schemas/internal_modules_playlist_adapter_http.detailResponse"
                     },
                     "meta": {},
                     "success": {
@@ -84,10 +153,10 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderResponse": {
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_playlistResponse": {
                 "properties": {
                     "data": {
-                        "$ref": "#/components/schemas/internal_modules_order_adapter_http.orderResponse"
+                        "$ref": "#/components/schemas/internal_modules_playlist_adapter_http.playlistResponse"
                     },
                     "meta": {},
                     "success": {
@@ -96,10 +165,10 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productListResponse": {
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_audioResponse": {
                 "properties": {
                     "data": {
-                        "$ref": "#/components/schemas/internal_modules_product_adapter_http.productListResponse"
+                        "$ref": "#/components/schemas/internal_modules_track_adapter_http.audioResponse"
                     },
                     "meta": {},
                     "success": {
@@ -108,10 +177,22 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productResponse": {
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse": {
                 "properties": {
                     "data": {
-                        "$ref": "#/components/schemas/internal_modules_product_adapter_http.productResponse"
+                        "$ref": "#/components/schemas/internal_modules_track_adapter_http.trackResponse"
+                    },
+                    "meta": {},
+                    "success": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_uploadResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/internal_modules_track_adapter_http.uploadResponse"
                     },
                     "meta": {},
                     "success": {
@@ -190,121 +271,91 @@
                 },
                 "type": "object"
             },
-            "internal_modules_notes_adapter_http.noteListResponse": {
+            "internal_modules_playback_adapter_http.progressResponse": {
                 "properties": {
-                    "notes": {
-                        "items": {
-                            "$ref": "#/components/schemas/internal_modules_notes_adapter_http.noteResponse"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
+                    "positionSeconds": {
+                        "type": "integer"
+                    },
+                    "trackId": {
+                        "type": "string"
+                    },
+                    "updatedAt": {
+                        "type": "string"
                     }
                 },
                 "type": "object"
             },
-            "internal_modules_notes_adapter_http.noteRequest": {
+            "internal_modules_playback_adapter_http.saveProgressRequest": {
                 "properties": {
-                    "body": {
-                        "type": "string"
-                    },
-                    "title": {
-                        "maxLength": 200,
+                    "positionSeconds": {
+                        "minimum": 0,
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "positionSeconds"
+                ],
+                "type": "object"
+            },
+            "internal_modules_playlist_adapter_http.addTrackRequest": {
+                "properties": {
+                    "track_id": {
                         "type": "string"
                     }
                 },
                 "required": [
-                    "title"
+                    "track_id"
                 ],
                 "type": "object"
             },
-            "internal_modules_notes_adapter_http.noteResponse": {
+            "internal_modules_playlist_adapter_http.coverUploadRequest": {
                 "properties": {
-                    "body": {
+                    "filename": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "filename"
+                ],
+                "type": "object"
+            },
+            "internal_modules_playlist_adapter_http.coverUploadResponse": {
+                "properties": {
+                    "expires_at": {
                         "type": "string"
                     },
+                    "file_id": {
+                        "type": "string"
+                    },
+                    "upload_url": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "internal_modules_playlist_adapter_http.detailResponse": {
+                "properties": {
+                    "cover_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "created_at": {
+                        "type": "string"
+                    },
+                    "description": {
                         "type": "string"
                     },
                     "id": {
                         "type": "string"
                     },
-                    "title": {
+                    "name": {
                         "type": "string"
                     },
-                    "updated_at": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "internal_modules_order_adapter_http.orderItemRequest": {
-                "properties": {
-                    "product_id": {
-                        "type": "string"
-                    },
-                    "quantity": {
-                        "minimum": 1,
-                        "type": "integer"
-                    }
-                },
-                "required": [
-                    "product_id",
-                    "quantity"
-                ],
-                "type": "object"
-            },
-            "internal_modules_order_adapter_http.orderItemResponse": {
-                "properties": {
-                    "product_id": {
-                        "type": "string"
-                    },
-                    "product_name": {
-                        "type": "string"
-                    },
-                    "product_price_cents": {
-                        "type": "integer"
-                    },
-                    "quantity": {
-                        "type": "integer"
-                    }
-                },
-                "type": "object"
-            },
-            "internal_modules_order_adapter_http.orderListResponse": {
-                "properties": {
-                    "orders": {
+                    "tracks": {
                         "items": {
-                            "$ref": "#/components/schemas/internal_modules_order_adapter_http.orderResponse"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    }
-                },
-                "type": "object"
-            },
-            "internal_modules_order_adapter_http.orderRequest": {
-                "properties": {
-                    "items": {
-                        "items": {
-                            "$ref": "#/components/schemas/internal_modules_order_adapter_http.orderItemRequest"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    }
-                },
-                "type": "object"
-            },
-            "internal_modules_order_adapter_http.orderResponse": {
-                "properties": {
-                    "created_at": {
-                        "type": "string"
-                    },
-                    "id": {
-                        "type": "string"
-                    },
-                    "items": {
-                        "items": {
-                            "$ref": "#/components/schemas/internal_modules_order_adapter_http.orderItemResponse"
+                            "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_track_api.PlaylistTrack"
                         },
                         "type": "array",
                         "uniqueItems": false
@@ -315,30 +366,39 @@
                 },
                 "type": "object"
             },
-            "internal_modules_product_adapter_http.productListResponse": {
-                "properties": {
-                    "products": {
-                        "items": {
-                            "$ref": "#/components/schemas/internal_modules_product_adapter_http.productResponse"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    }
-                },
-                "type": "object"
-            },
-            "internal_modules_product_adapter_http.productRequest": {
+            "internal_modules_playlist_adapter_http.editRequest": {
                 "properties": {
                     "description": {
                         "type": "string"
                     },
                     "name": {
-                        "maxLength": 200,
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "internal_modules_playlist_adapter_http.orderRequest": {
+                "properties": {
+                    "track_ids": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "required": [
+                    "track_ids"
+                ],
+                "type": "object"
+            },
+            "internal_modules_playlist_adapter_http.playlistRequest": {
+                "properties": {
+                    "description": {
                         "type": "string"
                     },
-                    "price_cents": {
-                        "minimum": 0,
-                        "type": "integer"
+                    "name": {
+                        "type": "string"
                     }
                 },
                 "required": [
@@ -346,8 +406,14 @@
                 ],
                 "type": "object"
             },
-            "internal_modules_product_adapter_http.productResponse": {
+            "internal_modules_playlist_adapter_http.playlistResponse": {
                 "properties": {
+                    "cover_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "created_at": {
                         "type": "string"
                     },
@@ -360,19 +426,134 @@
                     "name": {
                         "type": "string"
                     },
-                    "price_cents": {
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "internal_modules_track_adapter_http.audioResponse": {
+                "properties": {
+                    "expires_at": {
+                        "type": "string"
+                    },
+                    "url": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "internal_modules_track_adapter_http.createRequest": {
+                "properties": {
+                    "artist": {
+                        "type": "string"
+                    },
+                    "audio_key": {
+                        "type": "string"
+                    },
+                    "duration_seconds": {
+                        "minimum": 0,
                         "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "artist",
+                    "title"
+                ],
+                "type": "object"
+            },
+            "internal_modules_track_adapter_http.editMetadataRequest": {
+                "properties": {
+                    "artist": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "artist",
+                    "title"
+                ],
+                "type": "object"
+            },
+            "internal_modules_track_adapter_http.startAudioUploadRequest": {
+                "properties": {
+                    "filename": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "filename"
+                ],
+                "type": "object"
+            },
+            "internal_modules_track_adapter_http.trackResponse": {
+                "properties": {
+                    "artist": {
+                        "type": "string"
+                    },
+                    "audio_file_id": {
+                        "type": "string"
+                    },
+                    "audio_key": {
+                        "type": "string"
+                    },
+                    "cover_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "duration_seconds": {
+                        "type": "integer"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_track_domain.State"
+                    },
+                    "title": {
+                        "type": "string"
                     },
                     "updated_at": {
                         "type": "string"
                     }
                 },
                 "type": "object"
+            },
+            "internal_modules_track_adapter_http.uploadResponse": {
+                "properties": {
+                    "expires_at": {
+                        "type": "string"
+                    },
+                    "file_id": {
+                        "type": "string"
+                    },
+                    "upload_url": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            }
+        },
+        "securitySchemes": {
+            "BearerAuth": {
+                "in": "header",
+                "name": "Authorization",
+                "type": "apiKey"
             }
         }
     },
     "info": {
-        "title": "Plot API",
+        "title": "My Sound API",
         "version": "1.0"
     },
     "externalDocs": {
@@ -400,7 +581,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_auth_adapter_http_tokenResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_auth_adapter_http_tokenResponse"
                                 }
                             }
                         },
@@ -410,7 +591,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
@@ -420,7 +601,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
@@ -453,7 +634,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_auth_adapter_http_logoutResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_auth_adapter_http_logoutResponse"
                                 }
                             }
                         },
@@ -463,7 +644,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
@@ -473,7 +654,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
@@ -506,7 +687,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_auth_adapter_http_tokenResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_auth_adapter_http_tokenResponse"
                                 }
                             }
                         },
@@ -516,7 +697,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
@@ -526,7 +707,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
@@ -539,33 +720,28 @@
                 ]
             }
         },
-        "/api/v1/notes": {
+        "/api/v1/playlists": {
             "get": {
                 "responses": {
                     "200": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteListResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-array_internal_modules_playlist_adapter_http_playlistResponse"
                                 }
                             }
                         },
                         "description": "OK"
-                    },
-                    "500": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Internal Server Error"
                     }
                 },
-                "summary": "List Notes",
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "List playlists",
                 "tags": [
-                    "Notes"
+                    "Playlists"
                 ]
             },
             "post": {
@@ -573,13 +749,13 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/internal_modules_notes_adapter_http.noteRequest",
+                                "$ref": "#/components/schemas/internal_modules_playlist_adapter_http.playlistRequest",
                                 "summary": "request",
-                                "description": "Note fields"
+                                "description": "Playlist"
                             }
                         }
                     },
-                    "description": "Note fields",
+                    "description": "Playlist",
                     "required": true
                 },
                 "responses": {
@@ -587,7 +763,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_playlistResponse"
                                 }
                             }
                         },
@@ -597,34 +773,29 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
                         "description": "Bad Request"
-                    },
-                    "500": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Internal Server Error"
                     }
                 },
-                "summary": "Create Note",
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Create playlist",
                 "tags": [
-                    "Notes"
+                    "Playlists"
                 ]
             }
         },
-        "/api/v1/notes/{id}": {
+        "/api/v1/playlists/{id}": {
             "delete": {
                 "parameters": [
                     {
-                        "description": "Note ID",
+                        "description": "Playlist ID",
                         "in": "path",
                         "name": "id",
                         "required": true,
@@ -637,36 +808,31 @@
                     "204": {
                         "description": "No Content"
                     },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
                     "404": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
                         "description": "Not Found"
                     }
                 },
-                "summary": "Delete Note",
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Delete playlist",
                 "tags": [
-                    "Notes"
+                    "Playlists"
                 ]
             },
             "get": {
                 "parameters": [
                     {
-                        "description": "Note ID",
+                        "description": "Playlist ID",
                         "in": "path",
                         "name": "id",
                         "required": true,
@@ -680,42 +846,37 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_detailResponse"
                                 }
                             }
                         },
                         "description": "OK"
                     },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
                     "404": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
                         "description": "Not Found"
                     }
                 },
-                "summary": "Get Note",
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get playlist",
                 "tags": [
-                    "Notes"
+                    "Playlists"
                 ]
             },
             "patch": {
                 "parameters": [
                     {
-                        "description": "Note ID",
+                        "description": "Playlist ID",
                         "in": "path",
                         "name": "id",
                         "required": true,
@@ -728,13 +889,13 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/internal_modules_notes_adapter_http.noteRequest",
+                                "$ref": "#/components/schemas/internal_modules_playlist_adapter_http.editRequest",
                                 "summary": "request",
-                                "description": "Note fields"
+                                "description": "Playlist"
                             }
                         }
                     },
-                    "description": "Note fields",
+                    "description": "Playlist",
                     "required": true
                 },
                 "responses": {
@@ -742,7 +903,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_notes_adapter_http_noteResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_playlistResponse"
                                 }
                             }
                         },
@@ -752,7 +913,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
@@ -762,115 +923,29 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
                         "description": "Not Found"
                     }
                 },
-                "summary": "Update Note",
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Edit playlist",
                 "tags": [
-                    "Notes"
+                    "Playlists"
                 ]
             }
         },
-        "/api/v1/orders": {
-            "get": {
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderListResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "500": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Internal Server Error"
-                    }
-                },
-                "summary": "List Orders",
-                "tags": [
-                    "Orders"
-                ]
-            },
-            "post": {
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/internal_modules_order_adapter_http.orderRequest",
-                                "summary": "request",
-                                "description": "Order items"
-                            }
-                        }
-                    },
-                    "description": "Order items",
-                    "required": true
-                },
-                "responses": {
-                    "201": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderResponse"
-                                }
-                            }
-                        },
-                        "description": "Created"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    },
-                    "500": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Internal Server Error"
-                    }
-                },
-                "summary": "Create Order",
-                "tags": [
-                    "Orders"
-                ]
-            }
-        },
-        "/api/v1/orders/{id}": {
+        "/api/v1/playlists/{id}/cover": {
             "delete": {
                 "parameters": [
                     {
-                        "description": "Order ID",
+                        "description": "Playlist ID",
                         "in": "path",
                         "name": "id",
                         "required": true,
@@ -883,185 +958,52 @@
                     "204": {
                         "description": "No Content"
                     },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
                     "404": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
                         "description": "Not Found"
                     }
                 },
-                "summary": "Delete Order",
-                "tags": [
-                    "Orders"
-                ]
-            },
-            "get": {
-                "parameters": [
+                "security": [
                     {
-                        "description": "Order ID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
+                        "BearerAuth": []
                     }
                 ],
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Get Order",
+                "summary": "Remove a playlist cover",
                 "tags": [
-                    "Orders"
-                ]
-            },
-            "patch": {
-                "parameters": [
-                    {
-                        "description": "Order ID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/internal_modules_order_adapter_http.orderRequest",
-                                "summary": "request",
-                                "description": "Order items"
-                            }
-                        }
-                    },
-                    "description": "Order items",
-                    "required": true
-                },
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_order_adapter_http_orderResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Update Order",
-                "tags": [
-                    "Orders"
+                    "Playlists"
                 ]
             }
         },
-        "/api/v1/products": {
-            "get": {
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productListResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "500": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
-                                }
-                            }
-                        },
-                        "description": "Internal Server Error"
-                    }
-                },
-                "summary": "List Products",
-                "tags": [
-                    "Products"
-                ]
-            },
+        "/api/v1/playlists/{id}/cover/uploads": {
             "post": {
+                "parameters": [
+                    {
+                        "description": "Playlist ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/internal_modules_product_adapter_http.productRequest",
+                                "$ref": "#/components/schemas/internal_modules_playlist_adapter_http.coverUploadRequest",
                                 "summary": "request",
-                                "description": "Product fields"
+                                "description": "Upload"
                             }
                         }
                     },
-                    "description": "Product fields",
+                    "description": "Upload",
                     "required": true
                 },
                 "responses": {
@@ -1069,7 +1011,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_coverUploadResponse"
                                 }
                             }
                         },
@@ -1079,34 +1021,436 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
                         "description": "Bad Request"
                     },
-                    "500": {
+                    "404": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
-                        "description": "Internal Server Error"
+                        "description": "Not Found"
                     }
                 },
-                "summary": "Create Product",
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Start a playlist cover upload",
                 "tags": [
-                    "Products"
+                    "Playlists"
                 ]
             }
         },
-        "/api/v1/products/{id}": {
+        "/api/v1/playlists/{id}/cover/uploads/{fileId}/confirm": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Playlist ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "File ID",
+                        "in": "path",
+                        "name": "fileId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_playlistResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Confirm a playlist cover upload",
+                "tags": [
+                    "Playlists"
+                ]
+            }
+        },
+        "/api/v1/playlists/{id}/track-order": {
+            "put": {
+                "parameters": [
+                    {
+                        "description": "Playlist ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/internal_modules_playlist_adapter_http.orderRequest",
+                                "summary": "request",
+                                "description": "Complete track order"
+                            }
+                        }
+                    },
+                    "description": "Complete track order",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_playlistResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Reorder playlist tracks",
+                "tags": [
+                    "Playlists"
+                ]
+            }
+        },
+        "/api/v1/playlists/{id}/tracks": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Playlist ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/internal_modules_playlist_adapter_http.addTrackRequest",
+                                "summary": "request",
+                                "description": "Track"
+                            }
+                        }
+                    },
+                    "description": "Track",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_playlistResponse"
+                                }
+                            }
+                        },
+                        "description": "Created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Add a ready track to playlist",
+                "tags": [
+                    "Playlists"
+                ]
+            }
+        },
+        "/api/v1/playlists/{id}/tracks/{trackId}": {
             "delete": {
                 "parameters": [
                     {
-                        "description": "Product ID",
+                        "description": "Playlist ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Track ID",
+                        "in": "path",
+                        "name": "trackId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_playlistResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Remove track from playlist",
+                "tags": [
+                    "Playlists"
+                ]
+            }
+        },
+        "/api/v1/tracks": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Cursor from the previous page",
+                        "in": "query",
+                        "name": "cursor",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Page size (1-100, default 10)",
+                        "in": "query",
+                        "name": "pageSize",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-array_internal_modules_track_adapter_http_trackResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "List tracks, newest first",
+                "tags": [
+                    "Tracks"
+                ]
+            },
+            "post": {
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/internal_modules_track_adapter_http.createRequest",
+                                "summary": "request",
+                                "description": "Track"
+                            }
+                        }
+                    },
+                    "description": "Track",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"
+                                }
+                            }
+                        },
+                        "description": "Created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Create a track",
+                "tags": [
+                    "Tracks"
+                ]
+            }
+        },
+        "/api/v1/tracks/{id}": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Track ID",
                         "in": "path",
                         "name": "id",
                         "required": true,
@@ -1119,36 +1463,41 @@
                     "204": {
                         "description": "No Content"
                     },
-                    "400": {
+                    "401": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
-                        "description": "Bad Request"
+                        "description": "Unauthorized"
                     },
                     "404": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
                         "description": "Not Found"
                     }
                 },
-                "summary": "Delete Product",
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Delete a track from the library",
                 "tags": [
-                    "Products"
+                    "Tracks"
                 ]
             },
             "get": {
                 "parameters": [
                     {
-                        "description": "Product ID",
+                        "description": "Track ID",
                         "in": "path",
                         "name": "id",
                         "required": true,
@@ -1162,42 +1511,105 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"
                                 }
                             }
                         },
                         "description": "OK"
                     },
-                    "400": {
+                    "401": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
-                        "description": "Bad Request"
+                        "description": "Unauthorized"
                     },
                     "404": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
                         "description": "Not Found"
                     }
                 },
-                "summary": "Get Product",
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get a track",
                 "tags": [
-                    "Products"
+                    "Tracks"
                 ]
-            },
-            "patch": {
+            }
+        },
+        "/api/v1/tracks/{id}/audio": {
+            "get": {
                 "parameters": [
                     {
-                        "description": "Product ID",
+                        "description": "Track ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_audioResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get a temporary track audio URL",
+                "tags": [
+                    "Tracks"
+                ]
+            }
+        },
+        "/api/v1/tracks/{id}/audio/uploads": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Track ID",
                         "in": "path",
                         "name": "id",
                         "required": true,
@@ -1210,31 +1622,31 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/internal_modules_product_adapter_http.productRequest",
+                                "$ref": "#/components/schemas/internal_modules_track_adapter_http.startAudioUploadRequest",
                                 "summary": "request",
-                                "description": "Product fields"
+                                "description": "Upload"
                             }
                         }
                     },
-                    "description": "Product fields",
+                    "description": "Upload",
                     "required": true
                 },
                 "responses": {
-                    "200": {
+                    "201": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.SuccessResponse-internal_modules_product_adapter_http_productResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_uploadResponse"
                                 }
                             }
                         },
-                        "description": "OK"
+                        "description": "Created"
                     },
                     "400": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
@@ -1244,16 +1656,481 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_plot_backend_internal_platform_http.ErrorResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
                                 }
                             }
                         },
                         "description": "Not Found"
                     }
                 },
-                "summary": "Update Product",
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Start a track audio upload",
                 "tags": [
-                    "Products"
+                    "Tracks"
+                ]
+            }
+        },
+        "/api/v1/tracks/{id}/audio/uploads/{fileId}/confirm": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Track ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "File ID",
+                        "in": "path",
+                        "name": "fileId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Confirm a track audio upload",
+                "tags": [
+                    "Tracks"
+                ]
+            }
+        },
+        "/api/v1/tracks/{id}/cover": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Track ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Remove a track cover",
+                "tags": [
+                    "Tracks"
+                ]
+            }
+        },
+        "/api/v1/tracks/{id}/cover/uploads": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Track ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/internal_modules_track_adapter_http.startAudioUploadRequest",
+                                "summary": "request",
+                                "description": "Upload"
+                            }
+                        }
+                    },
+                    "description": "Upload",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_uploadResponse"
+                                }
+                            }
+                        },
+                        "description": "Created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Start a track cover upload",
+                "tags": [
+                    "Tracks"
+                ]
+            }
+        },
+        "/api/v1/tracks/{id}/cover/uploads/{fileId}/confirm": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Track ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "File ID",
+                        "in": "path",
+                        "name": "fileId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Confirm a track cover upload",
+                "tags": [
+                    "Tracks"
+                ]
+            }
+        },
+        "/api/v1/tracks/{id}/metadata": {
+            "put": {
+                "parameters": [
+                    {
+                        "description": "Track ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/internal_modules_track_adapter_http.editMetadataRequest",
+                                "summary": "request",
+                                "description": "Metadata"
+                            }
+                        }
+                    },
+                    "description": "Metadata",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Edit track metadata",
+                "tags": [
+                    "Tracks"
+                ]
+            }
+        },
+        "/api/v1/tracks/{id}/progress": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Track ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_playback_adapter_http_progressResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get playback progress",
+                "tags": [
+                    "Playback"
+                ]
+            },
+            "put": {
+                "parameters": [
+                    {
+                        "description": "Track ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/internal_modules_playback_adapter_http.saveProgressRequest",
+                                "summary": "request",
+                                "description": "Playback progress"
+                            }
+                        }
+                    },
+                    "description": "Playback progress",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_playback_adapter_http_progressResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Save playback progress",
+                "tags": [
+                    "Playback"
                 ]
             }
         },

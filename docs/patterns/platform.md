@@ -32,6 +32,6 @@ See the [application error pattern](./errors.md) for shared and module-specific 
 | `platform` | `bootstrap` |
 |------------|-------------|
 | Reusable primitives | Assembles this application's dependency graph |
-| Has no knowledge of Product or Order | Creates repositories, services, and handlers, and mounts routes |
+| Has no knowledge of Tracks or Playlists | Creates repositories, services, and handlers, and mounts routes |
 
 `cmd/api/main.go` only sets up the signal context and calls `bootstrap.Run`.

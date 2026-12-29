@@ -27,6 +27,8 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
         working-directory: frontend
+      - name: Install audio metadata tools
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Backend tests and OpenAPI check
         run: make backend:test
       - name: Backend format check

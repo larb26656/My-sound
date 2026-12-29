@@ -1,0 +1,15 @@
+meta {
+  name: Upload audio file
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{uploadUrl}}
+  body: file
+  auth: none
+}
+
+body:file {
+  file: @file(/Users/luckytime1996/Downloads/ElevenLabs_A_deep_voice_booming___Feel_the_thud_of_the_bass_drum_echoing_in_your_soul!_.mp3) @contentType(audio/mpeg)
+}

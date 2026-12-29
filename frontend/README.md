@@ -1,4 +1,4 @@
-Plot webapp — the Plot frontend.
+My Sound webapp — the My Sound frontend.
 
 # Getting Started
 
@@ -16,8 +16,8 @@ different API base URL for production builds. During development, Vite proxies
 `/api` to `http://localhost:8080`; set `VITE_API_PROXY_TARGET` to change that
 backend target.
 
-When the backend has `PLOT_API_KEY` set, set the same value as
-`VITE_PLOT_API_KEY` so the client sends `Authorization: Bearer …` on API
+When the backend has `MY_SOUND_API_KEY` set, set the same value as
+`VITE_MY_SOUND_API_KEY` so the client sends `Authorization: Bearer …` on API
 calls. Leave it empty when backend auth is disabled.
 
 # Building For Production

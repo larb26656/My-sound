@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/larb26656/plot/backend/internal/platform/apperr"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/stretchr/testify/require"
 )
 

@@ -15,13 +15,18 @@ Use the [glossary](../../GLOSSARY.md) to name scenarios. Give each test one prim
 
 Add a case at another layer when it proves a different outcome. For example, test sort tie-breakers in the adapter and verify pagination metadata through HTTP. Use existing coverage for simple pass-through calls.
 
+## Test grouping
+- Group tests by the function or method under test: use a top-level `Test<FunctionOrMethod>` and a `t.Run` subtest for each scenario.
+- For HTTP controllers, group tests by API operation, such as `TestCreateTrack`, with a subtest for each scenario.
+- Use nested subtests for input variations within a scenario when useful.
+
 ## Fixtures and assertions
 
 - Use fresh fixtures in each test. Put setup, action, and assertions in `// Arrange`, `// Act`, and `// Assert` sections. Use table-driven subtests for variations of one rule.
 - Prefer fixed timestamps and explicit synchronization for concurrent scenarios. Keep important actions and assertions visible in the test body.
 - Use the project's `gomock` generation pattern when mocks help isolate service orchestration. Generate mocks alongside the ports they implement. Assert call counts or ordering when those interactions affect correctness.
 - Use `testkit.NewDatabase(t)` for an isolated temporary SQLite database with production settings and migrations. Use `testkit.Migrate` for tests that own their database or need to reopen it. Seed data through domain factories and the owning adapter or service where practical.
-- Use `testkit.Request`, `testkit.DecodeSuccess[T]`, and `testkit.DecodeFailure` for HTTP assertions. Mount production routes and use the production error middleware to verify status, response fields, and stable error codes. Check persisted state when the scenario depends on a write. The [Notes handler tests](../../backend/internal/modules/notes/adapter/http/handler_test.go) show module-level routing and database setup.
+- Use `testkit.Request`, `testkit.DecodeSuccess[T]`, and `testkit.DecodeFailure` for HTTP assertions. Mount production routes and use the production error middleware to verify status, response fields, and stable error codes. Check persisted state when the scenario depends on a write. The [Playlist handler tests](../../backend/internal/bootstrap/playlist_test.go) show module-level routing and database setup.
 
 ## File naming and commands
 

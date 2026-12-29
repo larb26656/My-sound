@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/larb26656/plot/backend/internal/modules/auth/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/auth/domain"
 	"github.com/stretchr/testify/require"
 )
 
@@ -16,12 +16,12 @@ func TestSessionRevokeIsIdempotent(t *testing.T) {
 
 	// Act
 	session.Revoke(now.Add(time.Minute))
-	first := *session.RevokedAt
+	first := *session.RevokedAt()
 	session.Revoke(now.Add(2 * time.Minute))
 
 	// Assert
 	require.True(t, session.Revoked())
-	require.Equal(t, first, *session.RevokedAt)
+	require.Equal(t, first, *session.RevokedAt())
 }
 
 func TestRefreshTokenExpiryAndReplace(t *testing.T) {
@@ -37,5 +37,21 @@ func TestRefreshTokenExpiryAndReplace(t *testing.T) {
 
 	token.MarkReplaced(next)
 	require.False(t, token.Current())
-	require.Equal(t, next, *token.ReplacedByID)
+	require.Equal(t, next, *token.ReplacedByID())
+}
+
+func TestSessionAndTokenPointersAreCopied(t *testing.T) {
+	now := time.Now().UTC()
+	session := domain.NewSession(now)
+	session.Revoke(now)
+	revoked := session.RevokedAt()
+	*revoked = now.Add(time.Hour)
+	require.Equal(t, now, *session.RevokedAt())
+
+	token := domain.NewRefreshToken(session.ID(), "hash", now.Add(time.Hour), now)
+	id := uuid.New()
+	token.MarkReplaced(id)
+	replaced := token.ReplacedByID()
+	*replaced = uuid.New()
+	require.Equal(t, id, *token.ReplacedByID())
 }

@@ -10,56 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/larb26656/plot/backend/internal/bootstrap"
-	"github.com/larb26656/plot/backend/internal/platform/database"
-	"github.com/larb26656/plot/backend/internal/testkit"
+	"github.com/larb26656/My-sound/backend/internal/bootstrap"
+	"github.com/larb26656/My-sound/backend/internal/platform/database"
+	"github.com/larb26656/My-sound/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
-
-func TestAPIRoutesRejectMissingBearer(t *testing.T) {
-	// Arrange
-	app := newTestApp(t, "test-secret")
-	defer app.Close()
-
-	// Act
-	recorder := httptest.NewRecorder()
-	app.Router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/v1/notes", nil))
-
-	// Assert
-	require.Equal(t, http.StatusUnauthorized, recorder.Code)
-}
-
-func TestAPIRoutesAllowMatchingAPIKey(t *testing.T) {
-	// Arrange
-	app := newTestApp(t, "test-secret")
-	defer app.Close()
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/notes", nil)
-	req.Header.Set("Authorization", "Bearer test-secret")
-
-	// Act
-	recorder := httptest.NewRecorder()
-	app.Router.ServeHTTP(recorder, req)
-
-	// Assert
-	require.Equal(t, http.StatusOK, recorder.Code)
-}
-
-func TestAPIRoutesAllowJWTFromLogin(t *testing.T) {
-	// Arrange
-	app := newTestApp(t, "")
-	defer app.Close()
-	access := loginAccessToken(t, app)
-
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/notes", nil)
-	req.Header.Set("Authorization", "Bearer "+access)
-
-	// Act
-	recorder := httptest.NewRecorder()
-	app.Router.ServeHTTP(recorder, req)
-
-	// Assert
-	require.Equal(t, http.StatusOK, recorder.Code)
-}
 
 func TestAuthLoginIsPublic(t *testing.T) {
 	// Arrange
@@ -94,42 +49,18 @@ func TestHealthzStaysOpenWhenAuthConfigured(t *testing.T) {
 	require.Equal(t, http.StatusOK, recorder.Code)
 }
 
-func TestAPIRoutesRequireJWTWhenAPIKeyEmpty(t *testing.T) {
-	// Arrange
-	app := newTestApp(t, "")
+func TestMCPRequiresAuth(t *testing.T) {
+	app := newTestApp(t, "mcp-secret")
 	defer app.Close()
-
-	// Act
+	denied := httptest.NewRecorder()
+	app.Router.ServeHTTP(denied, httptest.NewRequest(http.MethodPost, "/mcp", nil))
+	require.Equal(t, http.StatusUnauthorized, denied.Code)
+	allowed := httptest.NewRequest(http.MethodPost, "/mcp", nil)
+	allowed.Header.Set("Authorization", "Bearer mcp-secret")
+	// The request body is intentionally empty; auth must pass before MCP rejects it.
 	recorder := httptest.NewRecorder()
-	app.Router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/v1/notes", nil))
-
-	// Assert
-	require.Equal(t, http.StatusUnauthorized, recorder.Code)
-}
-
-func loginAccessToken(t *testing.T, app *bootstrap.App) string {
-	t.Helper()
-	body, err := json.Marshal(map[string]string{
-		"username": "admin",
-		"password": "secret",
-	})
-	require.NoError(t, err)
-	recorder := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
-	app.Router.ServeHTTP(recorder, req)
-	require.Equal(t, http.StatusOK, recorder.Code)
-
-	var envelope struct {
-		Success bool `json:"success"`
-		Data    struct {
-			AccessToken string `json:"access_token"`
-		} `json:"data"`
-	}
-	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &envelope))
-	require.True(t, envelope.Success)
-	require.NotEmpty(t, envelope.Data.AccessToken)
-	return envelope.Data.AccessToken
+	app.Router.ServeHTTP(recorder, allowed)
+	require.NotEqual(t, http.StatusUnauthorized, recorder.Code)
 }
 
 func newTestApp(t *testing.T, apiKey string) *bootstrap.App {

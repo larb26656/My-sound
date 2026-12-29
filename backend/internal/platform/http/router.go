@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/larb26656/plot/backend/internal/platform/http/middleware"
+	"github.com/larb26656/My-sound/backend/internal/platform/http/middleware"
 )
 
 // NewRouter configures the HTTP contract shared by production and test routes.

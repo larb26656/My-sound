@@ -9,9 +9,9 @@ import (
 
 func setRequiredAuthEnv(t *testing.T) {
 	t.Helper()
-	t.Setenv("PLOT_USERNAME", "admin")
-	t.Setenv("PLOT_PASSWORD", "secret")
-	t.Setenv("PLOT_JWT_SECRET", "jwt-test-secret")
+	t.Setenv("MY_SOUND_USERNAME", "admin")
+	t.Setenv("MY_SOUND_PASSWORD", "secret")
+	t.Setenv("MY_SOUND_JWT_SECRET", "jwt-test-secret")
 }
 
 func TestLoadConfigDefaults(t *testing.T) {
@@ -19,8 +19,8 @@ func TestLoadConfigDefaults(t *testing.T) {
 	setRequiredAuthEnv(t)
 	t.Setenv("DATABASE_PATH", "")
 	t.Setenv("HTTP_ADDR", "")
-	t.Setenv("PLOT_ACCESS_TTL", "")
-	t.Setenv("PLOT_REFRESH_TTL", "")
+	t.Setenv("MY_SOUND_ACCESS_TTL", "")
+	t.Setenv("MY_SOUND_REFRESH_TTL", "")
 
 	// Act
 	cfg, err := LoadConfig()
@@ -40,12 +40,12 @@ func TestLoadConfigFromEnv(t *testing.T) {
 	setRequiredAuthEnv(t)
 	t.Setenv("DATABASE_PATH", "var/library.db")
 	t.Setenv("HTTP_ADDR", ":9090")
-	t.Setenv("PLOT_API_KEY", "dev-secret")
-	t.Setenv("PLOT_USERNAME", "reader")
-	t.Setenv("PLOT_PASSWORD", "pass")
-	t.Setenv("PLOT_JWT_SECRET", "super-secret")
-	t.Setenv("PLOT_ACCESS_TTL", "5m")
-	t.Setenv("PLOT_REFRESH_TTL", "48h")
+	t.Setenv("MY_SOUND_API_KEY", "dev-secret")
+	t.Setenv("MY_SOUND_USERNAME", "reader")
+	t.Setenv("MY_SOUND_PASSWORD", "pass")
+	t.Setenv("MY_SOUND_JWT_SECRET", "super-secret")
+	t.Setenv("MY_SOUND_ACCESS_TTL", "5m")
+	t.Setenv("MY_SOUND_REFRESH_TTL", "48h")
 
 	// Act
 	cfg, err := LoadConfig()
@@ -64,7 +64,7 @@ func TestLoadConfigFromEnv(t *testing.T) {
 func TestLoadConfigAPIKeyEmptyWhenUnset(t *testing.T) {
 	// Arrange
 	setRequiredAuthEnv(t)
-	t.Setenv("PLOT_API_KEY", "")
+	t.Setenv("MY_SOUND_API_KEY", "")
 
 	// Act
 	cfg, err := LoadConfig()
@@ -75,21 +75,21 @@ func TestLoadConfigAPIKeyEmptyWhenUnset(t *testing.T) {
 
 func TestLoadConfigRequiresAuthCredentials(t *testing.T) {
 	// Arrange
-	t.Setenv("PLOT_USERNAME", "")
-	t.Setenv("PLOT_PASSWORD", "secret")
-	t.Setenv("PLOT_JWT_SECRET", "jwt")
+	t.Setenv("MY_SOUND_USERNAME", "")
+	t.Setenv("MY_SOUND_PASSWORD", "secret")
+	t.Setenv("MY_SOUND_JWT_SECRET", "jwt")
 
 	// Act & Assert
 	_, err := LoadConfig()
 	require.Error(t, err)
 
-	t.Setenv("PLOT_USERNAME", "admin")
-	t.Setenv("PLOT_PASSWORD", "")
+	t.Setenv("MY_SOUND_USERNAME", "admin")
+	t.Setenv("MY_SOUND_PASSWORD", "")
 	_, err = LoadConfig()
 	require.Error(t, err)
 
-	t.Setenv("PLOT_PASSWORD", "secret")
-	t.Setenv("PLOT_JWT_SECRET", "")
+	t.Setenv("MY_SOUND_PASSWORD", "secret")
+	t.Setenv("MY_SOUND_JWT_SECRET", "")
 	_, err = LoadConfig()
 	require.Error(t, err)
 }
@@ -97,8 +97,8 @@ func TestLoadConfigRequiresAuthCredentials(t *testing.T) {
 func TestLoadConfigInvalidDurationFallsBack(t *testing.T) {
 	// Arrange
 	setRequiredAuthEnv(t)
-	t.Setenv("PLOT_ACCESS_TTL", "nope")
-	t.Setenv("PLOT_REFRESH_TTL", "0s")
+	t.Setenv("MY_SOUND_ACCESS_TTL", "nope")
+	t.Setenv("MY_SOUND_REFRESH_TTL", "0s")
 
 	// Act
 	cfg, err := LoadConfig()

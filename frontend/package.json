@@ -1,5 +1,5 @@
 {
-  "name": "plot-webapp",
+  "name": "my-sound-webapp",
   "private": true,
   "type": "module",
   "imports": {
@@ -15,7 +15,7 @@
     "check": "biome check",
     "test": "vitest run src",
     "openapi:generate": "openapi-typescript ../backend/internal/platform/apidocs/swagger.json -o src/lib/api/schema.d.ts",
-    "openapi:check": "openapi-typescript ../backend/internal/platform/apidocs/swagger.json -o /tmp/plot-openapi-schema.d.ts && diff -u src/lib/api/schema.d.ts /tmp/plot-openapi-schema.d.ts",
+    "openapi:check": "openapi-typescript ../backend/internal/platform/apidocs/swagger.json -o /tmp/my-sound-openapi-schema.d.ts && diff -u src/lib/api/schema.d.ts /tmp/my-sound-openapi-schema.d.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -36,6 +36,7 @@
     "lucide-react": "^1.73.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-easy-crop": "^6.3.0",
     "react-hook-form": "^7.92.0",
     "shadcn": "^4.23.0",
     "tailwindcss": "^4.1.18",

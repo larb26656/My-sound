@@ -1,0 +1,16 @@
+meta {
+  name: Edit metadata
+  type: http
+  seq: 7
+}
+put {
+  url: {{baseUrl}}/api/v1/tracks/{{trackId}}/metadata
+  body: json
+  auth: bearer
+}
+auth:bearer {
+  token: {{token}}
+}
+body:json {
+  { "title": "Updated track", "artist": "Updated artist" }
+}

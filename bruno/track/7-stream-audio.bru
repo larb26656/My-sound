@@ -1,0 +1,14 @@
+meta {
+  name: Stream audio range
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{audioUrl}}
+  auth: none
+}
+
+headers {
+  Range: bytes=0-31
+}

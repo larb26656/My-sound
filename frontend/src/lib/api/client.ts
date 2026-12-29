@@ -71,7 +71,7 @@ function withAuthHeaders(init?: RequestInit): RequestInit {
 	);
 	if (!hasAuthorization) {
 		const accessToken = getAccessToken();
-		const apiKey = import.meta.env.VITE_PLOT_API_KEY;
+		const apiKey = import.meta.env.VITE_MY_SOUND_API_KEY;
 		if (accessToken) {
 			headers.Authorization = `Bearer ${accessToken}`;
 		} else if (apiKey) {

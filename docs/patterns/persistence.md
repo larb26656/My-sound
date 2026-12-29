@@ -2,17 +2,9 @@
 
 ## Repository port
 
-Define the module's persistence contract in `repository/`. Give each operation a method that expresses its intent. Use names such as `ReserveStock` or `Redeem` for operations that must enforce a rule under concurrent writes.
+Define the module's persistence contract in `repository/`. Give each operation a method that expresses its intent. Name operations for the rules they enforce under concurrent writes.
 
-```go
-type Repository interface {
-    Create(ctx context.Context, p *domain.Product) error
-    GetByID(ctx context.Context, id uuid.UUID) (*domain.Product, error)
-    Update(ctx context.Context, p *domain.Product) error
-    ReserveStock(ctx context.Context, id uuid.UUID, qty int) error
-    RestoreStock(ctx context.Context, id uuid.UUID, qty int) error
-}
-```
+See the [Track repository port](../../backend/internal/modules/track/repository/repository.go) for an example.
 
 Do not put transaction-binding methods such as `WithTx` on the port. Ambient transactions propagate through `context.Context` via the platform `Executor` ([ADR 0011](../adr/0011-transaction-propagation.md)).
 
@@ -41,10 +33,10 @@ For example, a lookup that requires a row can translate `sql.ErrNoRows` into `ap
 
 ```go
 if errors.Is(err, sql.ErrNoRows) {
-    return nil, apperr.ResourceNotFound.Wrap(err, "Product not found")
+    return nil, apperr.ResourceNotFound.Wrap(err, "Track not found")
 }
 if err != nil {
-    return nil, fmt.Errorf("get product by ID: %w", err)
+    return nil, fmt.Errorf("get track by ID: %w", err)
 }
 ```
 
@@ -57,12 +49,4 @@ For a recognized uniqueness violation, check that it matches the constraint for 
 | Domain | Validate quantities and allowed state transitions before writing. |
 | Database | Enforce invariants under concurrent writes with `UNIQUE`, `CHECK`, and conditional updates. |
 
-For example, reserve stock only when the product is available and has sufficient stock.
-
-```sql
-UPDATE products
-SET stock = stock - $2
-WHERE id = $1 AND stock >= $2 AND status = 'AVAILABLE'
-```
-
-Check `RowsAffected()` after the update. If it returns zero, return the application error required by the repository contract so the enclosing transaction can roll back. The predicate combines multiple conditions, so identifying a specific reason may require further information.
+Use conditional updates when an invariant must hold under concurrent writes. Check `RowsAffected()` and return the application error required by the repository contract when no row was changed.

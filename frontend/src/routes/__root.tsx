@@ -27,7 +27,7 @@ function NotFound() {
 				description="The page you are looking for may have been moved or deleted"
 				action={
 					<Link to="/" className="text-primary underline underline-offset-4">
-						Back to notes
+						Back to home
 					</Link>
 				}
 			/>
@@ -42,7 +42,7 @@ function GlobalError({ error, reset }: { error: unknown; reset: () => void }) {
 				size="screen"
 				error={error instanceof Error ? error : String(error)}
 				title="Unexpected error"
-				message="We could not display this page. Try again or return to your notes"
+				message="We could not display this page. Try again or return home"
 				action={
 					<div className="flex flex-wrap justify-center gap-3">
 						<Button onClick={reset}>Try again</Button>
@@ -51,7 +51,7 @@ function GlobalError({ error, reset }: { error: unknown; reset: () => void }) {
 							nativeButton={false}
 							render={<Link to="/" />}
 						>
-							Back to notes
+							Back to home
 						</Button>
 					</div>
 				}

@@ -10,6 +10,7 @@ const config = defineConfig(({ mode }) => {
 	const env = loadEnv(mode, process.cwd(), "");
 	return {
 		server: {
+			host: "0.0.0.0",
 			proxy: {
 				"/api": env.VITE_API_PROXY_TARGET ?? "http://localhost:8080",
 				"/media": env.VITE_API_PROXY_TARGET ?? "http://localhost:8080",

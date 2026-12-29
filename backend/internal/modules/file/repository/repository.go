@@ -1,41 +1,27 @@
-// Package repository defines persistence operations owned by the File module.
 package repository
 
 import (
 	"context"
+	"time"
 
-	"github.com/larb26656/plot/backend/internal/modules/file/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
 )
 
-type Record struct {
-	ID, Key, OriginalName, Allowed, Validator string
-	Bucket                                    domain.Bucket
-	Limit, Created, Deadline                  int64
-}
-type Verification struct {
-	State                             domain.State
-	Allowed, Validator, Reason, Media string
-	Size, Deadline                    int64
-}
-type Candidate struct {
-	ID       string
-	State    domain.State
-	Deadline int64
-}
-// Repository persists Files. Lookups that do not return a File expose
-// domain.ErrNotFound instead of persistence-specific errors such as
-// sql.ErrNoRows.
+// Repository persists File metadata. All methods participate in the ambient
+// transaction carried by ctx when one exists.
 type Repository interface {
-	Create(context.Context, Record) error
-	UploadAccess(context.Context, string) (int64, domain.State, error)
-	Verification(context.Context, string) (Verification, error)
-	Reject(context.Context, string, string) (bool, error)
-	Confirm(context.Context, string, string, int64, int64) (bool, error)
-	State(context.Context, string) (domain.State, error)
-	ReadPolicy(context.Context, string) (domain.Bucket, domain.State, error)
-	ReadAccess(context.Context, string, domain.Bucket) (string, error)
-	Renewal(context.Context, string) (domain.State, int64, error)
-	Candidates(context.Context, int64) ([]Candidate, error)
-	Eligible(context.Context, string, int64) (bool, error)
-	Delete(context.Context, string, string) error
+	// Create reserves the bucket and object key for a pending File.
+	Create(ctx context.Context, file *domain.File) error
+	GetByID(ctx context.Context, id string) (*domain.File, error)
+	// UpdateState changes a pending File to ready or rejected, or a ready File
+	// to deleted. A stale transition fails instead of overwriting another one.
+	UpdateState(ctx context.Context, file *domain.File) error
+	// ListCleanupCandidates returns rejected Files and pending Files whose
+	// confirmation deadline is at or before pendingBefore, ordered by ID.
+	// Pass the last ID as afterID to continue a scan, or an empty string to start.
+	ListCleanupCandidates(ctx context.Context, pendingBefore time.Time, afterID string, limit int) ([]*domain.File, error)
+	// DeleteExpired deletes an expired pending or rejected record. pendingBefore
+	// must account for the maximum upload URL lifetime; rejectedBefore is the
+	// rejection retention cutoff. Ready Files are never deleted.
+	DeleteExpired(ctx context.Context, id string, pendingBefore, rejectedBefore time.Time) error
 }

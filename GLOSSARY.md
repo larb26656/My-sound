@@ -1,12 +1,6 @@
 # Glossary
 
-Terms used across the Plot codebase. Use these words; avoid the listed synonyms.
-
-## Note
-
-A single saved item with a `title` (required, at most 200 characters) and an optional Markdown `body`. The example module that demonstrates every backend and frontend layer.
-
-Avoid: memo, document, snippet.
+Terms used across the My Sound codebase. Use these words; avoid the listed synonyms.
 
 ## Session
 
@@ -56,8 +50,14 @@ A time-limited URL that grants its holder permission to read a specific file in 
 
 ## File
 
-An upload tracked by Plot using a stable **File ID**. A pending **File** awaits verification, a ready **File** is available for a feature to use, and a rejected **File** failed verification.
+An upload tracked by My Sound using a stable **File ID**. A pending **File** awaits verification, a ready **File** is available for a feature to use, and a rejected **File** failed verification.
 
 ## File ID
 
-The stable identifier a feature uses to refer to a **File** in Plot.
+The stable identifier a feature uses to refer to a **File** in My Sound.
+
+## Track
+A piece of audio that can be added to a Playlist when it is ready.
+
+## Playlist
+An ordered collection of Tracks. A Track can appear in multiple Playlists, but only once in any one Playlist.

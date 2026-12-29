@@ -1,146 +1,329 @@
-// Package service coordinates file lifecycle operations, persistence, and storage.
+// Package service implements the File module's application operations.
 package service
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
-	"encoding/json"
 	"errors"
-	"hash/fnv"
-	"sync"
+	"fmt"
+	"io"
+	"math"
+	"strings"
 	"time"
 
-	fileapi "github.com/larb26656/plot/backend/internal/modules/file/api"
-	"github.com/larb26656/plot/backend/internal/modules/file/domain"
-	"github.com/larb26656/plot/backend/internal/modules/file/repository"
-	"github.com/larb26656/plot/backend/internal/platform/database"
+	"github.com/gabriel-vasile/mimetype"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/api"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
 
-type Bucket = fileapi.Bucket
+// ErrInvalidContent is returned by a validator when bytes are not valid for it.
+// Other validator errors are treated as transient failures and leave File pending.
+var ErrInvalidContent = errors.New("invalid file content")
 
-const (
-	Public  = fileapi.Public
-	Private = fileapi.Private
-)
+// Validator inspects a stream and returns its verified media type.
+type Validator func(context.Context, io.Reader) (string, error)
 
-const (
-	DefaultByteLimit   int64 = 50 << 20
-	DefaultLifetime          = 15 * time.Minute
-	DefaultMaxLifetime       = 24 * time.Hour
-)
-
-var (
-	ErrInvalidPolicy    = domain.ErrInvalidPolicy
-	ErrNotFound         = domain.ErrNotFound
-	ErrUploadIneligible = domain.ErrUploadIneligible
-	ErrObjectExists     = domain.ErrObjectExists
-)
-
-type Rejection = domain.Rejection
-
+// Config defines deployment policy. Zero limits use the documented defaults.
+// Buckets maps bucket names to whether their contents are public.
 type Config struct {
-	ByteLimit   int64
-	MaxLifetime time.Duration
-	Now         func() time.Time
-	Validators  map[string]Validator
+	Buckets         map[string]bool
+	Validators      map[string]Validator
+	MaxByteLimit    int64
+	DefaultLifetime time.Duration
+	MaxLifetime     time.Duration
 }
-type (
-	StartRequest = fileapi.StartRequest
-	Upload       = fileapi.Upload
-	Service      struct {
-		db          *database.Pool
-		byteLimit   int64
-		maxLifetime time.Duration
-		now         func() time.Time
-		validators  map[string]Validator
-		storage     Storage
-		repo        repository.Repository
-		proof       *byte
-		locks       [256]sync.Mutex
-	}
-)
 
-func New(db *database.Pool, repo repository.Repository, storage Storage, cfg Config) (*Service, error) {
-	if db == nil || repo == nil || storage == nil {
-		return nil, errors.New("file service requires database, repository, and storage")
+type Service struct {
+	repo   repository.Repository
+	store  repository.Store
+	config Config
+	now    func() time.Time
+}
+
+var _ api.Files = (*Service)(nil)
+
+// New validates deployment policy and constructs a File service.
+func New(repo repository.Repository, store repository.Store, config Config) (*Service, error) {
+	if repo == nil || store == nil || len(config.Buckets) == 0 {
+		return nil, errors.New("file repository, store, and buckets are required")
 	}
-	if cfg.ByteLimit == 0 {
-		cfg.ByteLimit = DefaultByteLimit
+	if config.MaxByteLimit == 0 {
+		config.MaxByteLimit = 50 << 20
 	}
-	if cfg.MaxLifetime == 0 {
-		cfg.MaxLifetime = DefaultMaxLifetime
+	if config.DefaultLifetime == 0 {
+		config.DefaultLifetime = 15 * time.Minute
 	}
-	if cfg.Now == nil {
-		cfg.Now = time.Now
+	if config.MaxLifetime == 0 {
+		config.MaxLifetime = 15 * time.Minute
 	}
-	if cfg.ByteLimit < 1 || cfg.MaxLifetime < DefaultLifetime {
-		return nil, ErrInvalidPolicy
+	if config.MaxByteLimit < 1 || config.MaxByteLimit == math.MaxInt64 || config.DefaultLifetime < time.Second || config.MaxLifetime < config.DefaultLifetime || config.MaxLifetime%time.Second != 0 || config.DefaultLifetime%time.Second != 0 {
+		return nil, errors.New("invalid file service limits")
 	}
-	validators := make(map[string]Validator, len(cfg.Validators))
-	for id, validator := range cfg.Validators {
-		if id == "" || validator == nil {
-			return nil, ErrInvalidPolicy
+	buckets := make(map[string]bool, len(config.Buckets))
+	for name, public := range config.Buckets {
+		if strings.TrimSpace(name) == "" {
+			return nil, errors.New("invalid bucket name")
 		}
-		validators[id] = validator
+		buckets[name] = public
 	}
-	return &Service{db: db, byteLimit: cfg.ByteLimit, maxLifetime: cfg.MaxLifetime, now: cfg.Now, validators: validators, storage: storage, repo: repo, proof: new(byte)}, nil
+	config.Buckets = buckets
+	validators := make(map[string]Validator, len(config.Validators))
+	for name, validator := range config.Validators {
+		if strings.TrimSpace(name) == "" || validator == nil {
+			return nil, errors.New("invalid validator")
+		}
+		validators[name] = validator
+	}
+	config.Validators = validators
+	return &Service{repo: repo, store: store, config: config, now: time.Now}, nil
 }
 
-func randomID() (string, error) {
-	var b [32]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return "", err
+func (s *Service) lifetime(requested time.Duration) (time.Duration, error) {
+	if requested == 0 {
+		return s.config.DefaultLifetime, nil
 	}
-	return hex.EncodeToString(b[:]), nil
+	if requested < time.Second || requested > s.config.MaxLifetime || requested%time.Second != 0 {
+		return 0, apperr.InvalidInput.New("Invalid URL lifetime")
+	}
+	return requested, nil
 }
 
-func (s *Service) Start(ctx context.Context, req StartRequest) (Upload, error) {
-	if err := domain.ValidateUploadPolicy(domain.Bucket(req.Bucket), req.Key, req.OriginalName, req.AllowedMediaTypes); err != nil {
-		return Upload{}, ErrInvalidPolicy
+func location(file *domain.File) repository.FileLocation {
+	return repository.FileLocation{FileID: file.ID(), Bucket: file.Bucket(), ObjectKey: file.ObjectKey()}
+}
+
+func result(file *domain.File) api.File {
+	return api.File{ID: file.ID(), OriginalName: file.OriginalName(), MediaType: file.VerifiedMediaType(), Size: file.ActualSize()}
+}
+
+func (s *Service) StartUpload(ctx context.Context, input api.StartUploadInput) (api.Upload, error) {
+	if _, ok := s.config.Buckets[input.Bucket]; !ok {
+		return api.Upload{}, apperr.InvalidInput.New("Unknown bucket")
 	}
-	if req.ValidatorID != "" && s.validators[req.ValidatorID] == nil {
-		return Upload{}, ErrInvalidPolicy
+	if input.ValidatorID != "" {
+		if _, ok := s.config.Validators[input.ValidatorID]; !ok {
+			return api.Upload{}, apperr.InvalidInput.New("Unknown file validator")
+		}
 	}
-	limit := req.ByteLimit
+	limit := input.ByteLimit
 	if limit == 0 {
-		limit = s.byteLimit
+		limit = s.config.MaxByteLimit
 	}
-	if limit < 1 || limit > s.byteLimit {
-		return Upload{}, ErrInvalidPolicy
+	if limit < 1 || limit > s.config.MaxByteLimit {
+		return api.Upload{}, apperr.InvalidInput.New("Invalid file byte limit")
 	}
-	lifetime := req.Lifetime
-	if lifetime == 0 {
-		lifetime = DefaultLifetime
-	}
-	if lifetime <= 0 || lifetime > s.maxLifetime {
-		return Upload{}, ErrInvalidPolicy
-	}
-	id, err := randomID()
+	lifetime, err := s.lifetime(input.PutLifetime)
 	if err != nil {
-		return Upload{}, err
+		return api.Upload{}, err
 	}
-	allowed, err := json.Marshal(req.AllowedMediaTypes)
+	now := s.now().UTC().Truncate(time.Second)
+	file, err := domain.NewFile(domain.NewFileInput{Bucket: input.Bucket, ObjectKey: input.ObjectKey, OriginalName: input.OriginalName, AllowedMediaTypes: input.AllowedMediaTypes, ValidatorID: input.ValidatorID, ByteLimit: limit, CreatedAt: now, ConfirmationDeadline: now.Add(24 * time.Hour)})
 	if err != nil {
-		return Upload{}, err
+		return api.Upload{}, fmt.Errorf("create pending file: %w", err)
 	}
-	now := s.now()
-	expires := now.Add(lifetime)
-	target, err := s.storage.PresignPut(id, expires)
+	upload, err := s.putURL(ctx, file, now.Add(lifetime))
 	if err != nil {
-		return Upload{}, err
+		return api.Upload{}, err
 	}
-	err = s.repo.Create(ctx, repository.Record{ID: id, Bucket: domain.Bucket(req.Bucket), Key: req.Key, OriginalName: req.OriginalName, Allowed: string(allowed), Validator: req.ValidatorID, Limit: limit, Created: now.UnixNano(), Deadline: now.Add(24 * time.Hour).UnixNano()})
-	if err != nil {
-		return Upload{}, err
+	if err := s.repo.Create(ctx, file); err != nil {
+		return api.Upload{}, fmt.Errorf("reserve file location: %w", err)
 	}
-	return Upload{ID: id, URL: target.URL, ExpiresAt: target.ExpiresAt}, nil
+	return upload, nil
 }
 
-func (s *Service) fileLock(id string) *sync.Mutex {
-	h := fnv.New32a()
-	_, _ = h.Write([]byte(id))
-	return &s.locks[h.Sum32()%uint32(len(s.locks))]
+func (s *Service) putURL(ctx context.Context, file *domain.File, expiry time.Time) (api.Upload, error) {
+	u, err := s.store.CreatePutURL(ctx, repository.PutURLInput{File: location(file), ExpiresAt: expiry, ByteLimit: file.ByteLimit()})
+	if err != nil {
+		return api.Upload{}, fmt.Errorf("create upload URL: %w", err)
+	}
+	return api.Upload{FileID: file.ID(), PutURL: u, ExpiresAt: expiry}, nil
 }
 
-var _ fileapi.Provider = (*Service)(nil)
+func (s *Service) RenewUpload(ctx context.Context, input api.RenewUploadInput) (api.Upload, error) {
+	lifetime, err := s.lifetime(input.PutLifetime)
+	if err != nil {
+		return api.Upload{}, err
+	}
+	file, err := s.repo.GetByID(ctx, input.FileID)
+	if err != nil {
+		return api.Upload{}, fmt.Errorf("load file for renewal: %w", err)
+	}
+	now := s.now().UTC().Truncate(time.Second)
+	if file.State() != domain.Pending || !now.Before(file.ConfirmationDeadline()) {
+		return api.Upload{}, apperr.ResourceConflict.New("File cannot be renewed")
+	}
+	stream, err := s.store.Open(ctx, location(file))
+	if err == nil {
+		if closeErr := stream.Close(); closeErr != nil {
+			return api.Upload{}, fmt.Errorf("close uploaded file: %w", closeErr)
+		}
+		return api.Upload{}, apperr.ResourceConflict.New("File is already uploaded")
+	}
+	if !errors.Is(err, repository.ErrObjectNotFound) {
+		return api.Upload{}, fmt.Errorf("check uploaded file: %w", err)
+	}
+	return s.putURL(ctx, file, now.Add(lifetime))
+}
+
+func (s *Service) Confirm(ctx context.Context, id string) (api.Confirmation, error) {
+	file, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return api.Confirmation{}, fmt.Errorf("load file for confirmation: %w", err)
+	}
+	switch file.State() {
+	case domain.Ready:
+		return api.Confirmation{File: result(file)}, nil
+	case domain.Rejected:
+		return api.Confirmation{RejectionReason: file.RejectionReason()}, nil
+	case domain.Pending:
+	default:
+		return api.Confirmation{}, apperr.ResourceConflict.New("Invalid file state")
+	}
+	if !s.now().Before(file.ConfirmationDeadline()) {
+		return api.Confirmation{}, apperr.ResourceConflict.New("File confirmation window expired")
+	}
+	mediaType, size, err := s.verify(ctx, file)
+	if errors.Is(err, repository.ErrObjectNotFound) {
+		return api.Confirmation{}, apperr.ResourceConflict.Wrap(err, "File has not been uploaded")
+	}
+	if err != nil && !errors.Is(err, ErrInvalidContent) {
+		return api.Confirmation{}, fmt.Errorf("verify file: %w", err)
+	}
+	if errors.Is(err, ErrInvalidContent) {
+		const reason = "File content does not match the upload rule"
+		if err := file.Reject(reason); err != nil {
+			return api.Confirmation{}, fmt.Errorf("reject file: %w", err)
+		}
+		if err := s.repo.UpdateState(ctx, file); err != nil {
+			return api.Confirmation{}, fmt.Errorf("save rejection: %w", err)
+		}
+		return api.Confirmation{RejectionReason: reason}, nil
+	}
+	if err := file.MarkReady(mediaType, size); err != nil {
+		return api.Confirmation{}, fmt.Errorf("mark file ready: %w", err)
+	}
+	if err := s.repo.UpdateState(ctx, file); err != nil {
+		return api.Confirmation{}, fmt.Errorf("save ready file: %w", err)
+	}
+	return api.Confirmation{File: result(file)}, nil
+}
+
+func (s *Service) verify(ctx context.Context, file *domain.File) (string, int64, error) {
+	stream, err := s.store.Open(ctx, location(file))
+	if err != nil {
+		return "", 0, err
+	}
+	defer func() { _ = stream.Close() }()
+	counter := &countingReader{reader: io.LimitReader(stream, file.ByteLimit()+1)}
+	var mediaType string
+	if file.ValidatorID() != "" {
+		validator, ok := s.config.Validators[file.ValidatorID()]
+		if !ok {
+			return "", 0, fmt.Errorf("validator %q is unavailable", file.ValidatorID())
+		}
+		mediaType, err = validator(ctx, counter)
+	} else {
+		var detected *mimetype.MIME
+		detected, err = mimetype.DetectReader(counter)
+		if err == nil {
+			mediaType = detected.String()
+		}
+	}
+	if err != nil {
+		return "", 0, err
+	}
+	if _, err = io.Copy(io.Discard, counter); err != nil {
+		return "", 0, err
+	}
+	if counter.n > file.ByteLimit() {
+		return "", 0, ErrInvalidContent
+	}
+	for _, allowed := range file.AllowedMediaTypes() {
+		if allowed == mediaType {
+			return mediaType, counter.n, nil
+		}
+	}
+	return "", 0, ErrInvalidContent
+}
+
+type countingReader struct {
+	reader io.Reader
+	n      int64
+}
+
+// MarkDeleted makes a ready file unavailable without removing its bytes.
+func (s *Service) MarkDeleted(ctx context.Context, id string) error {
+	file, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return fmt.Errorf("load file for deletion: %w", err)
+	}
+	if file.State() == domain.Deleted {
+		return nil
+	}
+	if err := file.MarkDeleted(); err != nil {
+		return err
+	}
+	if err := s.repo.UpdateState(ctx, file); err != nil {
+		return fmt.Errorf("mark file deleted: %w", err)
+	}
+	return nil
+}
+
+func (r *countingReader) Read(p []byte) (int, error) {
+	n, err := r.reader.Read(p)
+	r.n += int64(n)
+	return n, err
+}
+
+func (s *Service) GetReadURL(ctx context.Context, input api.GetReadURLInput) (api.ReadURL, error) {
+	file, err := s.repo.GetByID(ctx, input.FileID)
+	if err != nil {
+		return api.ReadURL{}, fmt.Errorf("load file for read: %w", err)
+	}
+	if file.State() != domain.Ready {
+		return api.ReadURL{}, apperr.ResourceNotFound.New("File not found")
+	}
+	public, ok := s.config.Buckets[file.Bucket()]
+	if !ok {
+		return api.ReadURL{}, fmt.Errorf("file bucket %q is not configured", file.Bucket())
+	}
+	if public {
+		u, err := s.store.PublicURL(ctx, location(file))
+		if err != nil {
+			return api.ReadURL{}, fmt.Errorf("create public URL: %w", err)
+		}
+		return api.ReadURL{URL: u}, nil
+	}
+	lifetime, err := s.lifetime(input.GetLifetime)
+	if err != nil {
+		return api.ReadURL{}, err
+	}
+	expires := s.now().UTC().Truncate(time.Second).Add(lifetime)
+	u, err := s.store.CreateGetURL(ctx, repository.GetURLInput{File: location(file), ExpiresAt: expires})
+	if err != nil {
+		return api.ReadURL{}, fmt.Errorf("create read URL: %w", err)
+	}
+	return api.ReadURL{URL: u, ExpiresAt: &expires}, nil
+}
+
+// GetLocation returns the reserved location for feature-level authorization.
+func (s *Service) GetLocation(ctx context.Context, id string) (api.Location, error) {
+	file, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return api.Location{}, fmt.Errorf("load file location: %w", err)
+	}
+	return api.Location{Bucket: file.Bucket(), ObjectKey: file.ObjectKey()}, nil
+}
+
+// Open returns the contents of a confirmed file to an authorized feature.
+func (s *Service) Open(ctx context.Context, id string) (io.ReadCloser, error) {
+	file, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("load file: %w", err)
+	}
+	if file.State() != domain.Ready {
+		return nil, apperr.ResourceNotFound.New("File not found")
+	}
+	return s.store.Open(ctx, location(file))
+}

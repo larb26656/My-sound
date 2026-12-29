@@ -18,7 +18,7 @@ Single-context repo (most repos):
 /
 ├── GLOSSARY.md
 ├── docs/adr/
-│   ├── 0001-event-sourced-orders.md
+│   ├── 0001-architecture.md
 │   └── 0003-sqlite-for-self-hosting.md
 └── src/
 ```
@@ -48,4 +48,4 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
-> _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+> _Contradicts ADR-0003 (SQLite deployment), but worth reopening because…_

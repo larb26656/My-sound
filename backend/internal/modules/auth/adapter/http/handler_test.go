@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	authhttp "github.com/larb26656/plot/backend/internal/modules/auth/adapter/http"
-	authsqlite "github.com/larb26656/plot/backend/internal/modules/auth/adapter/sqlite"
-	"github.com/larb26656/plot/backend/internal/modules/auth/domain"
-	"github.com/larb26656/plot/backend/internal/modules/auth/service"
-	httpx "github.com/larb26656/plot/backend/internal/platform/http"
-	"github.com/larb26656/plot/backend/internal/testkit"
+	authhttp "github.com/larb26656/My-sound/backend/internal/modules/auth/adapter/http"
+	authsqlite "github.com/larb26656/My-sound/backend/internal/modules/auth/adapter/sqlite"
+	"github.com/larb26656/My-sound/backend/internal/modules/auth/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/auth/service"
+	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
+	"github.com/larb26656/My-sound/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
 

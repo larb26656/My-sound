@@ -7,10 +7,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/larb26656/plot/backend/internal/modules/auth/domain"
-	"github.com/larb26656/plot/backend/internal/platform/apperr"
-	"github.com/larb26656/plot/backend/internal/platform/database"
-	"github.com/larb26656/plot/backend/internal/testkit"
+	"github.com/larb26656/My-sound/backend/internal/modules/auth/domain"
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
+	"github.com/larb26656/My-sound/backend/internal/platform/database"
+	"github.com/larb26656/My-sound/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
 
@@ -46,13 +46,13 @@ func TestSQLiteRoundTripsAnAuthSession(t *testing.T) {
 	require.NoError(t, repo.CreateSession(ctx, session))
 
 	// Act
-	got, err := repo.GetSession(ctx, session.ID)
+	got, err := repo.GetSession(ctx, session.ID())
 
 	// Assert
 	require.NoError(t, err)
-	require.Equal(t, session.ID, got.ID)
-	require.Equal(t, session.CreatedAt.UnixNano(), got.CreatedAt.UnixNano())
-	require.Nil(t, got.RevokedAt)
+	require.Equal(t, session.ID(), got.ID())
+	require.Equal(t, session.CreatedAt().UnixNano(), got.CreatedAt().UnixNano())
+	require.Nil(t, got.RevokedAt())
 }
 
 func TestSQLiteReturnsNotFoundForAMissingSession(t *testing.T) {
@@ -78,12 +78,12 @@ func TestSQLiteRevokeSessionPersistsRevokedAt(t *testing.T) {
 
 	// Act
 	require.NoError(t, repo.RevokeSession(ctx, session))
-	got, err := repo.GetSession(ctx, session.ID)
+	got, err := repo.GetSession(ctx, session.ID())
 
 	// Assert
 	require.NoError(t, err)
-	require.NotNil(t, got.RevokedAt)
-	require.Equal(t, revoked.UnixNano(), got.RevokedAt.UnixNano())
+	require.NotNil(t, got.RevokedAt())
+	require.Equal(t, revoked.UnixNano(), got.RevokedAt().UnixNano())
 }
 
 func TestSQLiteRevokeSessionIsIdempotentWhenAlreadyRevoked(t *testing.T) {
@@ -121,20 +121,20 @@ func TestSQLiteRoundTripsARefreshToken(t *testing.T) {
 	now := fixedAuthTime()
 	session := persistSession(t, repo, ctx, now)
 	expires := now.Add(24 * time.Hour)
-	token := domain.NewRefreshToken(session.ID, "hash-abc", expires, now)
+	token := domain.NewRefreshToken(session.ID(), "hash-abc", expires, now)
 	require.NoError(t, repo.CreateRefreshToken(ctx, token))
 
 	// Act
-	got, err := repo.GetRefreshTokenByHash(ctx, token.TokenHash)
+	got, err := repo.GetRefreshTokenByHash(ctx, token.TokenHash())
 
 	// Assert
 	require.NoError(t, err)
-	require.Equal(t, token.ID, got.ID)
-	require.Equal(t, session.ID, got.SessionID)
-	require.Equal(t, token.TokenHash, got.TokenHash)
-	require.Equal(t, expires.UnixNano(), got.ExpiresAt.UnixNano())
-	require.Equal(t, now.UnixNano(), got.CreatedAt.UnixNano())
-	require.Nil(t, got.ReplacedByID)
+	require.Equal(t, token.ID(), got.ID())
+	require.Equal(t, session.ID(), got.SessionID())
+	require.Equal(t, token.TokenHash(), got.TokenHash())
+	require.Equal(t, expires.UnixNano(), got.ExpiresAt().UnixNano())
+	require.Equal(t, now.UnixNano(), got.CreatedAt().UnixNano())
+	require.Nil(t, got.ReplacedByID())
 }
 
 func TestSQLiteReturnsNotFoundForAMissingRefreshToken(t *testing.T) {
@@ -157,8 +157,8 @@ func TestSQLiteRejectsDuplicateRefreshTokenHash(t *testing.T) {
 	session := persistSession(t, repo, ctx, now)
 	expires := now.Add(24 * time.Hour)
 	sharedHash := "shared-token-hash"
-	_ = persistRefreshToken(t, repo, ctx, session.ID, sharedHash, expires, now)
-	duplicate := domain.NewRefreshToken(session.ID, sharedHash, expires, now.Add(time.Second))
+	_ = persistRefreshToken(t, repo, ctx, session.ID(), sharedHash, expires, now)
+	duplicate := domain.NewRefreshToken(session.ID(), sharedHash, expires, now.Add(time.Second))
 
 	// Act
 	err := repo.CreateRefreshToken(ctx, duplicate)
@@ -201,18 +201,18 @@ func TestSQLiteMarkRefreshTokenReplacedPersistsReplacedByID(t *testing.T) {
 	now := fixedAuthTime()
 	session := persistSession(t, repo, ctx, now)
 	expires := now.Add(24 * time.Hour)
-	current := persistRefreshToken(t, repo, ctx, session.ID, "current-hash", expires, now)
-	next := persistRefreshToken(t, repo, ctx, session.ID, "next-hash", expires, now.Add(time.Second))
-	current.MarkReplaced(next.ID)
+	current := persistRefreshToken(t, repo, ctx, session.ID(), "current-hash", expires, now)
+	next := persistRefreshToken(t, repo, ctx, session.ID(), "next-hash", expires, now.Add(time.Second))
+	current.MarkReplaced(next.ID())
 
 	// Act
 	require.NoError(t, repo.MarkRefreshTokenReplaced(ctx, current))
-	got, err := repo.GetRefreshTokenByHash(ctx, current.TokenHash)
+	got, err := repo.GetRefreshTokenByHash(ctx, current.TokenHash())
 
 	// Assert
 	require.NoError(t, err)
-	require.NotNil(t, got.ReplacedByID)
-	require.Equal(t, next.ID, *got.ReplacedByID)
+	require.NotNil(t, got.ReplacedByID())
+	require.Equal(t, next.ID(), *got.ReplacedByID())
 }
 
 func TestSQLiteMarkRefreshTokenReplacedReturnsConflictWhenAlreadyReplaced(t *testing.T) {
@@ -221,9 +221,9 @@ func TestSQLiteMarkRefreshTokenReplacedReturnsConflictWhenAlreadyReplaced(t *tes
 	now := fixedAuthTime()
 	session := persistSession(t, repo, ctx, now)
 	expires := now.Add(24 * time.Hour)
-	current := persistRefreshToken(t, repo, ctx, session.ID, "rotate-hash", expires, now)
-	next := persistRefreshToken(t, repo, ctx, session.ID, "rotate-next", expires, now.Add(time.Second))
-	current.MarkReplaced(next.ID)
+	current := persistRefreshToken(t, repo, ctx, session.ID(), "rotate-hash", expires, now)
+	next := persistRefreshToken(t, repo, ctx, session.ID(), "rotate-next", expires, now.Add(time.Second))
+	current.MarkReplaced(next.ID())
 	require.NoError(t, repo.MarkRefreshTokenReplaced(ctx, current))
 	again := *current
 	another := uuid.New()
@@ -252,7 +252,7 @@ func TestSQLiteAuthStateSurvivesClosingAndReopeningTheDatabase(t *testing.T) {
 	require.NoError(t, repo.CreateSession(ctx, session))
 	session.Revoke(revoked)
 	require.NoError(t, repo.RevokeSession(ctx, session))
-	token := domain.NewRefreshToken(session.ID, "reopen-hash", created.Add(24*time.Hour), created)
+	token := domain.NewRefreshToken(session.ID(), "reopen-hash", created.Add(24*time.Hour), created)
 	require.NoError(t, repo.CreateRefreshToken(ctx, token))
 	require.NoError(t, pool.Close())
 
@@ -260,13 +260,13 @@ func TestSQLiteAuthStateSurvivesClosingAndReopeningTheDatabase(t *testing.T) {
 	pool, err = database.NewPool(ctx, path)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, pool.Close()) })
-	gotSession, err := NewRepository(pool).GetSession(ctx, session.ID)
-	gotToken, errToken := NewRepository(pool).GetRefreshTokenByHash(ctx, token.TokenHash)
+	gotSession, err := NewRepository(pool).GetSession(ctx, session.ID())
+	gotToken, errToken := NewRepository(pool).GetRefreshTokenByHash(ctx, token.TokenHash())
 
 	// Assert
 	require.NoError(t, err)
-	require.NotNil(t, gotSession.RevokedAt)
-	require.Equal(t, revoked.UnixNano(), gotSession.RevokedAt.UnixNano())
+	require.NotNil(t, gotSession.RevokedAt())
+	require.Equal(t, revoked.UnixNano(), gotSession.RevokedAt().UnixNano())
 	require.NoError(t, errToken)
-	require.Equal(t, token.ID, gotToken.ID)
+	require.Equal(t, token.ID(), gotToken.ID())
 }

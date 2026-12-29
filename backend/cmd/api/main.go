@@ -7,11 +7,14 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/larb26656/plot/backend/internal/bootstrap"
+	"github.com/larb26656/My-sound/backend/internal/bootstrap"
 )
 
-// @title Plot API
+// @title My Sound API
 // @version 1.0
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

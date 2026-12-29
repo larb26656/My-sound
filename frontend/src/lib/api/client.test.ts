@@ -23,7 +23,7 @@ test("unwraps success data and meta from the envelope", async () => {
 		})),
 	);
 
-	await expect(api("/notes/")).resolves.toEqual({
+	await expect(api("/tracks")).resolves.toEqual({
 		data: [{ id: "1" }],
 		meta: { pageSize: 10, nextCursor: "abc" },
 		status: 200,
@@ -32,7 +32,7 @@ test("unwraps success data and meta from the envelope", async () => {
 
 test("attaches access token from localStorage before API key", async () => {
 	setTokens("access-from-login", "refresh");
-	vi.stubEnv("VITE_PLOT_API_KEY", "dev-secret");
+	vi.stubEnv("VITE_MY_SOUND_API_KEY", "dev-secret");
 	const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => ({
 		ok: true,
 		status: 200,
@@ -40,7 +40,7 @@ test("attaches access token from localStorage before API key", async () => {
 	}));
 	vi.stubGlobal("fetch", fetchMock);
 
-	await api("/notes/");
+	await api("/tracks");
 
 	const init = fetchMock.mock.calls[0]?.[1] as RequestInit | undefined;
 	expect(new Headers(init?.headers).get("Authorization")).toBe(
@@ -48,8 +48,8 @@ test("attaches access token from localStorage before API key", async () => {
 	);
 });
 
-test("attaches Bearer token when VITE_PLOT_API_KEY is set", async () => {
-	vi.stubEnv("VITE_PLOT_API_KEY", "dev-secret");
+test("attaches Bearer token when VITE_MY_SOUND_API_KEY is set", async () => {
+	vi.stubEnv("VITE_MY_SOUND_API_KEY", "dev-secret");
 	const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => ({
 		ok: true,
 		status: 200,
@@ -57,7 +57,7 @@ test("attaches Bearer token when VITE_PLOT_API_KEY is set", async () => {
 	}));
 	vi.stubGlobal("fetch", fetchMock);
 
-	await api("/notes/");
+	await api("/tracks");
 
 	const init = fetchMock.mock.calls[0]?.[1] as RequestInit | undefined;
 	expect(new Headers(init?.headers).get("Authorization")).toBe(
@@ -66,7 +66,7 @@ test("attaches Bearer token when VITE_PLOT_API_KEY is set", async () => {
 });
 
 test("omits Authorization when no access token or API key", async () => {
-	vi.stubEnv("VITE_PLOT_API_KEY", "");
+	vi.stubEnv("VITE_MY_SOUND_API_KEY", "");
 	const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
 		expect(new Headers(init?.headers).has("Authorization")).toBe(false);
 		return {
@@ -77,7 +77,7 @@ test("omits Authorization when no access token or API key", async () => {
 	});
 	vi.stubGlobal("fetch", fetchMock);
 
-	await api("/notes/");
+	await api("/tracks");
 	expect(fetchMock).toHaveBeenCalled();
 });
 
@@ -119,7 +119,7 @@ test("refreshes once on 401 then retries", async () => {
 	});
 	vi.stubGlobal("fetch", fetchMock);
 
-	await expect(api("/notes/")).resolves.toEqual({
+	await expect(api("/tracks")).resolves.toEqual({
 		data: [{ id: "1" }],
 		meta: undefined,
 		status: 200,
@@ -149,7 +149,7 @@ test("throws ApiError from a fail envelope", async () => {
 		})),
 	);
 
-	const error = await api("/notes/").catch((e) => e);
+	const error = await api("/tracks").catch((e) => e);
 	expect(error).toBeInstanceOf(ApiError);
 	expect(error).toMatchObject({
 		code: "VALIDATION",
@@ -192,6 +192,6 @@ test("concurrent expired requests share one refresh and both retry", async () =>
 		};
 	});
 	vi.stubGlobal("fetch", fetchMock);
-	await Promise.all([api("/notes/"), api("/notes/")]);
+	await Promise.all([api("/tracks"), api("/tracks")]);
 	expect(refreshCalls).toBe(1);
 });

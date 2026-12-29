@@ -1,0 +1,12 @@
+meta {
+  name: Confirm audio upload
+  type: http
+  seq: 5
+}
+post {
+  url: {{baseUrl}}/api/v1/tracks/{{trackId}}/audio/uploads/{{fileId}}/confirm
+  auth: bearer
+}
+auth:bearer {
+  token: {{token}}
+}

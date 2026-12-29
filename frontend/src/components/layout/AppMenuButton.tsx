@@ -8,7 +8,9 @@ export function AppMenuButton() {
 	const [open, setOpen] = useState(false);
 	return (
 		<DialogPrimitive.Root open={open} onOpenChange={setOpen}>
-			<DialogPrimitive.Trigger render={<AppBarButton aria-label="Open menu" />}>
+			<DialogPrimitive.Trigger
+				render={<AppBarButton aria-label="Open menu" className="md:hidden" />}
+			>
 				<Menu />
 			</DialogPrimitive.Trigger>
 			<DialogPrimitive.Portal>
