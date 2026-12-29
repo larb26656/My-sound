@@ -22,6 +22,7 @@ export function AppBarBackButton({ to }: { to: string }) {
 
 export function AppBar({
 	title,
+	titleSlot,
 	left,
 	right,
 	persistent = false,
@@ -29,6 +30,7 @@ export function AppBar({
 	className,
 }: {
 	title?: string;
+	titleSlot?: ReactNode;
 	left?: ReactNode;
 	right?: ReactNode;
 	persistent?: boolean;
@@ -45,7 +47,7 @@ export function AppBar({
 		>
 			<div className="relative mx-auto flex h-16 w-full max-w-6xl items-center gap-2 px-4 md:px-5">
 				{left}
-				{title && (
+				{(titleSlot ?? title) && (
 					<h1
 						className={cn(
 							"min-w-0 flex-1 truncate text-lg font-semibold",
@@ -53,7 +55,7 @@ export function AppBar({
 								"pointer-events-none absolute left-1/2 w-max max-w-[calc(100%-8rem)] -translate-x-1/2 text-center",
 						)}
 					>
-						{title}
+						{titleSlot ?? title}
 					</h1>
 				)}
 				{right && (

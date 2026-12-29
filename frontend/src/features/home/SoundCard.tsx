@@ -15,7 +15,7 @@ export function SoundCard({ sound, onSelect }: SoundCardProps) {
 		>
 			<AlbumArt
 				url={sound.cover_url}
-				className="aspect-square w-full rounded-2xl shadow-md"
+				className="aspect-square w-full rounded-lg shadow-md"
 			/>
 			<h3 className="mt-2 truncate font-semibold">
 				{sound.title || "Untitled track"}

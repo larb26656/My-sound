@@ -4,7 +4,7 @@ import { ErrorState } from "#/components/ErrorState";
 import { SectionHeader } from "#/components/SectionHeader";
 import { Button, buttonVariants } from "#/components/ui/button";
 import type { components } from "#/lib/api/schema";
-import { PlaylistCard } from "./PlaylistCard";
+import { PlaylistRow } from "./PlaylistRow";
 
 type Playlist =
 	components["schemas"]["internal_modules_playlist_adapter_http.playlistResponse"];
@@ -71,7 +71,7 @@ export function PlaylistSection({
 			) : (
 				<ul className="space-y-2">
 					{playlists.map((playlist, index) => (
-						<PlaylistCard key={playlist.id ?? index} playlist={playlist} />
+						<PlaylistRow key={playlist.id ?? index} playlist={playlist} />
 					))}
 				</ul>
 			)}

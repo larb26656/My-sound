@@ -11,7 +11,7 @@ import { uploadCover } from "#/lib/api/covers";
 import type { CreatePlaylistInput } from "#/lib/api/playlists";
 import { playlistKeys } from "#/lib/query-keys";
 import { CreatePlaylistDialog } from "./CreatePlaylistDialog";
-import { PlaylistCard } from "./PlaylistCard";
+import { PlaylistRow } from "./PlaylistRow";
 
 export function PlaylistsPage() {
 	const [createOpen, setCreateOpen] = useState(false);
@@ -91,7 +91,7 @@ export function PlaylistsPage() {
 				) : (
 					<ul className="grid gap-2 sm:grid-cols-2">
 						{playlistsQuery.data.map((playlist, index) => (
-							<PlaylistCard key={playlist.id ?? index} playlist={playlist} />
+							<PlaylistRow key={playlist.id ?? index} playlist={playlist} />
 						))}
 					</ul>
 				)}

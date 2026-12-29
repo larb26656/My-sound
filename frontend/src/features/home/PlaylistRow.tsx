@@ -5,10 +5,10 @@ import type { components } from "#/lib/api/schema";
 type Playlist =
 	components["schemas"]["internal_modules_playlist_adapter_http.playlistResponse"];
 
-export function PlaylistCard({ playlist }: { playlist: Playlist }) {
+export function PlaylistRow({ playlist }: { playlist: Playlist }) {
 	const content = (
 		<>
-			<AlbumArt url={playlist.cover_url} className="size-11 rounded-xl" />
+			<AlbumArt url={playlist.cover_url} className="size-11 rounded-[4px]" />
 			<div className="min-w-0 flex-1">
 				<h3 className="truncate text-sm font-semibold">
 					{playlist.name || "Untitled playlist"}
@@ -17,8 +17,7 @@ export function PlaylistCard({ playlist }: { playlist: Playlist }) {
 			</div>
 		</>
 	);
-	const rowClass =
-		"flex min-h-[4.5rem] items-center gap-3 rounded-xl px-3 sm:gap-4 sm:px-4";
+	const rowClass = "flex min-h-14 items-center gap-3 rounded-xl sm:gap-4";
 
 	return (
 		<li className="min-w-0">

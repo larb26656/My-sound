@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import { AppLogo } from "#/components/AppLogo";
 import { AppBar } from "#/components/layout/AppBar";
 import { AppMenuButton } from "#/components/layout/AppMenuButton";
 import { PageContainer } from "#/components/layout/PageContainer";
@@ -64,7 +65,7 @@ export function HomePage() {
 	return (
 		<div className="min-h-screen bg-background pb-36">
 			<AppBar
-				title="My sound"
+				titleSlot={<AppLogo />}
 				persistent
 				centerTitle
 				className="bg-background/90 backdrop-blur md:hidden"

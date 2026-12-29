@@ -64,6 +64,10 @@ export function TrackListItem({
 						<MoreHorizontal className="size-4" />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end">
+						<DropdownMenuItem onClick={() => onAddToPlaylist(track)}>
+							<ListPlus />
+							Add to playlist
+						</DropdownMenuItem>
 						<DropdownMenuItem onClick={() => onEdit(track)}>
 							<Pencil />
 							Edit details
@@ -133,15 +137,6 @@ export function TrackListItem({
 					</div>
 				</DrawerContent>
 			</Drawer>
-			<Button
-				variant="ghost"
-				size="icon"
-				aria-label={`Add ${track.title || "track"} to playlist`}
-				disabled={!track.id}
-				onClick={() => onAddToPlaylist(track)}
-			>
-				<ListPlus className="size-4" />
-			</Button>
 		</TrackRow>
 	);
 }

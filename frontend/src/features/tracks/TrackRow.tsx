@@ -10,8 +10,8 @@ export function TrackRow({
 	children: ReactNode;
 }) {
 	return (
-		<li className="flex min-h-[4.5rem] items-center gap-3 rounded-xl px-3 transition-colors hover:bg-muted sm:gap-4 sm:px-4">
-			<AlbumArt url={track.cover_url} className="size-11 rounded-xl" />
+		<li className="flex min-h-14 items-center gap-3 rounded-xl transition-colors hover:bg-muted sm:gap-4">
+			<AlbumArt url={track.cover_url} className="size-11 rounded-[4px]" />
 			<div className="min-w-0 flex-1">
 				<p className="truncate text-sm font-semibold">
 					{track.title || "Untitled track"}
