@@ -206,4 +206,4 @@ For TanStack Start specific documentation, visit [TanStack Start](https://tansta
 
 ## Storybook
 
-Run `pnpm storybook` to develop components in isolation at http://localhost:6006. Use the toolbar to switch between light and dark themes. Run `pnpm build-storybook` to build the static site in `storybook-static/`. Stories live alongside their components as `*.stories.tsx`.
+Run `pnpm storybook` to develop components in isolation at http://localhost:6006. Use the toolbar to switch between light and dark themes. Run `pnpm build-storybook` to build the static site in `storybook-static/`. Stories live alongside their components as `*.stories.tsx`; add component states there to make them available in the sidebar. Storybook loads the application styles and does not require the API server for these UI stories.
