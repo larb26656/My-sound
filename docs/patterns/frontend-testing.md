@@ -26,8 +26,10 @@ Give every test isolated fixtures and mutable mock state. Reset handlers and sta
 
 Wait for observable readiness and outcomes: use Testing Library's `findBy*` or `waitFor` in component tests and Playwright's locator assertions or relevant network response in browser flows. Do not use fixed sleeps to wait for loading, navigation, or mutations.
 
-## Current tooling and target conventions
+## Running tests
 
-Today the frontend has Vitest, jsdom, and Testing Library. Existing tests stub `fetch` and use the [API test helpers](../../frontend/src/lib/api/test-helpers.ts); see the [collection action tests](../../frontend/src/features/collections/CollectionActions.test.tsx) for current collection editing coverage. MSW and Playwright are target conventions for future test infrastructure, not currently configured project tools. Existing tests do not need migration solely to adopt this pattern.
+Run `pnpm test` from `frontend/`. For a focused run, use `pnpm exec vitest run` with the relevant test path. `pnpm typecheck` checks TypeScript source and tests. Existing fetch-stub tests remain supported while their boundary coverage is retained.
 
-Run `pnpm test` from `frontend/`. For a focused run, use `pnpm exec vitest run src/features/tracks/TracksPage.test.tsx` with the relevant test path. `pnpm typecheck` checks TypeScript source and tests. Add browser test commands to this guide when that infrastructure exists.
+## Browser tests
+
+Run `pnpm exec playwright install chromium` once, then `pnpm test:e2e` from `frontend/`. The Playwright web server enables the browser MSW worker before rendering the application; each browser test gets a fresh page and mock state. Vitest tests use MSW's Node server and reset handlers after each test. Unexpected API requests fail the mock boundary.

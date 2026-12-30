@@ -18,7 +18,7 @@ const config = defineConfig(({ mode }) => {
 		},
 		resolve: { tsconfigPaths: true },
 		plugins: [
-			devtools(),
+			...(env.VITE_MSW === "true" ? [] : [devtools()]),
 			tailwindcss(),
 			tanstackRouter({ target: "react", autoCodeSplitting: true }),
 			viteReact(),
