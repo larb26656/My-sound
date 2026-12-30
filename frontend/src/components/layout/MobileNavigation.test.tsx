@@ -64,6 +64,16 @@ test("uses accessible names without visible labels and updates active destinatio
 			.getByRole("link", { name: "Playlists" })
 			.getAttribute("aria-current"),
 	).toBe("page");
+	expect(
+		screen.getByRole("link", { name: "Collections" }).getAttribute("href"),
+	).toBe("/collections");
+	location.pathname = "/collections/one";
+	rerender(<MobileNavigation />);
+	expect(
+		screen
+			.getByRole("link", { name: "Collections" })
+			.getAttribute("aria-current"),
+	).toBe("page");
 	location.pathname = "/settings";
 
 	rerender(<MobileNavigation />);

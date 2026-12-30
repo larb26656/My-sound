@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
 	House,
+	Library,
 	ListMusic,
 	Music2,
 	PanelLeftClose,
@@ -134,6 +135,14 @@ export function AppSidebar({
 				<NavItem onClick={onClose} to="/radio" active={path === "/radio"}>
 					<Radio data-icon="inline-start" />
 					<span className={collapsed ? "sr-only" : ""}>Radio</span>
+				</NavItem>
+				<NavItem
+					onClick={onClose}
+					to="/collections"
+					active={path === "/collections" || path.startsWith("/collections/")}
+				>
+					<Library data-icon="inline-start" />
+					<span className={collapsed ? "sr-only" : ""}>Collections</span>
 				</NavItem>
 			</nav>
 			<div

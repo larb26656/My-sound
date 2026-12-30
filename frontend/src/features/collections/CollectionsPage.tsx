@@ -1,0 +1,108 @@
+import { Plus, X } from "lucide-react";
+import { useState } from "react";
+import { EmptyState } from "#/components/EmptyState";
+import { ErrorState } from "#/components/ErrorState";
+import { AppBar, AppBarButton } from "#/components/layout/AppBar";
+import { AppMenuButton } from "#/components/layout/AppMenuButton";
+import { PageContainer } from "#/components/layout/PageContainer";
+import { Button } from "#/components/ui/button";
+import { useCollections, useCreateCollection } from "#/hooks/queries";
+import type { CreateCollectionInput } from "#/lib/api/collections";
+import { CollectionRow } from "./CollectionRow";
+import { CreateCollectionDialog } from "./CreateCollectionDialog";
+import { collectionTypeInfo } from "./collection-types";
+
+export function CollectionsPage() {
+	const [createOpen, setCreateOpen] = useState(false);
+	const [confirmation, setConfirmation] = useState<string>();
+	const collectionsQuery = useCollections();
+	const createCollection = useCreateCollection();
+	const collections = collectionsQuery.data;
+
+	function openCreate() {
+		createCollection.reset();
+		setConfirmation(undefined);
+		setCreateOpen(true);
+	}
+
+	function submit(values: CreateCollectionInput) {
+		createCollection.mutate(values, {
+			onSuccess: (created) => {
+				setCreateOpen(false);
+				setConfirmation(
+					`${collectionTypeInfo[created.type].label} "${created.name}" created.`,
+				);
+			},
+		});
+	}
+
+	return (
+		<>
+			<AppBar
+				title="Collections"
+				persistent
+				left={<AppMenuButton />}
+				right={
+					<AppBarButton aria-label="Create collection" onClick={openCreate}>
+						<Plus />
+					</AppBarButton>
+				}
+			/>
+			<PageContainer className="space-y-5 pt-3 sm:pt-5 md:py-10">
+				{confirmation && (
+					<div className="flex items-center justify-between gap-3 rounded-xl bg-muted py-2 pr-2 pl-4">
+						<output className="min-w-0 text-sm break-words">
+							{confirmation}
+						</output>
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							aria-label="Dismiss"
+							onClick={() => setConfirmation(undefined)}
+						>
+							<X />
+						</Button>
+					</div>
+				)}
+				{collectionsQuery.isPending ? (
+					<output className="block text-sm text-muted-foreground">
+						Loading collections...
+					</output>
+				) : !collections ? (
+					<ErrorState
+						error={collectionsQuery.error ?? "Could not load collections."}
+						title="Could not load collections"
+						message="Please try again."
+						action={
+							<Button
+								variant="outline"
+								onClick={() => void collectionsQuery.refetch()}
+							>
+								Try again
+							</Button>
+						}
+					/>
+				) : collections.length === 0 ? (
+					<EmptyState
+						title="No collections yet"
+						description="Create an album or a show to group your tracks."
+						action={<Button onClick={openCreate}>Add album or show</Button>}
+					/>
+				) : (
+					<ul className="grid gap-2 sm:grid-cols-2">
+						{collections.map((collection) => (
+							<CollectionRow key={collection.id} collection={collection} />
+						))}
+					</ul>
+				)}
+			</PageContainer>
+			<CreateCollectionDialog
+				open={createOpen}
+				onOpenChange={setCreateOpen}
+				onSubmit={submit}
+				isSubmitting={createCollection.isPending}
+				error={createCollection.error?.message}
+			/>
+		</>
+	);
+}

@@ -1,12 +1,13 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { House, ListMusic, Music2, Radio } from "lucide-react";
+import { House, Library, ListMusic, Music2, Radio } from "lucide-react";
 import { cn } from "#/lib/utils";
 
 const destinations = [
 	{ to: "/", label: "Home", Icon: House },
-	{ to: "/tracks", label: "Tracks", Icon: Music2, Radio },
+	{ to: "/tracks", label: "Tracks", Icon: Music2 },
 	{ to: "/playlists", label: "Playlists", Icon: ListMusic },
 	{ to: "/radio", label: "Radio", Icon: Radio },
+	{ to: "/collections", label: "Collections", Icon: Library },
 ] as const;
 
 export function MobileNavigation() {
