@@ -84,7 +84,6 @@ export function Player() {
 	const playing = usePlayerStore((state) => state.playing);
 	const currentTime = usePlayerStore((state) => state.currentTime);
 	const duration = usePlayerStore((state) => state.duration);
-	const selectTrack = usePlayerStore((state) => state.selectTrack);
 	// The store keeps a snapshot, so follow the live cover as it changes.
 	const cover = useLiveTrack(track)?.display_cover_url;
 

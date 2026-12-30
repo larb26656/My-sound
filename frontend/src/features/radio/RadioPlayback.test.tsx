@@ -134,6 +134,8 @@ function stubApi(
 	return stubRadioApi(stations, {
 		"GET /api/v1/tracks": async () =>
 			okJson([{ id: "one", title: "Song", artist: "Artist" }]),
+		"GET /api/v1/tracks/one": async () =>
+			okJson({ id: "one", title: "Song", artist: "Artist" }),
 		"GET /api/v1/tracks/one/audio": trackAudio,
 		"GET /api/v1/playlists": async () => okJson([]),
 	});

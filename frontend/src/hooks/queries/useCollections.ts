@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
 	AddCollectionTrackInput,
 	Collection,
+	CollectionDetail,
 	CreateCollectionInput,
 	EditCollectionInput,
 } from "#/lib/api/collections";

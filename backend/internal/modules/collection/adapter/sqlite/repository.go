@@ -35,34 +35,19 @@ func (r *Repository) Create(ctx context.Context, c *domain.Collection) error {
 func (r *Repository) UpdateDetails(ctx context.Context, c *domain.Collection) error {
 	result, err := r.db.ExecContext(ctx, `UPDATE collections SET name = ?, description = ?, type = ?, updated_at = ? WHERE id = ?`,
 		c.Name(), c.Description(), c.Type(), c.UpdatedAt().UnixNano(), c.ID())
-	return checkWrite(result, err, "update collection details")
+	return database.CheckWrite(result, err, "update collection details", "Collection not found")
 }
 
 func (r *Repository) UpdateCover(ctx context.Context, c *domain.Collection) error {
 	result, err := r.db.ExecContext(ctx, `UPDATE collections SET cover_file_id = ?, updated_at = ? WHERE id = ?`,
 		c.CoverFileID(), c.UpdatedAt().UnixNano(), c.ID())
-	return checkWrite(result, err, "update collection cover")
+	return database.CheckWrite(result, err, "update collection cover", "Collection not found")
 }
 
 // Delete relies on the foreign key cascade to remove Memberships.
 func (r *Repository) Delete(ctx context.Context, id string) error {
 	result, err := r.db.ExecContext(ctx, `DELETE FROM collections WHERE id = ?`, id)
-	return checkWrite(result, err, "delete collection")
-}
-
-// checkWrite reports a missing Collection when a write changed no row.
-func checkWrite(result sql.Result, err error, operation string) error {
-	if err != nil {
-		return fmt.Errorf("%s: %w", operation, err)
-	}
-	count, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("%s rows: %w", operation, err)
-	}
-	if count == 0 {
-		return apperr.ResourceNotFound.New("Collection not found")
-	}
-	return nil
+	return database.CheckWrite(result, err, "delete collection", "Collection not found")
 }
 
 const collectionColumns = `id, name, description, type, cover_file_id, created_at, updated_at`

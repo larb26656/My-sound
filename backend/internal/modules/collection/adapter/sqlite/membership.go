@@ -97,15 +97,5 @@ func (p *prefixedRow) Scan(dest ...any) error {
 
 func (r *Repository) RemoveMembership(ctx context.Context, collectionID, trackID string) error {
 	result, err := r.db.ExecContext(ctx, `DELETE FROM collection_tracks WHERE collection_id = ? AND track_id = ?`, collectionID, trackID)
-	if err != nil {
-		return fmt.Errorf("delete collection membership: %w", err)
-	}
-	count, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("delete collection membership rows: %w", err)
-	}
-	if count == 0 {
-		return apperr.ResourceNotFound.New("Track is not in this collection")
-	}
-	return nil
+	return database.CheckWrite(result, err, "delete collection membership", "Track is not in this collection")
 }
