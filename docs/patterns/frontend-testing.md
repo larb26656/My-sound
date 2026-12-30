@@ -4,6 +4,8 @@
 
 Choose the smallest boundary that proves the behavior. Keep each test focused on one behavior and name it for the user action or expected result.
 
+Prioritize the main user journeys and representative failures rather than enumerating every edge case. Add focused regression cases when issues are found. Parameterize related inputs when they share setup and assertions, while keeping distinct interactions and failure flows easy to read.
+
 | Change | Test boundary |
 | --- | --- |
 | Pure transformation or validation | Small Vitest test against the public function or schema |
@@ -14,7 +16,7 @@ Choose the smallest boundary that proves the behavior. Keep each test focused on
 
 Use `userEvent` for component interactions and query by accessible role, name, or label. Render only the providers the component needs; use a fresh `QueryClient` per test and disable retries when testing failures. Do not add full-app router helpers for feature tests. Exercise route wiring and navigation in browser flows instead.
 
-For Playwright flows, use Page Objects for locators and reusable page interactions. Keep scenario intent and assertions in specs, and keep MSW handlers and fixtures separate from Page Objects.
+For Playwright flows, use Page Objects for locators and reusable page interactions. Declare locators as fields and initialize them in the constructor where possible. When a locator depends on a value available only during a test, use a parameterized locator method or factory instead. Group meaningful actions and their assertions in descriptive `test.step` blocks; avoid a separate step for every trivial action. Keep scenario intent and assertions in specs, and keep MSW handlers and fixtures separate from Page Objects.
 
 For example, collection editing can have small function tests for validation or transformation and component tests for form behavior, submission errors, and visible results. A route flow can cover opening a collection, editing it, and seeing the updated details after navigation. Assert the request fields that matter to the scenario as well as the visible outcome; use backend tests for persistence and actual HTTP behavior.
 
