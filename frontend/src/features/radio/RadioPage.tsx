@@ -7,11 +7,15 @@ import { AppMenuButton } from "#/components/layout/AppMenuButton";
 import { PageContainer } from "#/components/layout/PageContainer";
 import { Button } from "#/components/ui/button";
 import { useRadioStations } from "#/hooks/queries";
+import { usePlayerStore } from "#/stores/player";
 import { CreateRadioStationDialog } from "./CreateRadioStationDialog";
 import { RadioStationRow } from "./RadioStationRow";
 
 export function RadioPage() {
 	const query = useRadioStations();
+	const selectRadioStation = usePlayerStore(
+		(state) => state.selectRadioStation,
+	);
 	const [createOpen, setCreateOpen] = useState(false);
 
 	return (
@@ -59,7 +63,11 @@ export function RadioPage() {
 				) : (
 					<ul className="space-y-2 sm:space-y-1">
 						{query.data.map((station) => (
-							<RadioStationRow key={station.id} station={station} />
+							<RadioStationRow
+								key={station.id}
+								station={station}
+								onPlay={selectRadioStation}
+							/>
 						))}
 					</ul>
 				)}
