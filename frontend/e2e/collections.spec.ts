@@ -90,3 +90,25 @@ test("adds, reorders and removes tracks in an album", async ({ page }) => {
 		).toHaveCount(0);
 	});
 });
+
+test("collection actions open from the app bar menu", async ({ page }) => {
+ const library = new CollectionsPage(page);
+ await page.setViewportSize({ width: 390, height: 844 });
+ await openAuthenticated(page, "/collections");
+ await library.createShow("Night stories");
+ await page.getByRole("link", { name: /Night stories/ }).click();
+ await page.getByRole("button", { name: "Collection options" }).click();
+ await expect(page.getByRole("menuitem", { name: "Edit show" })).toBeVisible();
+ await expect(page.getByRole("menuitem", { name: "Edit cover" })).toBeVisible();
+ await expect(page.getByRole("menuitem", { name: "Delete show" })).toBeVisible();
+ await page.getByRole("menuitem", { name: "Edit show" }).click();
+ await expect(page.getByRole("dialog", { name: "Edit show" })).toBeVisible();
+ await page.getByRole("button", { name: "Cancel" }).click();
+ await page.getByRole("button", { name: "Collection options" }).click();
+ await page.getByRole("menuitem", { name: "Edit cover" }).click();
+ await expect(page.getByRole("dialog")).toBeVisible();
+ await page.keyboard.press("Escape");
+ await page.getByRole("button", { name: "Collection options" }).click();
+ await page.getByRole("menuitem", { name: "Delete show" }).click();
+ await expect(page.getByRole("dialog", { name: 'Delete "Night stories"?' })).toBeVisible();
+});

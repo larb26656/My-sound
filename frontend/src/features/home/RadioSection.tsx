@@ -13,12 +13,14 @@ export function RadioSection({
 	isError,
 	onRetry,
 	onPlay,
+	onCreate,
 }: {
 	stations: RadioStation[];
 	isPending: boolean;
 	isError: boolean;
 	onRetry: () => void;
 	onPlay: (station: RadioStation) => void;
+	onCreate: () => void;
 }) {
 	return (
 		<section aria-labelledby="radio-heading">
@@ -56,11 +58,7 @@ export function RadioSection({
 					size="compact"
 					title="No radio stations yet"
 					description="Add a station to start listening."
-					action={
-						<Link to="/radio" className={buttonVariants()}>
-							Go to radio
-						</Link>
-					}
+					action={<Button onClick={onCreate}>Add station</Button>}
 				/>
 			) : (
 				<ul className="space-y-2">

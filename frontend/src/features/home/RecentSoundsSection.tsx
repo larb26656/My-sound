@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
+import { EmptyState } from "#/components/EmptyState";
 import { ErrorState } from "#/components/ErrorState";
 import { SectionHeader } from "#/components/SectionHeader";
 import { Button, buttonVariants } from "#/components/ui/button";
@@ -12,6 +13,7 @@ type RecentSoundsSectionProps = {
 	isError: boolean;
 	onRetry: () => void;
 	onSelect: (sound: Track) => void;
+	onCreate: () => void;
 };
 
 export function RecentSoundsSection({
@@ -20,6 +22,7 @@ export function RecentSoundsSection({
 	isError,
 	onRetry,
 	onSelect,
+	onCreate,
 }: RecentSoundsSectionProps) {
 	return (
 		<section aria-labelledby="recent-sounds-heading">
@@ -53,7 +56,12 @@ export function RecentSoundsSection({
 					}
 				/>
 			) : sounds.length === 0 ? (
-				<p className="text-sm text-muted-foreground">No sounds found.</p>
+				<EmptyState
+					size="compact"
+					title="No tracks yet"
+					description="Add a track to start listening."
+					action={<Button onClick={onCreate}>Add track</Button>}
+				/>
 			) : (
 				<div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 md:mx-0 md:px-0">
 					{sounds.map((sound, index) => (
