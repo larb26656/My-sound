@@ -7,19 +7,21 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/larb26656/My-sound/backend/internal/testkit/apptest"
 	"github.com/stretchr/testify/require"
 )
 
 func TestMCPToolsRegistered(t *testing.T) {
 	// Arrange
-	f := newMembershipFixture(t)
+	app := apptest.NewApp(t)
+	api := apptest.WithBearer(app, app.Config.APIKey)
 	req := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewBufferString(`{"jsonrpc":"2.0","id":1,"method":"tools/list"}`))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json, text/event-stream")
 	rec := httptest.NewRecorder()
 
 	// Act
-	f.api.ServeHTTP(rec, req)
+	api.ServeHTTP(rec, req)
 
 	// Assert
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())

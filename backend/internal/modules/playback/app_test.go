@@ -9,17 +9,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func withBearer(app *apptest.App, token string) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r.Header.Set("Authorization", "Bearer "+token)
-		app.Router.ServeHTTP(w, r)
-	})
-}
-
 func newPlaybackApp(t *testing.T) (*apptest.App, http.Handler) {
 	t.Helper()
 	app := apptest.NewApp(t)
-	return app, withBearer(app, app.Config.APIKey)
+	return app, apptest.WithBearer(app, app.Config.APIKey)
 }
 
 func TestPlaybackProgressRequiresAuthentication(t *testing.T) {

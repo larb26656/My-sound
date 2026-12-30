@@ -2,7 +2,6 @@ package playlist
 
 import (
 	"bytes"
-	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -13,12 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const (
-	playlistsPath = "/api/v1/playlists"
-	coverWebP     = "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA="
-)
+const playlistsPath = "/api/v1/playlists"
 
-type assembledPlaylistTrackData struct {
+type playlistTrackResponse struct {
 	ID              string               `json:"id"`
 	CoverURL        *string              `json:"cover_url"`
 	DisplayCoverURL *string              `json:"display_cover_url"`
@@ -31,10 +27,10 @@ type trackCollectionData struct {
 	Type string `json:"type"`
 }
 
-type assembledPlaylistDetailData struct {
-	ID       string                       `json:"id"`
-	CoverURL *string                      `json:"cover_url"`
-	Tracks   []assembledPlaylistTrackData `json:"tracks"`
+type playlistDetailResponse struct {
+	ID       string                  `json:"id"`
+	CoverURL *string                 `json:"cover_url"`
+	Tracks   []playlistTrackResponse `json:"tracks"`
 }
 
 type collectionData struct {
@@ -43,24 +39,17 @@ type collectionData struct {
 	Type string `json:"type"`
 }
 
-func withBearer(app *apptest.App, token string) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r.Header.Set("Authorization", "Bearer "+token)
-		app.Router.ServeHTTP(w, r)
-	})
-}
-
 func newPlaylistApp(t *testing.T) (*apptest.App, http.Handler) {
 	t.Helper()
 	app := apptest.NewApp(t)
-	return app, withBearer(app, app.Config.APIKey)
+	return app, apptest.WithBearer(app, app.Config.APIKey)
 }
 
 func playlistPath(id string) string { return playlistsPath + "/" + id }
 
-func createPlaylist(t *testing.T, client http.Handler, name string) assembledPlaylistDetailData {
+func createPlaylist(t *testing.T, client http.Handler, name string) playlistDetailResponse {
 	t.Helper()
-	return testkit.DecodeSuccess[assembledPlaylistDetailData](t, testkit.Request(t, client, http.MethodPost, playlistsPath, map[string]any{"name": name}, http.StatusCreated))
+	return testkit.DecodeSuccess[playlistDetailResponse](t, testkit.Request(t, client, http.MethodPost, playlistsPath, map[string]any{"name": name}, http.StatusCreated))
 }
 
 func insertReadyTrack(t *testing.T, app *apptest.App, title string) string {
@@ -83,22 +72,37 @@ func addTrackToCollection(t *testing.T, client http.Handler, collectionID, track
 	testkit.Request(t, client, http.MethodPost, "/api/v1/collections/"+collectionID+"/tracks", map[string]any{"track_id": trackID}, http.StatusCreated)
 }
 
-func setCover(t *testing.T, app *apptest.App, client http.Handler, ownerPath string) *string {
+func media(app *apptest.App, method, url string, body []byte) *httptest.ResponseRecorder {
+	w := httptest.NewRecorder()
+	app.Router.ServeHTTP(w, httptest.NewRequest(method, url, bytes.NewReader(body)))
+	return w
+}
+
+func uploadCover(t *testing.T, app *apptest.App, client http.Handler, ownerPath string, content []byte) string {
 	t.Helper()
-	image, err := base64.StdEncoding.DecodeString(coverWebP)
-	require.NoError(t, err)
 	upload := testkit.DecodeSuccess[struct {
 		FileID    string `json:"file_id"`
 		UploadURL string `json:"upload_url"`
 	}](t, testkit.Request(t, client, http.MethodPost, ownerPath+"/cover/uploads", map[string]string{"filename": "cover.webp"}, http.StatusCreated))
-	put := httptest.NewRecorder()
-	app.Router.ServeHTTP(put, httptest.NewRequest(http.MethodPut, upload.UploadURL, bytes.NewReader(image)))
-	require.Equal(t, http.StatusCreated, put.Code)
+	require.Equal(t, http.StatusCreated, media(app, http.MethodPut, upload.UploadURL, content).Code)
+	return upload.FileID
+}
+
+func setCover(t *testing.T, app *apptest.App, client http.Handler, ownerPath string) *string {
+	t.Helper()
+	fileID := uploadCover(t, app, client, ownerPath, testkit.CoverWebPBytes(t))
 	confirmed := testkit.DecodeSuccess[struct {
 		CoverURL *string `json:"cover_url"`
-	}](t, testkit.Request(t, client, http.MethodPost, ownerPath+"/cover/uploads/"+upload.FileID+"/confirm", nil, http.StatusOK))
+	}](t, testkit.Request(t, client, http.MethodPost, ownerPath+"/cover/uploads/"+fileID+"/confirm", nil, http.StatusOK))
 	require.NotNil(t, confirmed.CoverURL)
 	return confirmed.CoverURL
+}
+
+func issuedCover(t *testing.T, client http.Handler, path string) string {
+	t.Helper()
+	got := testkit.DecodeSuccess[playlistDetailResponse](t, testkit.Request(t, client, http.MethodGet, path, nil, http.StatusOK))
+	require.NotNil(t, got.CoverURL)
+	return *got.CoverURL
 }
 
 func TestListPlaylistsRequiresAuthentication(t *testing.T) {
@@ -132,10 +136,10 @@ func TestGetPlaylist(t *testing.T) {
 		testkit.Request(t, client, http.MethodPut, path+"/track-order", map[string]any{"track_ids": []string{single, episode, song}}, http.StatusOK)
 
 		// Act
-		got := testkit.DecodeSuccess[assembledPlaylistDetailData](t, testkit.Request(t, client, http.MethodGet, path, nil, http.StatusOK))
+		got := testkit.DecodeSuccess[playlistDetailResponse](t, testkit.Request(t, client, http.MethodGet, path, nil, http.StatusOK))
 
 		// Assert
-		require.Equal(t, []assembledPlaylistTrackData{
+		require.Equal(t, []playlistTrackResponse{
 			{ID: single},
 			{ID: episode, DisplayCoverURL: showCover, Collection: &trackCollectionData{ID: show.ID, Name: "Weekly Talk", Type: "album"}},
 			{ID: song, DisplayCoverURL: albumCover, Collection: &trackCollectionData{ID: album.ID, Name: "Night Drive", Type: "album"}},
@@ -153,78 +157,119 @@ func TestGetPlaylist(t *testing.T) {
 		testkit.Request(t, client, http.MethodDelete, "/api/v1/tracks/"+removed, nil, http.StatusNoContent)
 
 		// Act
-		got := testkit.DecodeSuccess[assembledPlaylistDetailData](t, testkit.Request(t, client, http.MethodGet, path, nil, http.StatusOK))
+		got := testkit.DecodeSuccess[playlistDetailResponse](t, testkit.Request(t, client, http.MethodGet, path, nil, http.StatusOK))
 
 		// Assert
-		require.Equal(t, []assembledPlaylistTrackData{{ID: kept}}, got.Tracks)
+		require.Equal(t, []playlistTrackResponse{{ID: kept}}, got.Tracks)
 	})
 }
 
 func TestPlaylistCoverLifecycle(t *testing.T) {
-	app, client := newPlaylistApp(t)
-	created := createPlaylist(t, client, "Mix")
-	base := playlistPath(created.ID)
-	image, err := base64.StdEncoding.DecodeString(coverWebP)
-	require.NoError(t, err)
-	request := func(method, path string, body []byte) *httptest.ResponseRecorder {
-		t.Helper()
-		r := httptest.NewRequest(method, path, bytes.NewReader(body))
-		r.Header.Set("Authorization", "Bearer "+app.Config.APIKey)
-		r.Header.Set("Content-Type", "application/json")
-		w := httptest.NewRecorder()
-		app.Router.ServeHTTP(w, r)
-		return w
-	}
-	upload := func(content []byte) string {
-		t.Helper()
-		w := request(http.MethodPost, base+"/cover/uploads", []byte(`{"filename":"cover.webp"}`))
-		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
-		result := testkit.DecodeSuccess[struct {
-			ID  string `json:"file_id"`
-			URL string `json:"upload_url"`
-		}](t, w)
-		require.Equal(t, http.StatusCreated, request(http.MethodPut, result.URL, content).Code)
-		return result.ID
-	}
-	issued := func() string {
-		t.Helper()
-		got := testkit.DecodeSuccess[assembledPlaylistDetailData](t, testkit.Request(t, client, http.MethodGet, base, nil, http.StatusOK))
-		require.NotNil(t, got.CoverURL)
-		return *got.CoverURL
-	}
-	first := upload(image)
-	require.Equal(t, http.StatusOK, request(http.MethodPost, base+"/cover/uploads/"+first+"/confirm", nil).Code)
-	firstURL := issued()
-	w := request(http.MethodGet, firstURL, nil)
-	require.Equal(t, http.StatusOK, w.Code)
-	require.Equal(t, "public, max-age=86400", w.Header().Get("Cache-Control"))
-	require.Equal(t, http.StatusOK, request(http.MethodGet, "/media/"+first, nil).Code)
-	second := upload(image)
-	_, err = app.Pool.ExecContext(t.Context(), `CREATE TRIGGER reject_cover BEFORE UPDATE ON files WHEN NEW.state = 'deleted' BEGIN SELECT RAISE(ABORT, 'delete failed'); END`)
-	require.NoError(t, err)
-	require.Equal(t, http.StatusInternalServerError, request(http.MethodPost, base+"/cover/uploads/"+second+"/confirm", nil).Code)
-	require.Equal(t, http.StatusOK, request(http.MethodGet, firstURL, nil).Code)
-	require.Equal(t, http.StatusOK, request(http.MethodGet, "/media/"+first, nil).Code)
-	var state string
-	require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT state FROM files WHERE id = ?`, second).Scan(&state))
-	require.Equal(t, "pending", state)
-	_, err = app.Pool.ExecContext(t.Context(), `DROP TRIGGER reject_cover`)
-	require.NoError(t, err)
-	require.Equal(t, http.StatusOK, request(http.MethodPost, base+"/cover/uploads/"+second+"/confirm", nil).Code)
-	require.Equal(t, http.StatusNotFound, request(http.MethodGet, firstURL, nil).Code)
-	require.Equal(t, http.StatusNotFound, request(http.MethodGet, "/media/"+first, nil).Code)
-	secondURL := issued()
-	require.Equal(t, http.StatusOK, request(http.MethodGet, secondURL, nil).Code)
-	require.Equal(t, http.StatusNoContent, request(http.MethodDelete, base+"/cover", nil).Code)
-	require.Equal(t, http.StatusNotFound, request(http.MethodGet, secondURL, nil).Code)
-	require.Equal(t, http.StatusNotFound, request(http.MethodGet, "/media/"+second, nil).Code)
-	invalid := upload([]byte("bad"))
-	require.Equal(t, http.StatusBadRequest, request(http.MethodPost, base+"/cover/uploads/"+invalid+"/confirm", nil).Code)
-	third := upload(image)
-	require.Equal(t, http.StatusOK, request(http.MethodPost, base+"/cover/uploads/"+third+"/confirm", nil).Code)
-	thirdURL := issued()
-	require.Equal(t, http.StatusOK, request(http.MethodGet, thirdURL, nil).Code)
-	require.Equal(t, http.StatusNoContent, request(http.MethodDelete, base, nil).Code)
-	require.Equal(t, http.StatusNotFound, request(http.MethodGet, thirdURL, nil).Code)
-	require.Equal(t, http.StatusNotFound, request(http.MethodGet, "/media/"+third, nil).Code)
+	t.Run("should serve a confirmed cover from its public URL and File ID", func(t *testing.T) {
+		// Arrange
+		app, client := newPlaylistApp(t)
+		created := createPlaylist(t, client, "Mix")
+		base := playlistPath(created.ID)
+		fileID := uploadCover(t, app, client, base, testkit.CoverWebPBytes(t))
+
+		// Act
+		testkit.Request(t, client, http.MethodPost, base+"/cover/uploads/"+fileID+"/confirm", nil, http.StatusOK)
+		coverURL := issuedCover(t, client, base)
+		served := media(app, http.MethodGet, coverURL, nil)
+
+		// Assert
+		require.Equal(t, http.StatusOK, served.Code)
+		require.Equal(t, "public, max-age=86400", served.Header().Get("Cache-Control"))
+		require.Equal(t, http.StatusOK, media(app, http.MethodGet, "/media/"+fileID, nil).Code)
+	})
+
+	t.Run("should keep the previous cover when replacing it fails", func(t *testing.T) {
+		// Arrange
+		app, client := newPlaylistApp(t)
+		created := createPlaylist(t, client, "Mix")
+		base := playlistPath(created.ID)
+		first := uploadCover(t, app, client, base, testkit.CoverWebPBytes(t))
+		testkit.Request(t, client, http.MethodPost, base+"/cover/uploads/"+first+"/confirm", nil, http.StatusOK)
+		firstURL := issuedCover(t, client, base)
+		second := uploadCover(t, app, client, base, testkit.CoverWebPBytes(t))
+		_, err := app.Pool.ExecContext(t.Context(), `CREATE TRIGGER reject_cover BEFORE UPDATE ON files WHEN NEW.state = 'deleted' BEGIN SELECT RAISE(ABORT, 'delete failed'); END`)
+		require.NoError(t, err)
+
+		// Act
+		testkit.Request(t, client, http.MethodPost, base+"/cover/uploads/"+second+"/confirm", nil, http.StatusInternalServerError)
+
+		// Assert
+		require.Equal(t, http.StatusOK, media(app, http.MethodGet, firstURL, nil).Code)
+		require.Equal(t, http.StatusOK, media(app, http.MethodGet, "/media/"+first, nil).Code)
+		var state string
+		require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT state FROM files WHERE id = ?`, second).Scan(&state))
+		require.Equal(t, "pending", state)
+	})
+
+	t.Run("should retire the previous cover after a successful replacement", func(t *testing.T) {
+		// Arrange
+		app, client := newPlaylistApp(t)
+		created := createPlaylist(t, client, "Mix")
+		base := playlistPath(created.ID)
+		first := uploadCover(t, app, client, base, testkit.CoverWebPBytes(t))
+		testkit.Request(t, client, http.MethodPost, base+"/cover/uploads/"+first+"/confirm", nil, http.StatusOK)
+		firstURL := issuedCover(t, client, base)
+		second := uploadCover(t, app, client, base, testkit.CoverWebPBytes(t))
+
+		// Act
+		testkit.Request(t, client, http.MethodPost, base+"/cover/uploads/"+second+"/confirm", nil, http.StatusOK)
+
+		// Assert
+		require.Equal(t, http.StatusNotFound, media(app, http.MethodGet, firstURL, nil).Code)
+		require.Equal(t, http.StatusNotFound, media(app, http.MethodGet, "/media/"+first, nil).Code)
+		require.Equal(t, http.StatusOK, media(app, http.MethodGet, issuedCover(t, client, base), nil).Code)
+	})
+
+	t.Run("should stop serving the cover after it is removed", func(t *testing.T) {
+		// Arrange
+		app, client := newPlaylistApp(t)
+		created := createPlaylist(t, client, "Mix")
+		base := playlistPath(created.ID)
+		fileID := uploadCover(t, app, client, base, testkit.CoverWebPBytes(t))
+		testkit.Request(t, client, http.MethodPost, base+"/cover/uploads/"+fileID+"/confirm", nil, http.StatusOK)
+		coverURL := issuedCover(t, client, base)
+
+		// Act
+		testkit.Request(t, client, http.MethodDelete, base+"/cover", nil, http.StatusNoContent)
+
+		// Assert
+		require.Equal(t, http.StatusNotFound, media(app, http.MethodGet, coverURL, nil).Code)
+		require.Equal(t, http.StatusNotFound, media(app, http.MethodGet, "/media/"+fileID, nil).Code)
+	})
+
+	t.Run("should reject an invalid cover image", func(t *testing.T) {
+		// Arrange
+		app, client := newPlaylistApp(t)
+		created := createPlaylist(t, client, "Mix")
+		base := playlistPath(created.ID)
+		invalid := uploadCover(t, app, client, base, []byte("bad"))
+
+		// Act
+		failure := testkit.DecodeFailure(t, testkit.Request(t, client, http.MethodPost, base+"/cover/uploads/"+invalid+"/confirm", nil, http.StatusBadRequest))
+
+		// Assert
+		require.Equal(t, "VALIDATION", failure.Code)
+	})
+
+	t.Run("should stop serving the cover after the playlist is deleted", func(t *testing.T) {
+		// Arrange
+		app, client := newPlaylistApp(t)
+		created := createPlaylist(t, client, "Mix")
+		base := playlistPath(created.ID)
+		fileID := uploadCover(t, app, client, base, testkit.CoverWebPBytes(t))
+		testkit.Request(t, client, http.MethodPost, base+"/cover/uploads/"+fileID+"/confirm", nil, http.StatusOK)
+		coverURL := issuedCover(t, client, base)
+
+		// Act
+		testkit.Request(t, client, http.MethodDelete, base, nil, http.StatusNoContent)
+
+		// Assert
+		require.Equal(t, http.StatusNotFound, media(app, http.MethodGet, coverURL, nil).Code)
+		require.Equal(t, http.StatusNotFound, media(app, http.MethodGet, "/media/"+fileID, nil).Code)
+	})
 }

@@ -13,11 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const (
-	collectionsPath = "/api/v1/collections"
-	coverWebP       = "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA="
-	nonSquareWebP   = "UklGRhwAAABXRUJQVlA4TBAAAAAvA0AAAAdQv6hf/wMR0f8A"
-)
+const collectionsPath = "/api/v1/collections"
 
 type collectionData struct {
 	ID          string  `json:"id"`
@@ -33,17 +29,10 @@ type collectionAppFixture struct {
 	api http.Handler
 }
 
-func withBearer(app *apptest.App, token string) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r.Header.Set("Authorization", "Bearer "+token)
-		app.Router.ServeHTTP(w, r)
-	})
-}
-
 func newCollectionApp(t *testing.T) collectionAppFixture {
 	t.Helper()
 	app := apptest.NewApp(t)
-	return collectionAppFixture{t: t, app: app, api: withBearer(app, app.Config.APIKey)}
+	return collectionAppFixture{t: t, app: app, api: apptest.WithBearer(app, app.Config.APIKey)}
 }
 
 func createCollection(t *testing.T, api http.Handler, body map[string]any) collectionData {
@@ -105,11 +94,16 @@ func (f collectionAppFixture) memberIDs(collectionID string) []string {
 	return ids
 }
 
-func (f collectionAppFixture) media(method, url string, body []byte) int {
+func (f collectionAppFixture) media(method, url string, body []byte) *httptest.ResponseRecorder {
 	f.t.Helper()
 	w := httptest.NewRecorder()
 	f.app.Router.ServeHTTP(w, httptest.NewRequest(method, url, bytes.NewReader(body)))
-	return w.Code
+	return w
+}
+
+func (f collectionAppFixture) mediaStatus(method, url string, body []byte) int {
+	f.t.Helper()
+	return f.media(method, url, body).Code
 }
 
 func (f collectionAppFixture) uploadCover(ownerPath, encoded string) string {
@@ -120,20 +114,27 @@ func (f collectionAppFixture) uploadCover(ownerPath, encoded string) string {
 		FileID    string `json:"file_id"`
 		UploadURL string `json:"upload_url"`
 	}](f.t, testkit.Request(f.t, f.api, http.MethodPost, ownerPath+"/cover/uploads", map[string]any{"filename": "cover.webp"}, http.StatusCreated))
-	require.Equal(f.t, http.StatusCreated, f.media(http.MethodPut, upload.UploadURL, content))
+	require.Equal(f.t, http.StatusCreated, f.mediaStatus(http.MethodPut, upload.UploadURL, content))
 	return upload.FileID
 }
 
 func (f collectionAppFixture) setCover(ownerPath string) *string {
 	f.t.Helper()
-	fileID := f.uploadCover(ownerPath, coverWebP)
+	fileID := f.uploadCover(ownerPath, testkit.CoverWebP)
 	testkit.Request(f.t, f.api, http.MethodPost, confirmPath(ownerPath, fileID), nil, http.StatusOK)
 	return testkit.DecodeSuccess[collectionData](f.t, testkit.Request(f.t, f.api, http.MethodGet, ownerPath, nil, http.StatusOK)).CoverURL
 }
 
 func (f collectionAppFixture) requireServed(url *string) {
 	f.t.Helper()
-	require.Equal(f.t, http.StatusOK, f.media(http.MethodGet, *url, nil))
+	require.Equal(f.t, http.StatusOK, f.mediaStatus(http.MethodGet, *url, nil))
+}
+
+func (f collectionAppFixture) issuedCover(id string) string {
+	f.t.Helper()
+	cover := getCollection(f.t, f.api, id).CoverURL
+	require.NotNil(f.t, cover)
+	return *cover
 }
 
 func TestCollectionRoutesRequireAuthentication(t *testing.T) {
@@ -168,7 +169,7 @@ func TestCollectionCover(t *testing.T) {
 		// Arrange
 		f := newCollectionApp(t)
 		want := f.collection("Night Drive")
-		fileID := f.uploadCover(collectionPath(want.ID), coverWebP)
+		fileID := f.uploadCover(collectionPath(want.ID), testkit.CoverWebP)
 
 		// Act
 		confirmed := testkit.DecodeSuccess[collectionData](t, testkit.Request(t, f.api, http.MethodPost, confirmPath(collectionPath(want.ID), fileID), nil, http.StatusOK))
@@ -186,7 +187,7 @@ func TestCollectionCover(t *testing.T) {
 		// Arrange
 		f := newCollectionApp(t)
 		album := f.collection("Night Drive")
-		fileID := f.uploadCover(collectionPath(album.ID), coverWebP)
+		fileID := f.uploadCover(collectionPath(album.ID), testkit.CoverWebP)
 		confirmed := testkit.DecodeSuccess[collectionData](t, testkit.Request(t, f.api, http.MethodPost, confirmPath(collectionPath(album.ID), fileID), nil, http.StatusOK))
 		cover := confirmed.CoverURL
 
@@ -218,7 +219,7 @@ func TestCollectionCover(t *testing.T) {
 		f := newCollectionApp(t)
 		album := f.collection("Night Drive")
 		cover := f.setCover(collectionPath(album.ID))
-		invalid := f.uploadCover(collectionPath(album.ID), nonSquareWebP)
+		invalid := f.uploadCover(collectionPath(album.ID), testkit.NonSquareWebP)
 
 		// Act
 		failure := testkit.DecodeFailure(t, testkit.Request(t, f.api, http.MethodPost, confirmPath(collectionPath(album.ID), invalid), nil, http.StatusBadRequest))
@@ -251,7 +252,7 @@ func TestCollectionCover(t *testing.T) {
 		f := newCollectionApp(t)
 		album, other, track := f.collection("Night Drive"), f.collection("Morning"), f.track("Opening")
 		for _, owner := range []string{collectionPath(other.ID), "/api/v1/tracks/" + track} {
-			foreign := f.uploadCover(owner, coverWebP)
+			foreign := f.uploadCover(owner, testkit.CoverWebP)
 
 			// Act
 			failure := testkit.DecodeFailure(t, testkit.Request(t, f.api, http.MethodPost, confirmPath(collectionPath(album.ID), foreign), nil, http.StatusBadRequest))
@@ -288,6 +289,119 @@ func TestCollectionCover(t *testing.T) {
 		testkit.Request(t, f.api, http.MethodPost, missing+"/cover/uploads", map[string]any{"filename": "cover.webp"}, http.StatusNotFound)
 		testkit.Request(t, f.api, http.MethodPost, confirmPath(missing, "file"), nil, http.StatusNotFound)
 		testkit.Request(t, f.api, http.MethodDelete, missing+"/cover", nil, http.StatusNotFound)
+	})
+}
+
+func TestCollectionCoverLifecycle(t *testing.T) {
+	t.Run("should serve a confirmed cover from its public URL and File ID", func(t *testing.T) {
+		// Arrange
+		f := newCollectionApp(t)
+		album := f.collection("Album")
+		base := collectionPath(album.ID)
+		fileID := f.uploadCover(base, testkit.CoverWebP)
+
+		// Act
+		testkit.Request(t, f.api, http.MethodPost, confirmPath(base, fileID), nil, http.StatusOK)
+		coverURL := f.issuedCover(album.ID)
+		served := f.media(http.MethodGet, coverURL, nil)
+
+		// Assert
+		require.Equal(t, http.StatusOK, served.Code)
+		require.Equal(t, "public, max-age=86400", served.Header().Get("Cache-Control"))
+		require.Equal(t, http.StatusOK, f.mediaStatus(http.MethodGet, "/media/"+fileID, nil))
+	})
+
+	t.Run("should keep the previous cover when replacing it fails", func(t *testing.T) {
+		// Arrange
+		f := newCollectionApp(t)
+		album := f.collection("Album")
+		base := collectionPath(album.ID)
+		first := f.uploadCover(base, testkit.CoverWebP)
+		testkit.Request(t, f.api, http.MethodPost, confirmPath(base, first), nil, http.StatusOK)
+		firstURL := f.issuedCover(album.ID)
+		second := f.uploadCover(base, testkit.CoverWebP)
+		f.exec(`CREATE TRIGGER reject_cover BEFORE UPDATE ON files WHEN NEW.state = 'deleted' BEGIN SELECT RAISE(ABORT, 'delete failed'); END`)
+
+		// Act
+		testkit.Request(t, f.api, http.MethodPost, confirmPath(base, second), nil, http.StatusInternalServerError)
+
+		// Assert
+		require.Equal(t, http.StatusOK, f.mediaStatus(http.MethodGet, firstURL, nil))
+		require.Equal(t, http.StatusOK, f.mediaStatus(http.MethodGet, "/media/"+first, nil))
+		var state string
+		require.NoError(t, f.app.Pool.QueryRow(`SELECT state FROM files WHERE id = ?`, second).Scan(&state))
+		require.Equal(t, "pending", state)
+	})
+
+	t.Run("should retire the previous cover after a successful replacement", func(t *testing.T) {
+		// Arrange
+		f := newCollectionApp(t)
+		album := f.collection("Album")
+		base := collectionPath(album.ID)
+		first := f.uploadCover(base, testkit.CoverWebP)
+		testkit.Request(t, f.api, http.MethodPost, confirmPath(base, first), nil, http.StatusOK)
+		firstURL := f.issuedCover(album.ID)
+		second := f.uploadCover(base, testkit.CoverWebP)
+
+		// Act
+		testkit.Request(t, f.api, http.MethodPost, confirmPath(base, second), nil, http.StatusOK)
+
+		// Assert
+		require.Equal(t, http.StatusNotFound, f.mediaStatus(http.MethodGet, firstURL, nil))
+		require.Equal(t, http.StatusNotFound, f.mediaStatus(http.MethodGet, "/media/"+first, nil))
+		require.Equal(t, http.StatusOK, f.mediaStatus(http.MethodGet, f.issuedCover(album.ID), nil))
+	})
+
+	t.Run("should stop serving the cover after it is removed", func(t *testing.T) {
+		// Arrange
+		f := newCollectionApp(t)
+		album := f.collection("Album")
+		base := collectionPath(album.ID)
+		fileID := f.uploadCover(base, testkit.CoverWebP)
+		testkit.Request(t, f.api, http.MethodPost, confirmPath(base, fileID), nil, http.StatusOK)
+		coverURL := f.issuedCover(album.ID)
+
+		// Act
+		testkit.Request(t, f.api, http.MethodDelete, base+"/cover", nil, http.StatusNoContent)
+
+		// Assert
+		require.Equal(t, http.StatusNotFound, f.mediaStatus(http.MethodGet, coverURL, nil))
+		require.Equal(t, http.StatusNotFound, f.mediaStatus(http.MethodGet, "/media/"+fileID, nil))
+	})
+
+	t.Run("should reject an invalid cover image", func(t *testing.T) {
+		// Arrange
+		f := newCollectionApp(t)
+		album := f.collection("Album")
+		base := collectionPath(album.ID)
+		upload := testkit.DecodeSuccess[struct {
+			FileID    string `json:"file_id"`
+			UploadURL string `json:"upload_url"`
+		}](t, testkit.Request(t, f.api, http.MethodPost, base+"/cover/uploads", map[string]any{"filename": "cover.webp"}, http.StatusCreated))
+		require.Equal(t, http.StatusCreated, f.mediaStatus(http.MethodPut, upload.UploadURL, []byte("bad")))
+
+		// Act
+		failure := testkit.DecodeFailure(t, testkit.Request(t, f.api, http.MethodPost, confirmPath(base, upload.FileID), nil, http.StatusBadRequest))
+
+		// Assert
+		require.Equal(t, "VALIDATION", failure.Code)
+	})
+
+	t.Run("should stop serving the cover after the collection is deleted", func(t *testing.T) {
+		// Arrange
+		f := newCollectionApp(t)
+		album := f.collection("Album")
+		base := collectionPath(album.ID)
+		fileID := f.uploadCover(base, testkit.CoverWebP)
+		testkit.Request(t, f.api, http.MethodPost, confirmPath(base, fileID), nil, http.StatusOK)
+		coverURL := f.issuedCover(album.ID)
+
+		// Act
+		testkit.Request(t, f.api, http.MethodDelete, base, nil, http.StatusNoContent)
+
+		// Assert
+		require.Equal(t, http.StatusNotFound, f.mediaStatus(http.MethodGet, coverURL, nil))
+		require.Equal(t, http.StatusNotFound, f.mediaStatus(http.MethodGet, "/media/"+fileID, nil))
 	})
 }
 

@@ -2,9 +2,6 @@ package file
 
 import (
 	"bytes"
-	"encoding/base64"
-	"encoding/binary"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -15,234 +12,160 @@ import (
 	"time"
 
 	"github.com/larb26656/My-sound/backend/internal/bootstrap"
+	"github.com/larb26656/My-sound/backend/internal/testkit"
 	"github.com/larb26656/My-sound/backend/internal/testkit/apptest"
 	"github.com/stretchr/testify/require"
 )
 
-const coverWebP = "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA="
-
-func testWAV() []byte {
-	wav := []byte("RIFF\x24\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x44\xac\x00\x00\x88\x58\x01\x00\x02\x00\x10\x00data\x00\x00\x00\x00")
-	wav = append(wav, make([]byte, 88200)...)
-	binary.LittleEndian.PutUint32(wav[4:8], uint32(len(wav)-8))
-	binary.LittleEndian.PutUint32(wav[40:44], uint32(len(wav)-44))
-	return wav
+type fileAppFixture struct {
+	t   *testing.T
+	app *apptest.App
+	api http.Handler
 }
 
-func authenticatedRequest(t *testing.T, app *apptest.App, method, path string, body []byte, authenticated bool) *httptest.ResponseRecorder {
+func newFileApp(t *testing.T, configure ...func(*bootstrap.Config)) fileAppFixture {
 	t.Helper()
+	app := apptest.NewApp(t, configure...)
+	return fileAppFixture{t: t, app: app, api: apptest.WithBearer(app, app.Config.APIKey)}
+}
+
+func (f fileAppFixture) media(method, path string, body []byte) *httptest.ResponseRecorder {
+	f.t.Helper()
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(method, path, bytes.NewReader(body))
-	if authenticated {
-		req.Header.Set("Authorization", "Bearer "+app.Config.APIKey)
-	}
-	if method == http.MethodPost && authenticated {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	app.Router.ServeHTTP(rec, req)
+	f.app.Router.ServeHTTP(rec, httptest.NewRequest(method, path, bytes.NewReader(body)))
 	return rec
+}
+
+func (f fileAppFixture) createTrack() string {
+	f.t.Helper()
+	created := testkit.DecodeSuccess[struct {
+		ID string `json:"id"`
+	}](f.t, testkit.Request(f.t, f.api, http.MethodPost, "/api/v1/tracks", map[string]any{"title": "Song", "artist": "Artist", "duration_seconds": 42}, http.StatusCreated))
+	return created.ID
+}
+
+func (f fileAppFixture) startUpload(path, filename string) (fileID, uploadURL string) {
+	f.t.Helper()
+	upload := testkit.DecodeSuccess[struct {
+		FileID    string `json:"file_id"`
+		UploadURL string `json:"upload_url"`
+	}](f.t, testkit.Request(f.t, f.api, http.MethodPost, path, map[string]any{"filename": filename}, http.StatusCreated))
+	return upload.FileID, upload.UploadURL
 }
 
 func TestPathBasedMediaURLs(t *testing.T) {
 	// Arrange
-	app := apptest.NewApp(t)
-	request := func(method, path string, body []byte, authenticated bool) *httptest.ResponseRecorder {
-		t.Helper()
-		return authenticatedRequest(t, app, method, path, body, authenticated)
-	}
-
-	created := request(http.MethodPost, "/api/v1/tracks", []byte(`{"title":"Song","artist":"Artist"}`), true)
-	require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
-	var track struct {
-		Data struct {
-			ID string `json:"id"`
-		} `json:"data"`
-	}
-	require.NoError(t, json.Unmarshal(created.Body.Bytes(), &track))
-
-	image, err := base64.StdEncoding.DecodeString(coverWebP)
-	require.NoError(t, err)
+	f := newFileApp(t)
+	trackID := f.createTrack()
+	image := testkit.CoverWebPBytes(t)
 	startCover := func() (fileID, uploadURL string) {
 		t.Helper()
-		started := request(http.MethodPost, "/api/v1/tracks/"+track.Data.ID+"/cover/uploads", []byte(`{"filename":"cover.webp"}`), true)
-		require.Equal(t, http.StatusCreated, started.Code, started.Body.String())
-		var upload struct {
-			Data struct {
-				FileID string `json:"file_id"`
-				URL    string `json:"upload_url"`
-			} `json:"data"`
-		}
-		require.NoError(t, json.Unmarshal(started.Body.Bytes(), &upload))
-		require.Equal(t, http.StatusCreated, request(http.MethodPut, upload.Data.URL, image, false).Code)
-		return upload.Data.FileID, upload.Data.URL
+		fileID, uploadURL = f.startUpload("/api/v1/tracks/"+trackID+"/cover/uploads", "cover.webp")
+		require.Equal(t, http.StatusCreated, f.media(http.MethodPut, uploadURL, image).Code)
+		return fileID, uploadURL
 	}
 
 	firstID, _ := startCover()
 	var pendingKey string
-	require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, firstID).Scan(&pendingKey))
-	require.Equal(t, http.StatusNotFound, request(http.MethodGet, "/media/public/"+pendingKey+".webp", nil, false).Code)
+	require.NoError(t, f.app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, firstID).Scan(&pendingKey))
+	require.Equal(t, http.StatusNotFound, f.media(http.MethodGet, "/media/public/"+pendingKey+".webp", nil).Code)
 
 	// Act
-	confirm := request(http.MethodPost, "/api/v1/tracks/"+track.Data.ID+"/cover/uploads/"+firstID+"/confirm", nil, true)
+	confirmed := testkit.DecodeSuccess[struct {
+		CoverURL *string `json:"cover_url"`
+	}](t, testkit.Request(t, f.api, http.MethodPost, "/api/v1/tracks/"+trackID+"/cover/uploads/"+firstID+"/confirm", nil, http.StatusOK))
 
 	// Assert
-	require.Equal(t, http.StatusOK, confirm.Code, confirm.Body.String())
-	var confirmed struct {
-		Data struct {
-			CoverURL *string `json:"cover_url"`
-		} `json:"data"`
-	}
-	require.NoError(t, json.Unmarshal(confirm.Body.Bytes(), &confirmed))
 	var objectKey string
-	require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, firstID).Scan(&objectKey))
-	require.NotNil(t, confirmed.Data.CoverURL)
-	require.Equal(t, "/media/public/"+objectKey, *confirmed.Data.CoverURL)
+	require.NoError(t, f.app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, firstID).Scan(&objectKey))
+	require.NotNil(t, confirmed.CoverURL)
+	require.Equal(t, "/media/public/"+objectKey, *confirmed.CoverURL)
 
-	served := request(http.MethodGet, *confirmed.Data.CoverURL, nil, false)
+	served := f.media(http.MethodGet, *confirmed.CoverURL, nil)
 	require.Equal(t, http.StatusOK, served.Code)
 	require.Equal(t, "public, max-age=86400", served.Header().Get("Cache-Control"))
-	require.Equal(t, http.StatusOK, request(http.MethodGet, "/media/"+firstID, nil, false).Code)
+	require.Equal(t, http.StatusOK, f.media(http.MethodGet, "/media/"+firstID, nil).Code)
 
-	rangeRequest := httptest.NewRequest(http.MethodGet, *confirmed.Data.CoverURL, nil)
+	rangeRequest := httptest.NewRequest(http.MethodGet, *confirmed.CoverURL, nil)
 	rangeRequest.Header.Set("Range", "bytes=0-3")
 	rangeResponse := httptest.NewRecorder()
-	app.Router.ServeHTTP(rangeResponse, rangeRequest)
+	f.app.Router.ServeHTTP(rangeResponse, rangeRequest)
 	require.Equal(t, http.StatusPartialContent, rangeResponse.Code)
 
 	secondID, _ := startCover()
-	require.Equal(t, http.StatusOK, request(http.MethodPost, "/api/v1/tracks/"+track.Data.ID+"/cover/uploads/"+secondID+"/confirm", nil, true).Code)
-	require.Equal(t, http.StatusNotFound, request(http.MethodGet, *confirmed.Data.CoverURL, nil, false).Code)
-	require.Equal(t, http.StatusNotFound, request(http.MethodGet, "/media/"+firstID, nil, false).Code)
+	testkit.Request(t, f.api, http.MethodPost, "/api/v1/tracks/"+trackID+"/cover/uploads/"+secondID+"/confirm", nil, http.StatusOK)
+	require.Equal(t, http.StatusNotFound, f.media(http.MethodGet, *confirmed.CoverURL, nil).Code)
+	require.Equal(t, http.StatusNotFound, f.media(http.MethodGet, "/media/"+firstID, nil).Code)
 }
 
 func TestAppURLMediaFlow(t *testing.T) {
 	// Arrange
-	app := apptest.NewApp(t, func(cfg *bootstrap.Config) {
+	f := newFileApp(t, func(cfg *bootstrap.Config) {
 		cfg.AppURL = "https://music.example.com/sound"
 	})
-	request := func(method, path string, body []byte, authenticated bool) *httptest.ResponseRecorder {
-		t.Helper()
-		rec := httptest.NewRecorder()
-		req := httptest.NewRequest(method, path, bytes.NewReader(body))
-		if authenticated {
-			req.Header.Set("Authorization", "Bearer "+app.Config.APIKey)
-		}
-		if method == http.MethodPost {
-			req.Header.Set("Content-Type", "application/json")
-		}
-		app.Router.ServeHTTP(rec, req)
-		return rec
-	}
-
-	created := request(http.MethodPost, "/api/v1/tracks", []byte(`{"title":"Song","artist":"Artist","duration_seconds":42}`), true)
-	require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
-	var track struct {
-		Data struct {
-			ID string `json:"id"`
-		} `json:"data"`
-	}
-	require.NoError(t, json.Unmarshal(created.Body.Bytes(), &track))
-
-	started := request(http.MethodPost, "/api/v1/tracks/"+track.Data.ID+"/audio/uploads", []byte(`{"filename":"song.wav"}`), true)
-	require.Equal(t, http.StatusCreated, started.Code, started.Body.String())
-	var upload struct {
-		Data struct {
-			FileID string `json:"file_id"`
-			URL    string `json:"upload_url"`
-		} `json:"data"`
-	}
-	require.NoError(t, json.Unmarshal(started.Body.Bytes(), &upload))
-	putURL, err := url.Parse(upload.Data.URL)
+	trackID := f.createTrack()
+	fileID, uploadURL := f.startUpload("/api/v1/tracks/"+trackID+"/audio/uploads", "song.wav")
+	putURL, err := url.Parse(uploadURL)
 	require.NoError(t, err)
-	require.Equal(t, "https://music.example.com/sound/media/"+upload.Data.FileID, putURL.Scheme+"://"+putURL.Host+putURL.Path)
+	require.Equal(t, "https://music.example.com/sound/media/"+fileID, putURL.Scheme+"://"+putURL.Host+putURL.Path)
 
-	wav := testWAV()
-	require.Equal(t, http.StatusCreated, request(http.MethodPut, "/media/"+upload.Data.FileID+"?"+putURL.RawQuery, wav, false).Code)
-	confirm := request(http.MethodPost, "/api/v1/tracks/"+track.Data.ID+"/audio/uploads/"+upload.Data.FileID+"/confirm", nil, true)
-	require.Equal(t, http.StatusOK, confirm.Code, confirm.Body.String())
+	require.Equal(t, http.StatusCreated, f.media(http.MethodPut, "/media/"+fileID+"?"+putURL.RawQuery, testkit.ValidWAV()).Code)
+	testkit.Request(t, f.api, http.MethodPost, "/api/v1/tracks/"+trackID+"/audio/uploads/"+fileID+"/confirm", nil, http.StatusOK)
 
 	// Act
-	audioRec := request(http.MethodGet, "/api/v1/tracks/"+track.Data.ID+"/audio", nil, true)
+	audio := testkit.DecodeSuccess[struct {
+		URL       string    `json:"url"`
+		ExpiresAt time.Time `json:"expires_at"`
+	}](t, testkit.Request(t, f.api, http.MethodGet, "/api/v1/tracks/"+trackID+"/audio", nil, http.StatusOK))
 
 	// Assert
-	require.Equal(t, http.StatusOK, audioRec.Code, audioRec.Body.String())
-	var audio struct {
-		Data struct {
-			URL       string    `json:"url"`
-			ExpiresAt time.Time `json:"expires_at"`
-		} `json:"data"`
-	}
-	require.NoError(t, json.Unmarshal(audioRec.Body.Bytes(), &audio))
-	require.True(t, audio.Data.ExpiresAt.After(time.Now()))
-	readURL, err := url.Parse(audio.Data.URL)
+	require.True(t, audio.ExpiresAt.After(time.Now()))
+	readURL, err := url.Parse(audio.URL)
 	require.NoError(t, err)
 	var objectKey string
-	require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, upload.Data.FileID).Scan(&objectKey))
+	require.NoError(t, f.app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, fileID).Scan(&objectKey))
 	require.Equal(t, "https://music.example.com/sound/media/private/"+objectKey, readURL.Scheme+"://"+readURL.Host+readURL.Path)
 	require.NotEmpty(t, readURL.Query().Get("signature"))
 
-	require.Equal(t, http.StatusForbidden, request(http.MethodGet, "/media/"+upload.Data.FileID, nil, false).Code)
-	require.Equal(t, http.StatusForbidden, request(http.MethodGet, "/media/private/"+objectKey, nil, false).Code)
+	require.Equal(t, http.StatusForbidden, f.media(http.MethodGet, "/media/"+fileID, nil).Code)
+	require.Equal(t, http.StatusForbidden, f.media(http.MethodGet, "/media/private/"+objectKey, nil).Code)
 	rangeRequest := httptest.NewRequest(http.MethodGet, "/media/private/"+objectKey+"?"+readURL.RawQuery, nil)
 	rangeRequest.Header.Set("Range", "bytes=0-3")
 	rangeResponse := httptest.NewRecorder()
-	app.Router.ServeHTTP(rangeResponse, rangeRequest)
+	f.app.Router.ServeHTTP(rangeResponse, rangeRequest)
 	require.Equal(t, http.StatusPartialContent, rangeResponse.Code)
 	require.Equal(t, "RIFF", rangeResponse.Body.String())
-	legacyRange := httptest.NewRequest(http.MethodGet, "/media/"+upload.Data.FileID+"?"+readURL.RawQuery, nil)
+	legacyRange := httptest.NewRequest(http.MethodGet, "/media/"+fileID+"?"+readURL.RawQuery, nil)
 	legacyRange.Header.Set("Range", "bytes=0-3")
 	legacyResponse := httptest.NewRecorder()
-	app.Router.ServeHTTP(legacyResponse, legacyRange)
+	f.app.Router.ServeHTTP(legacyResponse, legacyRange)
 	require.Equal(t, http.StatusPartialContent, legacyResponse.Code)
-	require.True(t, strings.HasPrefix(audio.Data.URL, "https://music.example.com/sound/media/private/"))
+	require.True(t, strings.HasPrefix(audio.URL, "https://music.example.com/sound/media/private/"))
 }
 
 func TestNewUploadsUsePublicAndPrivateBuckets(t *testing.T) {
-	app := apptest.NewApp(t)
-	request := func(method, path string, body []byte) *httptest.ResponseRecorder {
+	f := newFileApp(t)
+	start := func(path string, payload map[string]any) string {
 		t.Helper()
-		rec := httptest.NewRecorder()
-		req := httptest.NewRequest(method, path, bytes.NewReader(body))
-		req.Header.Set("Authorization", "Bearer "+app.Config.APIKey)
-		if method == http.MethodPost {
-			req.Header.Set("Content-Type", "application/json")
-		}
-		app.Router.ServeHTTP(rec, req)
-		return rec
+		created := testkit.DecodeSuccess[struct {
+			ID string `json:"id"`
+		}](t, testkit.Request(t, f.api, http.MethodPost, path, payload, http.StatusCreated))
+		return created.ID
 	}
-	start := func(path, payload string) string {
+	uploadBucket := func(startPath, filename string) (string, string) {
 		t.Helper()
-		rec := request(http.MethodPost, path, []byte(payload))
-		require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
-		var created struct {
-			Data struct {
-				ID string `json:"id"`
-			} `json:"data"`
-		}
-		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &created))
-		return created.Data.ID
-	}
-	uploadBucket := func(startPath, payload string) (string, string) {
-		t.Helper()
-		rec := request(http.MethodPost, startPath, []byte(payload))
-		require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
-		var upload struct {
-			Data struct {
-				FileID string `json:"file_id"`
-			} `json:"data"`
-		}
-		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &upload))
+		fileID, _ := f.startUpload(startPath, filename)
 		var bucket, objectKey string
-		require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT bucket, object_key FROM files WHERE id = ?`, upload.Data.FileID).Scan(&bucket, &objectKey))
+		require.NoError(t, f.app.Pool.QueryRowContext(t.Context(), `SELECT bucket, object_key FROM files WHERE id = ?`, fileID).Scan(&bucket, &objectKey))
 		return bucket, objectKey
 	}
 
 	t.Run("should store new track audio in the private bucket", func(t *testing.T) {
 		// Arrange
-		trackID := start("/api/v1/tracks", `{"title":"Song","artist":"Artist"}`)
+		trackID := start("/api/v1/tracks", map[string]any{"title": "Song", "artist": "Artist"})
 
 		// Act
-		bucket, objectKey := uploadBucket("/api/v1/tracks/"+trackID+"/audio/uploads", `{"filename":"song.wav"}`)
+		bucket, objectKey := uploadBucket("/api/v1/tracks/"+trackID+"/audio/uploads", "song.wav")
 
 		// Assert
 		require.Equal(t, "private", bucket)
@@ -250,14 +173,14 @@ func TestNewUploadsUsePublicAndPrivateBuckets(t *testing.T) {
 	})
 	t.Run("should store new covers in the public bucket", func(t *testing.T) {
 		// Arrange
-		trackID := start("/api/v1/tracks", `{"title":"Song","artist":"Artist"}`)
-		playlistID := start("/api/v1/playlists", `{"name":"Mix"}`)
-		collectionID := start("/api/v1/collections", `{"name":"Album","type":"album"}`)
+		trackID := start("/api/v1/tracks", map[string]any{"title": "Song", "artist": "Artist"})
+		playlistID := start("/api/v1/playlists", map[string]any{"name": "Mix"})
+		collectionID := start("/api/v1/collections", map[string]any{"name": "Album", "type": "album"})
 
 		// Act
-		trackBucket, trackKey := uploadBucket("/api/v1/tracks/"+trackID+"/cover/uploads", `{"filename":"cover.webp"}`)
-		playlistBucket, playlistKey := uploadBucket("/api/v1/playlists/"+playlistID+"/cover/uploads", `{"filename":"cover.webp"}`)
-		collectionBucket, collectionKey := uploadBucket("/api/v1/collections/"+collectionID+"/cover/uploads", `{"filename":"cover.webp"}`)
+		trackBucket, trackKey := uploadBucket("/api/v1/tracks/"+trackID+"/cover/uploads", "cover.webp")
+		playlistBucket, playlistKey := uploadBucket("/api/v1/playlists/"+playlistID+"/cover/uploads", "cover.webp")
+		collectionBucket, collectionKey := uploadBucket("/api/v1/collections/"+collectionID+"/cover/uploads", "cover.webp")
 
 		// Assert
 		require.Equal(t, "public", trackBucket)
@@ -270,105 +193,64 @@ func TestNewUploadsUsePublicAndPrivateBuckets(t *testing.T) {
 }
 
 func TestReadyFilesPublishReadablePaths(t *testing.T) {
-	app := apptest.NewApp(t)
-	storageRoot := app.Config.FileStorageRoot
-	request := func(method, path string, body []byte, authenticated bool) *httptest.ResponseRecorder {
-		t.Helper()
-		return authenticatedRequest(t, app, method, path, body, authenticated)
-	}
+	f := newFileApp(t)
+	storageRoot := f.app.Config.FileStorageRoot
 
 	t.Run("should publish verified track audio under the private bucket", func(t *testing.T) {
 		// Arrange
-		created := request(http.MethodPost, "/api/v1/tracks", []byte(`{"title":"Song","artist":"Artist"}`), true)
-		require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
-		var track struct {
-			Data struct {
-				ID string `json:"id"`
-			} `json:"data"`
-		}
-		require.NoError(t, json.Unmarshal(created.Body.Bytes(), &track))
-		started := request(http.MethodPost, "/api/v1/tracks/"+track.Data.ID+"/audio/uploads", []byte(`{"filename":"song.mp3"}`), true)
-		require.Equal(t, http.StatusCreated, started.Code, started.Body.String())
-		var upload struct {
-			Data struct {
-				FileID string `json:"file_id"`
-				URL    string `json:"upload_url"`
-			} `json:"data"`
-		}
-		require.NoError(t, json.Unmarshal(started.Body.Bytes(), &upload))
-		require.Equal(t, http.StatusCreated, request(http.MethodPut, upload.Data.URL, testWAV(), false).Code)
+		trackID := f.createTrack()
+		fileID, uploadURL := f.startUpload("/api/v1/tracks/"+trackID+"/audio/uploads", "song.mp3")
+		require.Equal(t, http.StatusCreated, f.media(http.MethodPut, uploadURL, testkit.ValidWAV()).Code)
 		var pendingKey string
-		require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, upload.Data.FileID).Scan(&pendingKey))
+		require.NoError(t, f.app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, fileID).Scan(&pendingKey))
 		_, err := os.Stat(filepath.Join(storageRoot, "private", pendingKey+".wav"))
 		require.ErrorIs(t, err, os.ErrNotExist)
 
 		// Act
-		confirm := request(http.MethodPost, "/api/v1/tracks/"+track.Data.ID+"/audio/uploads/"+upload.Data.FileID+"/confirm", nil, true)
+		testkit.Request(t, f.api, http.MethodPost, "/api/v1/tracks/"+trackID+"/audio/uploads/"+fileID+"/confirm", nil, http.StatusOK)
 
 		// Assert
-		require.Equal(t, http.StatusOK, confirm.Code, confirm.Body.String())
 		var objectKey string
-		require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, upload.Data.FileID).Scan(&objectKey))
+		require.NoError(t, f.app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, fileID).Scan(&objectKey))
 		require.Equal(t, pendingKey+".wav", objectKey)
 		published := filepath.Join(storageRoot, "private", filepath.FromSlash(objectKey))
 		info, err := os.Stat(published)
 		require.NoError(t, err)
 		require.False(t, info.IsDir())
-		require.Equal(t, int64(len(testWAV())), info.Size())
+		require.Equal(t, int64(len(testkit.ValidWAV())), info.Size())
 	})
 
 	t.Run("should publish verified covers under the public bucket", func(t *testing.T) {
 		// Arrange
-		image, err := base64.StdEncoding.DecodeString(coverWebP)
-		require.NoError(t, err)
-		created := request(http.MethodPost, "/api/v1/tracks", []byte(`{"title":"Song","artist":"Artist"}`), true)
-		require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
-		var track struct {
-			Data struct {
-				ID string `json:"id"`
-			} `json:"data"`
-		}
-		require.NoError(t, json.Unmarshal(created.Body.Bytes(), &track))
+		image := testkit.CoverWebPBytes(t)
+		trackID := f.createTrack()
+		fileID, uploadURL := f.startUpload("/api/v1/tracks/"+trackID+"/cover/uploads", "cover.png")
+		require.Equal(t, http.StatusCreated, f.media(http.MethodPut, uploadURL, image).Code)
 
-		started := request(http.MethodPost, "/api/v1/tracks/"+track.Data.ID+"/cover/uploads", []byte(`{"filename":"cover.png"}`), true)
-		require.Equal(t, http.StatusCreated, started.Code, started.Body.String())
-		var upload struct {
-			Data struct {
-				FileID string `json:"file_id"`
-				URL    string `json:"upload_url"`
-			} `json:"data"`
-		}
-		require.NoError(t, json.Unmarshal(started.Body.Bytes(), &upload))
-		require.Equal(t, http.StatusCreated, request(http.MethodPut, upload.Data.URL, image, false).Code)
 		// Act
-		confirm := request(http.MethodPost, "/api/v1/tracks/"+track.Data.ID+"/cover/uploads/"+upload.Data.FileID+"/confirm", nil, true)
+		testkit.Request(t, f.api, http.MethodPost, "/api/v1/tracks/"+trackID+"/cover/uploads/"+fileID+"/confirm", nil, http.StatusOK)
 
 		// Assert
-		require.Equal(t, http.StatusOK, confirm.Code, confirm.Body.String())
-
 		var objectKey string
-		require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, upload.Data.FileID).Scan(&objectKey))
-		require.Regexp(t, `^tracks/`+track.Data.ID+`/cover/[^/]+\.webp$`, objectKey)
-		_, err = os.Stat(filepath.Join(storageRoot, "public", filepath.FromSlash(objectKey)))
+		require.NoError(t, f.app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, fileID).Scan(&objectKey))
+		require.Regexp(t, `^tracks/`+trackID+`/cover/[^/]+\.webp$`, objectKey)
+		_, err := os.Stat(filepath.Join(storageRoot, "public", filepath.FromSlash(objectKey)))
 		require.NoError(t, err)
-		require.Equal(t, http.StatusOK, request(http.MethodGet, "/media/"+upload.Data.FileID, nil, false).Code)
+		require.Equal(t, http.StatusOK, f.media(http.MethodGet, "/media/"+fileID, nil).Code)
 
 		for _, kind := range []string{"playlists", "collections"} {
-			payload := []byte(`{"name":"Mix"}`)
+			payload := map[string]any{"name": "Mix"}
 			if kind == "collections" {
-				payload = []byte(`{"name":"Album","type":"album"}`)
+				payload = map[string]any{"name": "Album", "type": "album"}
 			}
-			created = request(http.MethodPost, "/api/v1/"+kind, payload, true)
-			require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
-			require.NoError(t, json.Unmarshal(created.Body.Bytes(), &track))
-			started = request(http.MethodPost, "/api/v1/"+kind+"/"+track.Data.ID+"/cover/uploads", []byte(`{"filename":"cover.webp"}`), true)
-			require.Equal(t, http.StatusCreated, started.Code, started.Body.String())
-			require.NoError(t, json.Unmarshal(started.Body.Bytes(), &upload))
-			require.Equal(t, http.StatusCreated, request(http.MethodPut, upload.Data.URL, image, false).Code)
-			confirm = request(http.MethodPost, "/api/v1/"+kind+"/"+track.Data.ID+"/cover/uploads/"+upload.Data.FileID+"/confirm", nil, true)
-			require.Equal(t, http.StatusOK, confirm.Code, confirm.Body.String())
-			require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, upload.Data.FileID).Scan(&objectKey))
-			require.Regexp(t, `^`+kind+`/`+track.Data.ID+`/cover/[^/]+\.webp$`, objectKey)
+			created := testkit.DecodeSuccess[struct {
+				ID string `json:"id"`
+			}](t, testkit.Request(t, f.api, http.MethodPost, "/api/v1/"+kind, payload, http.StatusCreated))
+			coverID, coverURL := f.startUpload("/api/v1/"+kind+"/"+created.ID+"/cover/uploads", "cover.webp")
+			require.Equal(t, http.StatusCreated, f.media(http.MethodPut, coverURL, image).Code)
+			testkit.Request(t, f.api, http.MethodPost, "/api/v1/"+kind+"/"+created.ID+"/cover/uploads/"+coverID+"/confirm", nil, http.StatusOK)
+			require.NoError(t, f.app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, coverID).Scan(&objectKey))
+			require.Regexp(t, `^`+kind+`/`+created.ID+`/cover/[^/]+\.webp$`, objectKey)
 			_, err = os.Stat(filepath.Join(storageRoot, "public", filepath.FromSlash(objectKey)))
 			require.NoError(t, err)
 		}
@@ -376,21 +258,19 @@ func TestReadyFilesPublishReadablePaths(t *testing.T) {
 }
 
 func TestCurrentFilesUseReadableLayout(t *testing.T) {
-	app := apptest.NewApp(t)
-	storageRoot := app.Config.FileStorageRoot
+	f := newFileApp(t)
+	storageRoot := f.app.Config.FileStorageRoot
 	// Arrange
 	fileID := "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 	bucket, objectKey := "public", "tracks/legacy/cover/old.webp"
 	require.NoError(t, os.MkdirAll(filepath.Join(storageRoot, "public", "tracks", "legacy", "cover"), 0o700))
 	require.NoError(t, os.WriteFile(filepath.Join(storageRoot, "public", "tracks", "legacy", "cover", "old.webp"), []byte("legacy-cover"), 0o600))
-	_, err := app.Pool.ExecContext(t.Context(), `INSERT INTO files(id,bucket,object_key,original_name,allowed_media_types,byte_limit,state,created_at,confirmation_deadline,verified_media_type,actual_size) VALUES(?,?,?,?,?,?,?,?,?,?,?)`, fileID, bucket, objectKey, "cover.webp", `["image/webp"]`, 100, "ready", 1, 2, "image/webp", 12)
+	_, err := f.app.Pool.ExecContext(t.Context(), `INSERT INTO files(id,bucket,object_key,original_name,allowed_media_types,byte_limit,state,created_at,confirmation_deadline,verified_media_type,actual_size) VALUES(?,?,?,?,?,?,?,?,?,?,?)`, fileID, bucket, objectKey, "cover.webp", `["image/webp"]`, 100, "ready", 1, 2, "image/webp", 12)
 	require.NoError(t, err)
 
 	// Act
-	rec := httptest.NewRecorder()
-	app.Router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/media/"+fileID, nil))
-	pathBased := httptest.NewRecorder()
-	app.Router.ServeHTTP(pathBased, httptest.NewRequest(http.MethodGet, "/media/public/"+objectKey, nil))
+	rec := f.media(http.MethodGet, "/media/"+fileID, nil)
+	pathBased := f.media(http.MethodGet, "/media/public/"+objectKey, nil)
 
 	// Assert
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())

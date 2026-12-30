@@ -1,6 +1,7 @@
 package http_test
 
 import (
+	"context"
 	"net/http"
 	"testing"
 	"time"
@@ -12,6 +13,7 @@ import (
 	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/sqlite"
 	playlisthttp "github.com/larb26656/My-sound/backend/internal/modules/playlist/adapter/http"
 	playlistsqlite "github.com/larb26656/My-sound/backend/internal/modules/playlist/adapter/sqlite"
+	"github.com/larb26656/My-sound/backend/internal/modules/playlist/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/playlist/service"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
@@ -42,15 +44,27 @@ type playlistDetailData struct {
 type playlistHTTPFixture struct {
 	router *gin.Engine
 	pool   *database.Pool
+	repo   *playlistsqlite.Repository
 }
 
 func newPlaylistRouter(t *testing.T) playlistHTTPFixture {
 	t.Helper()
 	pool := testkit.NewDatabase(t)
 	library := librarysvc.New(tracksqlite.NewRepository(pool), collectionsqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool), nil, pool)
+	repo := playlistsqlite.NewRepository(pool)
 	router := httpx.NewRouter()
-	playlisthttp.NewHandler(service.New(playlistsqlite.NewRepository(pool), library, pool)).RegisterRoutes(router.Group(playlistsPath))
-	return playlistHTTPFixture{router: router, pool: pool}
+	playlisthttp.NewHandler(service.New(repo, library, pool)).RegisterRoutes(router.Group(playlistsPath))
+	return playlistHTTPFixture{router: router, pool: pool, repo: repo}
+}
+
+func persistPlaylist(t *testing.T, repo *playlistsqlite.Repository, id, name string, createdAt time.Time) {
+	t.Helper()
+	playlist, err := domain.New(name, nil, createdAt)
+	require.NoError(t, err)
+	playlist.ID = id
+	playlist.CreatedAt = createdAt
+	playlist.UpdatedAt = createdAt
+	require.NoError(t, repo.Create(context.Background(), playlist))
 }
 
 func playlistPath(id string) string { return playlistsPath + "/" + id }
@@ -106,6 +120,36 @@ func TestCreatePlaylist(t *testing.T) {
 
 		// Assert
 		require.Equal(t, "VALIDATION", failure.Code)
+	})
+}
+
+func TestListPlaylists(t *testing.T) {
+	t.Run("should return an empty list when none exist", func(t *testing.T) {
+		// Arrange
+		client := newPlaylistRouter(t).router
+
+		// Act
+		listed := testkit.DecodeSuccess[[]playlistData](t, testkit.Request(t, client, http.MethodGet, playlistsPath, nil, http.StatusOK))
+
+		// Assert
+		require.NotNil(t, listed)
+		require.Empty(t, listed)
+	})
+
+	t.Run("should return the newest playlists first", func(t *testing.T) {
+		// Arrange
+		fixture := newPlaylistRouter(t)
+		base := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+		persistPlaylist(t, fixture.repo, "older", "Older", base)
+		persistPlaylist(t, fixture.repo, "newer", "Newer", base.Add(time.Hour))
+
+		// Act
+		listed := testkit.DecodeSuccess[[]playlistData](t, testkit.Request(t, fixture.router, http.MethodGet, playlistsPath, nil, http.StatusOK))
+
+		// Assert
+		require.Equal(t, []string{"newer", "older"}, []string{listed[0].ID, listed[1].ID})
+		require.Equal(t, "Newer", listed[0].Name)
+		require.Equal(t, "Older", listed[1].Name)
 	})
 }
 
