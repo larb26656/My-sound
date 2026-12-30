@@ -38,3 +38,24 @@ func (s *Service) List(ctx context.Context) ([]*domain.RadioStation, error) {
 	}
 	return stations, nil
 }
+
+func (s *Service) Edit(ctx context.Context, id string, input EditRadioStationInput) (*domain.RadioStation, error) {
+	station, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("load radio station for edit: %w", err)
+	}
+	if err := station.Edit(input.Name, input.StreamURL); err != nil {
+		return nil, fmt.Errorf("edit radio station: %w", err)
+	}
+	if err := s.repo.Update(ctx, station); err != nil {
+		return nil, fmt.Errorf("save radio station: %w", err)
+	}
+	return station, nil
+}
+
+func (s *Service) Delete(ctx context.Context, id string) error {
+	if err := s.repo.Delete(ctx, id); err != nil {
+		return fmt.Errorf("delete radio station: %w", err)
+	}
+	return nil
+}

@@ -13,8 +13,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Player } from "#/features/player/Player";
 import { TracksPage } from "#/features/tracks/TracksPage";
-import type { RadioStation } from "#/lib/api/radio";
-import { okJson } from "#/lib/api/test-helpers";
+import type { EditRadioStationInput, RadioStation } from "#/lib/api/radio";
+import { failJson, okJson } from "#/lib/api/test-helpers";
 import { usePlayerStore } from "#/stores/player";
 import { RadioPage } from "./RadioPage";
 
@@ -135,13 +135,32 @@ function stubApi(
 	stations: RadioStation[] = [jazz, ambient],
 	trackAudio = async () => okJson({ url: trackUrl }),
 ) {
-	const fetcher = vi.fn(async (url: string) => {
-		if (url === "/api/v1/radio-stations") return okJson(stations);
-		if (url === "/api/v1/tracks/one/audio") return trackAudio();
-		if (url.startsWith("/api/v1/tracks"))
-			return okJson([{ id: "one", title: "Song", artist: "Artist" }]);
-		throw new Error(`Unexpected request: ${url}`);
-	});
+	let saved = stations;
+	const fetcher = vi.fn(
+		async (
+			url: string,
+			init?: RequestInit,
+		): Promise<ReturnType<typeof okJson> | ReturnType<typeof failJson>> => {
+			if (url === "/api/v1/radio-stations") return okJson(saved);
+			const target = saved.find(
+				({ id }) => url === `/api/v1/radio-stations/${id}`,
+			);
+			if (target && init?.method === "PUT") {
+				const input = JSON.parse(String(init.body)) as EditRadioStationInput;
+				const edited = { ...target, ...input };
+				saved = saved.map((item) => (item === target ? edited : item));
+				return okJson(edited);
+			}
+			if (target && init?.method === "DELETE") {
+				saved = saved.filter((item) => item !== target);
+				return okJson(undefined, undefined, 204);
+			}
+			if (url === "/api/v1/tracks/one/audio") return trackAudio();
+			if (url.startsWith("/api/v1/tracks"))
+				return okJson([{ id: "one", title: "Song", artist: "Artist" }]);
+			throw new Error(`Unexpected request: ${url}`);
+		},
+	);
 	vi.stubGlobal("fetch", fetcher);
 	return fetcher;
 }
@@ -182,6 +201,41 @@ async function openFullPlayer(name: string) {
 		screen.getByRole("button", { name: `Open player for ${name}` }),
 	);
 	return within(await screen.findByRole("dialog", { name: "Now playing" }));
+}
+
+async function openDialog(trigger: string, title: string) {
+	await userEvent.click(await screen.findByRole("button", { name: trigger }));
+	return within(await screen.findByRole("dialog", { name: title }));
+}
+
+function waitForDialogToClose() {
+	return waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+}
+
+async function editStation(
+	current: RadioStation,
+	changes: Partial<EditRadioStationInput>,
+) {
+	const dialog = await openDialog(`Edit ${current.name}`, "Edit radio station");
+	for (const [label, value] of [
+		["Name", changes.name],
+		["Stream URL", changes.stream_url],
+	] as const) {
+		if (value === undefined) continue;
+		await userEvent.clear(dialog.getByLabelText(label));
+		await userEvent.paste(value);
+	}
+	await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
+	await waitForDialogToClose();
+}
+
+async function deleteStation(current: RadioStation) {
+	const dialog = await openDialog(
+		`Delete ${current.name}`,
+		"Delete radio station?",
+	);
+	await userEvent.click(dialog.getByRole("button", { name: "Delete station" }));
+	await waitForDialogToClose();
 }
 
 beforeEach(() => {
@@ -398,40 +452,110 @@ describe("Radio playback", () => {
 	});
 });
 
-describe("Player interface for the selected station", () => {
-	test("should show a new name without interrupting the stream", async () => {
+describe("Editing and deleting the selected station", () => {
+	test("should show the new name in the Player without interrupting the stream", async () => {
 		stubApi();
 		renderPage();
 		const audio = await selectSource("Jazz FM");
 		await waitFor(() => expect(audio.paused).toBe(false));
 
-		act(() => usePlayerStore.getState().renameRadioStation("ambient", "Other"));
+		await editStation(ambient, { name: "Other" });
 		expect(
 			screen.getByRole("button", { name: "Open player for Jazz FM" }),
 		).toBeTruthy();
 
-		act(() =>
-			usePlayerStore.getState().renameRadioStation("jazz", "Late Jazz"),
-		);
-		expect(
+		await editStation(jazz, { name: "Late Jazz" });
+		const miniPlayer = within(
 			screen.getByRole("button", { name: "Open player for Late Jazz" }),
-		).toBeTruthy();
+		);
+		expect(miniPlayer.getByText("Late Jazz")).toBeTruthy();
 		expect(media.connections).toEqual([jazz.stream_url]);
 		expect(audio.paused).toBe(false);
 	});
 
-	test("should stop playback and clear the Player only for the selected station", async () => {
+	test("should keep the active stream until the station is selected again after its URL changes", async () => {
+		const newUrl = "https://radio.example.com/new";
 		stubApi();
 		renderPage();
 		const audio = await selectSource("Jazz FM");
 		await waitFor(() => expect(audio.paused).toBe(false));
 
-		act(() => usePlayerStore.getState().clearRadioStation("ambient"));
+		await editStation(jazz, { stream_url: newUrl });
+		expect(await screen.findByText(newUrl)).toBeTruthy();
+		expect(audio.getAttribute("src")).toBe(jazz.stream_url);
+		expect(media.connections).toEqual([jazz.stream_url]);
 		expect(audio.paused).toBe(false);
 
-		act(() => usePlayerStore.getState().clearRadioStation("jazz"));
+		await selectSource("Jazz FM");
+		await waitFor(() =>
+			expect(media.connections).toEqual([jazz.stream_url, newUrl]),
+		);
+		expect(audio.getAttribute("src")).toBe(newUrl);
+		expect(audio.paused).toBe(false);
+	});
+
+	test("should stop playback and clear the Player only when the selected station is deleted", async () => {
+		stubApi();
+		renderPage();
+		const audio = await selectSource("Jazz FM");
+		await waitFor(() => expect(audio.paused).toBe(false));
+
+		await deleteStation(ambient);
+		expect(
+			screen.getByRole("button", { name: "Open player for Jazz FM" }),
+		).toBeTruthy();
+		expect(audio.paused).toBe(false);
+
+		await deleteStation(jazz);
 		expect(screen.queryByRole("button", { name: /^Open player/ })).toBeNull();
 		expect(audio.paused).toBe(true);
 		expect(audio.getAttribute("src")).toBeNull();
+	});
+
+	test("should play the new URL on reselection even when refreshing the list fails", async () => {
+		const newUrl = "https://radio.example.com/new";
+		const fetcher = stubApi();
+		renderPage();
+		const audio = await selectSource("Jazz FM");
+		await waitFor(() => expect(audio.paused).toBe(false));
+		const respond = fetcher.getMockImplementation();
+		fetcher.mockImplementation(async (url, init) => {
+			if (!respond) throw new Error("Missing API stub");
+			if (init?.method === "PUT") return respond(url, init);
+			return failJson(500, { code: "INTERNAL_SERVER_ERROR" });
+		});
+
+		await editStation(jazz, { stream_url: newUrl });
+		await selectSource("Jazz FM");
+
+		await waitFor(() =>
+			expect(media.connections).toEqual([jazz.stream_url, newUrl]),
+		);
+	});
+
+	test("should keep playing when deleting the selected station fails", async () => {
+		const fetcher = stubApi();
+		renderPage();
+		const audio = await selectSource("Jazz FM");
+		await waitFor(() => expect(audio.paused).toBe(false));
+		const dialog = await openDialog("Delete Jazz FM", "Delete radio station?");
+		fetcher.mockResolvedValueOnce(
+			failJson(500, {
+				code: "INTERNAL_SERVER_ERROR",
+				message: "Could not delete",
+			}),
+		);
+
+		await userEvent.click(
+			dialog.getByRole("button", { name: "Delete station" }),
+		);
+		await dialog.findByRole("alert");
+		await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+		await waitForDialogToClose();
+
+		expect(
+			screen.getByRole("button", { name: "Open player for Jazz FM" }),
+		).toBeTruthy();
+		expect(audio.paused).toBe(false);
 	});
 });

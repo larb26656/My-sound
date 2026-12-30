@@ -475,6 +475,21 @@
                 ],
                 "type": "object"
             },
+            "internal_modules_radio_adapter_http.editRadioStationRequest": {
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "stream_url": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name",
+                    "stream_url"
+                ],
+                "type": "object"
+            },
             "internal_modules_radio_adapter_http.radioStationResponse": {
                 "properties": {
                     "created_at": {
@@ -1479,6 +1494,132 @@
                     }
                 ],
                 "summary": "Create a radio station",
+                "tags": [
+                    "Radio"
+                ]
+            }
+        },
+        "/api/v1/radio-stations/{id}": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Radio station ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Delete a radio station",
+                "tags": [
+                    "Radio"
+                ]
+            },
+            "put": {
+                "parameters": [
+                    {
+                        "description": "Radio station ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/internal_modules_radio_adapter_http.editRadioStationRequest",
+                                "summary": "request",
+                                "description": "Radio station"
+                            }
+                        }
+                    },
+                    "description": "Radio station",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_radio_adapter_http_radioStationResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Edit a radio station",
                 "tags": [
                     "Radio"
                 ]

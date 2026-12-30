@@ -7,8 +7,11 @@ import { AppMenuButton } from "#/components/layout/AppMenuButton";
 import { PageContainer } from "#/components/layout/PageContainer";
 import { Button } from "#/components/ui/button";
 import { useRadioStations } from "#/hooks/queries";
+import type { RadioStation } from "#/lib/api/radio";
 import { usePlayerStore } from "#/stores/player";
 import { CreateRadioStationDialog } from "./CreateRadioStationDialog";
+import { DeleteRadioStationDialog } from "./DeleteRadioStationDialog";
+import { EditRadioStationDialog } from "./EditRadioStationDialog";
 import { RadioStationRow } from "./RadioStationRow";
 
 export function RadioPage() {
@@ -17,6 +20,8 @@ export function RadioPage() {
 		(state) => state.selectRadioStation,
 	);
 	const [createOpen, setCreateOpen] = useState(false);
+	const [stationToEdit, setStationToEdit] = useState<RadioStation>();
+	const [stationToDelete, setStationToDelete] = useState<RadioStation>();
 
 	return (
 		<>
@@ -67,6 +72,8 @@ export function RadioPage() {
 								key={station.id}
 								station={station}
 								onPlay={selectRadioStation}
+								onEdit={setStationToEdit}
+								onDelete={setStationToDelete}
 							/>
 						))}
 					</ul>
@@ -75,6 +82,14 @@ export function RadioPage() {
 			<CreateRadioStationDialog
 				open={createOpen}
 				onOpenChange={setCreateOpen}
+			/>
+			<EditRadioStationDialog
+				station={stationToEdit}
+				onClose={() => setStationToEdit(undefined)}
+			/>
+			<DeleteRadioStationDialog
+				station={stationToDelete}
+				onClose={() => setStationToDelete(undefined)}
 			/>
 		</>
 	);

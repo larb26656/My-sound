@@ -32,6 +32,17 @@ func NewRadioStation(name, streamURL string, now time.Time) (*RadioStation, erro
 	}, nil
 }
 
+// Edit replaces the station's name and stream URL, applying the same rules as creation.
+func (s *RadioStation) Edit(name, streamURL string) error {
+	name, streamURL, err := normalizeDetails(name, streamURL)
+	if err != nil {
+		return err
+	}
+	s.name = name
+	s.streamURL = streamURL
+	return nil
+}
+
 // normalizeDetails trims and validates the details a user supplies.
 func normalizeDetails(name, streamURL string) (string, string, error) {
 	name = strings.TrimSpace(name)

@@ -71,6 +71,29 @@ func listRadioStations(t *testing.T, client http.Handler) []radioStationData {
 	return testkit.DecodeSuccess[[]radioStationData](t, testkit.Request(t, client, http.MethodGet, radioStationsPath, nil, http.StatusOK))
 }
 
+// invalidRadioStationInputs lists bodies that both creation and editing reject.
+var invalidRadioStationInputs = []struct {
+	name string
+	body any
+}{
+	{"malformed JSON", "{"},
+	{"missing name", map[string]string{"stream_url": "https://radio.example.com/live"}},
+	{"blank name", radioStationBody("  \t ", "https://radio.example.com/live")},
+	{"missing stream URL", map[string]string{"name": "Jazz FM"}},
+	{"blank stream URL", radioStationBody("Jazz FM", "   ")},
+	{"relative URL", radioStationBody("Jazz FM", "/live")},
+	{"URL without scheme", radioStationBody("Jazz FM", "radio.example.com/live")},
+	{"scheme-relative URL", radioStationBody("Jazz FM", "//radio.example.com/live")},
+	{"non-HTTP scheme", radioStationBody("Jazz FM", "ftp://radio.example.com/live")},
+	{"opaque URL", radioStationBody("Jazz FM", "http:live")},
+	{"URL without host", radioStationBody("Jazz FM", "http:///live")},
+	{"URL with only a port", radioStationBody("Jazz FM", "http://:8000/live")},
+	{"invalid port", radioStationBody("Jazz FM", "http://radio.example.com:abc/live")},
+	{"port out of range", radioStationBody("Jazz FM", "http://radio.example.com:70000/live")},
+	{"whitespace inside URL", radioStationBody("Jazz FM", "http://radio.example.com/my live")},
+	{"malformed escape", radioStationBody("Jazz FM", "http://radio.example.com/%zz")},
+}
+
 func TestCreateRadioStation(t *testing.T) {
 	t.Run("should save the station and return its details", func(t *testing.T) {
 		// Arrange
@@ -99,30 +122,8 @@ func TestCreateRadioStation(t *testing.T) {
 	})
 
 	t.Run("should reject invalid input", func(t *testing.T) {
-		const validURL = "https://radio.example.com/live"
-		cases := []struct {
-			name string
-			body any
-		}{
-			{"malformed JSON", "{"},
-			{"missing name", map[string]string{"stream_url": validURL}},
-			{"blank name", radioStationBody("  \t ", validURL)},
-			{"missing stream URL", map[string]string{"name": "Jazz FM"}},
-			{"blank stream URL", radioStationBody("Jazz FM", "   ")},
-			{"relative URL", radioStationBody("Jazz FM", "/live")},
-			{"URL without scheme", radioStationBody("Jazz FM", "radio.example.com/live")},
-			{"scheme-relative URL", radioStationBody("Jazz FM", "//radio.example.com/live")},
-			{"non-HTTP scheme", radioStationBody("Jazz FM", "ftp://radio.example.com/live")},
-			{"opaque URL", radioStationBody("Jazz FM", "http:live")},
-			{"URL without host", radioStationBody("Jazz FM", "http:///live")},
-			{"URL with only a port", radioStationBody("Jazz FM", "http://:8000/live")},
-			{"invalid port", radioStationBody("Jazz FM", "http://radio.example.com:abc/live")},
-			{"port out of range", radioStationBody("Jazz FM", "http://radio.example.com:70000/live")},
-			{"whitespace inside URL", radioStationBody("Jazz FM", "http://radio.example.com/my live")},
-			{"malformed escape", radioStationBody("Jazz FM", "http://radio.example.com/%zz")},
-		}
 		client := newRadioClient(t)
-		for _, tc := range cases {
+		for _, tc := range invalidRadioStationInputs {
 			t.Run(tc.name, func(t *testing.T) {
 				// Act
 				failure := testkit.DecodeFailure(t, testkit.Request(t, client, http.MethodPost, radioStationsPath, tc.body, http.StatusBadRequest))
@@ -264,5 +265,115 @@ func TestListRadioStations(t *testing.T) {
 
 		// Assert
 		require.Equal(t, []radioStationData{created}, stations)
+	})
+}
+
+func radioStationPath(id string) string { return radioStationsPath + "/" + id }
+
+func TestEditRadioStation(t *testing.T) {
+	t.Run("should save the new details and keep the ID and creation time", func(t *testing.T) {
+		// Arrange
+		client := newRadioClient(t)
+		created := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
+
+		// Act
+		edited := testkit.DecodeSuccess[radioStationData](t, testkit.Request(t, client, http.MethodPut, radioStationPath(created.ID), radioStationBody(" Late Jazz ", " http://radio.example.com:8000/new "), http.StatusOK))
+
+		// Assert
+		want := radioStationData{ID: created.ID, Name: "Late Jazz", StreamURL: "http://radio.example.com:8000/new", CreatedAt: created.CreatedAt}
+		require.Equal(t, want, edited)
+		require.Equal(t, []radioStationData{want}, listRadioStations(t, client))
+	})
+
+	t.Run("should reject the request when credentials are missing", func(t *testing.T) {
+		// Arrange
+		app, client := newRadioApp(t)
+		created := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
+
+		// Act
+		testkit.Request(t, app.Router, http.MethodPut, radioStationPath(created.ID), radioStationBody("Late Jazz", "https://radio.example.com/new"), http.StatusUnauthorized)
+
+		// Assert
+		require.Equal(t, []radioStationData{created}, listRadioStations(t, client))
+	})
+
+	t.Run("should reject invalid input and keep the saved station", func(t *testing.T) {
+		client := newRadioClient(t)
+		created := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
+		for _, tc := range invalidRadioStationInputs {
+			t.Run(tc.name, func(t *testing.T) {
+				// Act
+				failure := testkit.DecodeFailure(t, testkit.Request(t, client, http.MethodPut, radioStationPath(created.ID), tc.body, http.StatusBadRequest))
+
+				// Assert
+				require.Equal(t, "VALIDATION", failure.Code)
+				require.Equal(t, []radioStationData{created}, listRadioStations(t, client))
+			})
+		}
+	})
+
+	t.Run("should allow the name and stream URL of another station", func(t *testing.T) {
+		// Arrange
+		client := newRadioClient(t)
+		first := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
+		second := createRadioStation(t, client, "Ambient FM", "https://radio.example.com/ambient")
+
+		// Act
+		edited := testkit.DecodeSuccess[radioStationData](t, testkit.Request(t, client, http.MethodPut, radioStationPath(second.ID), radioStationBody(first.Name, first.StreamURL), http.StatusOK))
+
+		// Assert
+		want := radioStationData{ID: second.ID, Name: first.Name, StreamURL: first.StreamURL, CreatedAt: second.CreatedAt}
+		require.Equal(t, want, edited)
+		require.ElementsMatch(t, []radioStationData{first, want}, listRadioStations(t, client))
+	})
+
+	t.Run("should return not found when the station does not exist", func(t *testing.T) {
+		// Arrange
+		client := newRadioClient(t)
+
+		// Act
+		failure := testkit.DecodeFailure(t, testkit.Request(t, client, http.MethodPut, radioStationPath("missing"), radioStationBody("Jazz FM", "https://radio.example.com/live"), http.StatusNotFound))
+
+		// Assert
+		require.Equal(t, "NOT_FOUND", failure.Code)
+		require.Empty(t, listRadioStations(t, client))
+	})
+}
+
+func TestDeleteRadioStation(t *testing.T) {
+	t.Run("should remove only the given station", func(t *testing.T) {
+		// Arrange
+		client := newRadioClient(t)
+		removed := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
+		kept := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
+
+		// Act
+		testkit.Request(t, client, http.MethodDelete, radioStationPath(removed.ID), nil, http.StatusNoContent)
+
+		// Assert
+		require.Equal(t, []radioStationData{kept}, listRadioStations(t, client))
+	})
+
+	t.Run("should reject the request when credentials are missing", func(t *testing.T) {
+		// Arrange
+		app, client := newRadioApp(t)
+		created := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
+
+		// Act
+		testkit.Request(t, app.Router, http.MethodDelete, radioStationPath(created.ID), nil, http.StatusUnauthorized)
+
+		// Assert
+		require.Equal(t, []radioStationData{created}, listRadioStations(t, client))
+	})
+
+	t.Run("should return not found when the station does not exist", func(t *testing.T) {
+		// Arrange
+		client := newRadioClient(t)
+
+		// Act
+		failure := testkit.DecodeFailure(t, testkit.Request(t, client, http.MethodDelete, radioStationPath("missing"), nil, http.StatusNotFound))
+
+		// Assert
+		require.Equal(t, "NOT_FOUND", failure.Code)
 	})
 }

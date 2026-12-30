@@ -15,6 +15,8 @@ func NewHandler(svc *service.Service) *Handler { return &Handler{svc: svc} }
 func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	r.POST("", h.create)
 	r.GET("", h.list)
+	r.PUT("/:id", h.edit)
+	r.DELETE("/:id", h.delete)
 }
 
 // @Summary Create a radio station
@@ -58,4 +60,45 @@ func (h *Handler) list(c *gin.Context) {
 		result = append(result, toResponse(station))
 	}
 	c.JSON(http.StatusOK, httpx.Success(result))
+}
+
+// @Summary Edit a radio station
+// @Tags Radio
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Radio station ID"
+// @Param request body editRadioStationRequest true "Radio station"
+// @Success 200 {object} httpx.SuccessResponse[radioStationResponse]
+// @Failure 400 {object} httpx.ErrorResponse
+// @Failure 401 {object} httpx.ErrorResponse
+// @Failure 404 {object} httpx.ErrorResponse
+// @Router /api/v1/radio-stations/{id} [put]
+func (h *Handler) edit(c *gin.Context) {
+	var req editRadioStationRequest
+	if !httpx.BindJSON(c, &req) {
+		return
+	}
+	station, err := h.svc.Edit(c.Request.Context(), c.Param("id"), service.EditRadioStationInput{Name: req.Name, StreamURL: req.StreamURL})
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.JSON(http.StatusOK, httpx.Success(toResponse(station)))
+}
+
+// @Summary Delete a radio station
+// @Tags Radio
+// @Security BearerAuth
+// @Param id path string true "Radio station ID"
+// @Success 204
+// @Failure 401 {object} httpx.ErrorResponse
+// @Failure 404 {object} httpx.ErrorResponse
+// @Router /api/v1/radio-stations/{id} [delete]
+func (h *Handler) delete(c *gin.Context) {
+	if err := h.svc.Delete(c.Request.Context(), c.Param("id")); err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.Status(http.StatusNoContent)
 }

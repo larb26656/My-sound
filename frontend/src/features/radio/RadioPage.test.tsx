@@ -9,11 +9,18 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import type { CreateRadioStationInput, RadioStation } from "#/lib/api/radio";
+import type {
+	CreateRadioStationInput,
+	EditRadioStationInput,
+	RadioStation,
+} from "#/lib/api/radio";
 import { failJson, okJson } from "#/lib/api/test-helpers";
 import { RadioPage } from "./RadioPage";
 
-type ApiResponse = ReturnType<typeof okJson> | ReturnType<typeof failJson>;
+type ApiResponse =
+	| ReturnType<typeof okJson>
+	| ReturnType<typeof failJson>
+	| { ok: true; status: 204 };
 
 const endpoint = "/api/v1/radio-stations";
 
@@ -38,6 +45,16 @@ function stubRadioApi(initial: RadioStation[] = []) {
 				const created = { ...station(`new-${stations.length}`, ""), ...input };
 				stations.unshift(created);
 				return okJson(created, undefined, 201);
+			}
+			const index = stations.findIndex(({ id }) => url === `${endpoint}/${id}`);
+			if (index >= 0 && method === "PUT") {
+				const input = JSON.parse(String(init?.body)) as EditRadioStationInput;
+				stations[index] = { ...stations[index], ...input };
+				return okJson(stations[index]);
+			}
+			if (index >= 0 && method === "DELETE") {
+				stations.splice(index, 1);
+				return { ok: true, status: 204 };
 			}
 			throw new Error(`Unexpected request: ${method} ${url}`);
 		},
@@ -70,6 +87,44 @@ async function openCreateDialog(trigger = "Add radio station") {
 		cancel: () =>
 			userEvent.click(dialog.getByRole("button", { name: "Cancel" })),
 	};
+}
+
+async function openEditDialog(stationName: string) {
+	await userEvent.click(
+		await screen.findByRole("button", { name: `Edit ${stationName}` }),
+	);
+	const dialog = within(
+		await screen.findByRole("dialog", { name: "Edit radio station" }),
+	);
+	return {
+		name: dialog.getByLabelText<HTMLInputElement>("Name"),
+		streamUrl: dialog.getByLabelText<HTMLInputElement>("Stream URL"),
+		submit: () =>
+			userEvent.click(dialog.getByRole("button", { name: "Save changes" })),
+		cancel: () =>
+			userEvent.click(dialog.getByRole("button", { name: "Cancel" })),
+	};
+}
+
+async function openDeleteDialog(stationName: string) {
+	await userEvent.click(
+		await screen.findByRole("button", { name: `Delete ${stationName}` }),
+	);
+	const dialog = within(
+		await screen.findByRole("dialog", { name: "Delete radio station?" }),
+	);
+	return {
+		dialog,
+		confirm: () =>
+			userEvent.click(dialog.getByRole("button", { name: "Delete station" })),
+		cancel: () =>
+			userEvent.click(dialog.getByRole("button", { name: "Cancel" })),
+	};
+}
+
+async function replaceValue(input: HTMLInputElement, value: string) {
+	await userEvent.clear(input);
+	await userEvent.paste(value);
 }
 
 function waitForDialogToClose() {
@@ -227,5 +282,151 @@ describe("RadioPage", () => {
 		expect(reopened.name.value).toBe("");
 		expect(reopened.streamUrl.value).toBe("");
 		expect(screen.queryByRole("alert")).toBeNull();
+	});
+});
+
+describe("Editing a radio station", () => {
+	test("should save the new name and stream URL", async () => {
+		const fetcher = stubRadioApi([station("a", "Jazz FM")]);
+		renderPage();
+
+		const form = await openEditDialog("Jazz FM");
+		expect(form.name.value).toBe("Jazz FM");
+		expect(form.streamUrl.value).toBe("https://radio.example.com/a");
+		await replaceValue(form.name, "Late Jazz");
+		await replaceValue(form.streamUrl, "http://radio.example.com/late");
+		await form.submit();
+
+		await waitForDialogToClose();
+		expect((await screen.findByRole("listitem")).textContent).toBe(
+			"Late Jazzhttp://radio.example.com/late",
+		);
+		expect(fetcher).toHaveBeenCalledWith(
+			`${endpoint}/a`,
+			expect.objectContaining({
+				method: "PUT",
+				body: JSON.stringify({
+					name: "Late Jazz",
+					stream_url: "http://radio.example.com/late",
+				}),
+			}),
+		);
+	});
+
+	test("should reject an invalid stream URL", async () => {
+		const fetcher = stubRadioApi([station("a", "Jazz FM")]);
+		renderPage();
+
+		const form = await openEditDialog("Jazz FM");
+		await replaceValue(form.streamUrl, "ftp://radio.example.com/live");
+		await form.submit();
+
+		expect(
+			await screen.findByText("Enter a valid HTTP or HTTPS URL"),
+		).toBeTruthy();
+		expect(fetcher).toHaveBeenCalledTimes(1);
+	});
+
+	test("should report a failed save and keep the input for a retry", async () => {
+		const fetcher = stubRadioApi([station("a", "Jazz FM")]);
+		renderPage();
+		const form = await openEditDialog("Jazz FM");
+		fetcher.mockResolvedValueOnce(
+			failJson(400, { code: "VALIDATION", message: "Station was rejected" }),
+		);
+
+		await replaceValue(form.name, "Late Jazz");
+		await replaceValue(form.streamUrl, "http://radio.example.com/late");
+		await form.submit();
+
+		expect((await screen.findByRole("alert")).textContent).toBe(
+			"Station was rejected",
+		);
+		expect(form.name.value).toBe("Late Jazz");
+		expect(form.streamUrl.value).toBe("http://radio.example.com/late");
+
+		await form.submit();
+		await waitForDialogToClose();
+		expect(await screen.findByText("Late Jazz")).toBeTruthy();
+	});
+
+	test("should discard unsaved changes and errors when cancelled", async () => {
+		const fetcher = stubRadioApi([station("a", "Jazz FM")]);
+		renderPage();
+		const form = await openEditDialog("Jazz FM");
+		fetcher.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+		await replaceValue(form.name, "Late Jazz");
+		await form.submit();
+		await screen.findByRole("alert");
+
+		await form.cancel();
+		await waitForDialogToClose();
+
+		const reopened = await openEditDialog("Jazz FM");
+		expect(reopened.name.value).toBe("Jazz FM");
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+});
+
+describe("Deleting a radio station", () => {
+	test("should remove the station after confirmation", async () => {
+		const fetcher = stubRadioApi([
+			station("b", "Jazz FM"),
+			station("a", "Ambient FM"),
+		]);
+		renderPage();
+
+		const confirmation = await openDeleteDialog("Jazz FM");
+		expect(confirmation.dialog.getByText(/Jazz FM/)).toBeTruthy();
+		expect(fetcher).toHaveBeenCalledTimes(1);
+		await confirmation.confirm();
+
+		await waitForDialogToClose();
+		const items = await screen.findAllByRole("listitem");
+		expect(items).toHaveLength(1);
+		expect(items[0].textContent).toContain("Ambient FM");
+		expect(fetcher).toHaveBeenCalledWith(
+			`${endpoint}/b`,
+			expect.objectContaining({ method: "DELETE" }),
+		);
+	});
+
+	test("should keep the station when the confirmation is cancelled", async () => {
+		const fetcher = stubRadioApi([station("a", "Jazz FM")]);
+		renderPage();
+
+		const confirmation = await openDeleteDialog("Jazz FM");
+		await confirmation.cancel();
+
+		await waitForDialogToClose();
+		expect(screen.getByText("Jazz FM")).toBeTruthy();
+		expect(fetcher).toHaveBeenCalledTimes(1);
+	});
+
+	test("should show the empty state after the last station is deleted", async () => {
+		stubRadioApi([station("a", "Jazz FM")]);
+		renderPage();
+
+		const confirmation = await openDeleteDialog("Jazz FM");
+		await confirmation.confirm();
+
+		await waitForDialogToClose();
+		expect(await screen.findByText("No radio stations yet")).toBeTruthy();
+	});
+
+	test("should report a failed deletion and allow another attempt", async () => {
+		const fetcher = stubRadioApi([station("a", "Jazz FM")]);
+		renderPage();
+		const confirmation = await openDeleteDialog("Jazz FM");
+		fetcher.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+		await confirmation.confirm();
+
+		expect((await confirmation.dialog.findByRole("alert")).textContent).toBe(
+			"Could not delete this radio station. Please try again.",
+		);
+		await confirmation.confirm();
+		await waitForDialogToClose();
+		expect(await screen.findByText("No radio stations yet")).toBeTruthy();
 	});
 });
