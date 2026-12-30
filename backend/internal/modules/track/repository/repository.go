@@ -11,6 +11,8 @@ import (
 // Repository persists tracks.
 type Repository interface {
 	List(ctx context.Context, position *TrackListCursor, limit int) ([]*domain.Track, error)
+	// ListByIDs returns the Tracks that exist among ids, in no particular order.
+	ListByIDs(ctx context.Context, ids []string) ([]*domain.Track, error)
 	Create(ctx context.Context, track *domain.Track) error
 	GetByID(ctx context.Context, id string) (*domain.Track, error)
 	UpdateMetadata(ctx context.Context, track *domain.Track) error

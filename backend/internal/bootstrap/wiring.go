@@ -66,6 +66,8 @@ func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
 
 	trackService := tracksvc.New(tracksqlite.NewRepository(pool)).WithFiles(files, pool)
 	playbackService := playbacksvc.New(playbacksqlite.NewRepository(pool), trackService, pool)
+	collectionService := collectionsvc.New(collectionsqlite.NewRepository(pool), trackService, pool)
+	trackService.WithCollections(collectionService)
 
 	return dependencies{
 		auth:         authService,
@@ -74,7 +76,7 @@ func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
 		playback:     playbackService,
 		playlists:    playlistservice.New(playlistsqlite.NewRepository(pool), trackService, pool).WithFiles(files),
 		radio:        radiosvc.New(radiosqlite.NewRepository(pool)),
-		collections:  collectionsvc.New(collectionsqlite.NewRepository(pool)),
+		collections:  collectionService,
 		authenticate: middleware.Authenticate(cfg.Auth.JWTSecret, cfg.APIKey),
 	}, nil
 }

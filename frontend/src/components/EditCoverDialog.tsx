@@ -11,7 +11,7 @@ import {
 	DialogTitle,
 } from "#/components/ui/dialog";
 import { removeCover, uploadCover } from "#/lib/api/covers";
-import { playlistKeys, trackKeys } from "#/lib/query-keys";
+import { collectionKeys, playlistKeys, trackKeys } from "#/lib/query-keys";
 
 export function EditCoverDialog({
 	open,
@@ -60,6 +60,7 @@ export function EditCoverDialog({
 			await Promise.all([
 				client.invalidateQueries({ queryKey: playlistKeys.all }),
 				client.invalidateQueries({ queryKey: trackKeys.all }),
+				client.invalidateQueries({ queryKey: collectionKeys.all }),
 			]);
 			onOpenChange(false);
 		} catch (caught) {

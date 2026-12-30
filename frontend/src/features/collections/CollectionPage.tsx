@@ -6,6 +6,7 @@ import { Button } from "#/components/ui/button";
 import { useCollection } from "#/hooks/queries";
 import { isApiError } from "#/lib/api";
 import { CollectionDetail } from "./CollectionDetail";
+import { CollectionTracks } from "./CollectionTracks";
 
 export function CollectionPage({ collectionId }: { collectionId: string }) {
 	const collectionQuery = useCollection(collectionId);
@@ -55,7 +56,9 @@ export function CollectionPage({ collectionId }: { collectionId: string }) {
 						}
 					/>
 				) : (
-					<CollectionDetail collection={collection} />
+					<CollectionDetail collection={collection}>
+						<CollectionTracks key={collection.id} collection={collection} />
+					</CollectionDetail>
 				)}
 			</PageContainer>
 		</>

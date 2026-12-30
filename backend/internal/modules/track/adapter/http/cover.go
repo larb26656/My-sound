@@ -47,7 +47,7 @@ func (h *Handler) confirmCoverUpload(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(toResponse(t)))
+	h.respond(c, http.StatusOK, t)
 }
 
 // @Summary Remove a track cover

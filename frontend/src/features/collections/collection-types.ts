@@ -6,6 +6,10 @@ type CollectionTypeInfo = {
 	noun: string;
 	summary: string;
 	missingName: string;
+	/** What the Collection's Tracks are called, in singular and plural. */
+	item: string;
+	items: string;
+	itemsHeading: string;
 	Icon: LucideIcon;
 };
 
@@ -21,6 +25,9 @@ export const collectionTypeInfo: Record<CollectionType, CollectionTypeInfo> = {
 		noun: "album",
 		summary: "A set of music tracks",
 		missingName: "Please enter an album name",
+		item: "track",
+		items: "tracks",
+		itemsHeading: "Tracks",
 		Icon: Disc3,
 	},
 	show: {
@@ -28,6 +35,15 @@ export const collectionTypeInfo: Record<CollectionType, CollectionTypeInfo> = {
 		noun: "show",
 		summary: "Episodes of an ongoing program",
 		missingName: "Please enter a show name",
+		item: "episode",
+		items: "episodes",
+		itemsHeading: "Episodes",
 		Icon: Podcast,
 	},
 };
+
+/** Format a count such as "1 episode" or "3 tracks". */
+export function countItems(type: CollectionType, count: number) {
+	const { item, items } = collectionTypeInfo[type];
+	return `${count} ${count === 1 ? item : items}`;
+}

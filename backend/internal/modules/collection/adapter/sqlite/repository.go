@@ -32,7 +32,9 @@ func (r *Repository) Create(ctx context.Context, c *domain.Collection) error {
 	return nil
 }
 
-const selectCollection = `SELECT id, name, description, type, created_at, updated_at FROM collections`
+const collectionColumns = `id, name, description, type, created_at, updated_at`
+
+const selectCollection = `SELECT ` + collectionColumns + ` FROM collections`
 
 type scanner interface{ Scan(dest ...any) error }
 

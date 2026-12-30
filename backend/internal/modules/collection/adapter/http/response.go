@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/larb26656/My-sound/backend/internal/modules/collection/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/collection/service"
 )
 
 type collectionResponse struct {
@@ -23,5 +24,44 @@ func toResponse(c *domain.Collection) collectionResponse {
 		Type:        c.Type(),
 		CreatedAt:   c.CreatedAt(),
 		UpdatedAt:   c.UpdatedAt(),
+	}
+}
+
+type collectionDetailResponse struct {
+	collectionResponse
+	Tracks []collectionTrackResponse `json:"tracks" binding:"required"`
+}
+
+type collectionTrackResponse struct {
+	ID              string  `json:"id" binding:"required"`
+	Title           string  `json:"title" binding:"required"`
+	Artist          string  `json:"artist" binding:"required"`
+	CoverURL        *string `json:"cover_url" binding:"required" extensions:"x-nullable"`
+	DurationSeconds int     `json:"duration_seconds" binding:"required"`
+	State           string  `json:"state" binding:"required" enums:"draft,ready"`
+	// Position in the manual order, starting at 0. Gaps can remain after removals.
+	Position int `json:"position" binding:"required"`
+	// AddedAt is when the Track most recently entered this Collection.
+	AddedAt time.Time `json:"added_at" binding:"required"`
+}
+
+func toDetailResponse(d *service.Detail) collectionDetailResponse {
+	tracks := make([]collectionTrackResponse, 0, len(d.Tracks))
+	for _, t := range d.Tracks {
+		tracks = append(tracks, toTrackResponse(t))
+	}
+	return collectionDetailResponse{collectionResponse: toResponse(d.Collection), Tracks: tracks}
+}
+
+func toTrackResponse(t service.MemberTrack) collectionTrackResponse {
+	return collectionTrackResponse{
+		ID:              t.Track.ID,
+		Title:           t.Track.Title,
+		Artist:          t.Track.Artist,
+		CoverURL:        t.Track.CoverURL,
+		DurationSeconds: t.Track.DurationSeconds,
+		State:           t.Track.State,
+		Position:        t.Membership.Position(),
+		AddedAt:         t.Membership.AddedAt(),
 	}
 }

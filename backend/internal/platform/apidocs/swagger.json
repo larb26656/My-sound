@@ -160,10 +160,34 @@
                 },
                 "type": "object"
             },
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionDetailResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/internal_modules_collection_adapter_http.collectionDetailResponse"
+                    },
+                    "meta": {},
+                    "success": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
             "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionResponse": {
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/internal_modules_collection_adapter_http.collectionResponse"
+                    },
+                    "meta": {},
+                    "success": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionTrackResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/internal_modules_collection_adapter_http.collectionTrackResponse"
                     },
                     "meta": {},
                     "success": {
@@ -338,6 +362,63 @@
                 },
                 "type": "object"
             },
+            "internal_modules_collection_adapter_http.addTrackRequest": {
+                "properties": {
+                    "move_from_collection_id": {
+                        "description": "Collection the Track is expected to leave. Required to move a Track that belongs to another Collection.",
+                        "type": "string"
+                    },
+                    "track_id": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "track_id"
+                ],
+                "type": "object"
+            },
+            "internal_modules_collection_adapter_http.collectionDetailResponse": {
+                "properties": {
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "tracks": {
+                        "items": {
+                            "$ref": "#/components/schemas/internal_modules_collection_adapter_http.collectionTrackResponse"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_collection_domain.Type"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "description",
+                    "id",
+                    "name",
+                    "tracks",
+                    "type",
+                    "updated_at"
+                ],
+                "type": "object"
+            },
             "internal_modules_collection_adapter_http.collectionResponse": {
                 "properties": {
                     "created_at": {
@@ -369,6 +450,54 @@
                     "name",
                     "type",
                     "updated_at"
+                ],
+                "type": "object"
+            },
+            "internal_modules_collection_adapter_http.collectionTrackResponse": {
+                "properties": {
+                    "added_at": {
+                        "description": "AddedAt is when the Track most recently entered this Collection.",
+                        "type": "string"
+                    },
+                    "artist": {
+                        "type": "string"
+                    },
+                    "cover_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "duration_seconds": {
+                        "type": "integer"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "position": {
+                        "description": "Position in the manual order, starting at 0. Gaps can remain after removals.",
+                        "type": "integer"
+                    },
+                    "state": {
+                        "enum": [
+                            "draft",
+                            "ready"
+                        ],
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "added_at",
+                    "artist",
+                    "cover_url",
+                    "duration_seconds",
+                    "id",
+                    "position",
+                    "state",
+                    "title"
                 ],
                 "type": "object"
             },
@@ -666,6 +795,29 @@
                 ],
                 "type": "object"
             },
+            "internal_modules_track_adapter_http.trackCollectionResponse": {
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "enum": [
+                            "album",
+                            "show"
+                        ],
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "type"
+                ],
+                "type": "object"
+            },
             "internal_modules_track_adapter_http.trackResponse": {
                 "properties": {
                     "artist": {
@@ -676,6 +828,16 @@
                     },
                     "audio_key": {
                         "type": "string"
+                    },
+                    "collection": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/internal_modules_track_adapter_http.trackCollectionResponse"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     },
                     "cover_url": {
                         "type": [
@@ -984,7 +1146,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionDetailResponse"
                                 }
                             }
                         },
@@ -1006,7 +1168,135 @@
                         "BearerAuth": []
                     }
                 ],
-                "summary": "Get collection",
+                "summary": "Get collection with its tracks",
+                "tags": [
+                    "Collections"
+                ]
+            }
+        },
+        "/api/v1/collections/{id}/tracks": {
+            "post": {
+                "description": "A Track in another Collection is rejected with 409 TRACK_IN_ANOTHER_COLLECTION and error.detail.collection {id, name, type} unless move_from_collection_id names that Collection.",
+                "parameters": [
+                    {
+                        "description": "Collection ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/internal_modules_collection_adapter_http.addTrackRequest",
+                                "summary": "request",
+                                "description": "Track"
+                            }
+                        }
+                    },
+                    "description": "Track",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionTrackResponse"
+                                }
+                            }
+                        },
+                        "description": "Created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Add a ready track to the end of a collection",
+                "tags": [
+                    "Collections"
+                ]
+            }
+        },
+        "/api/v1/collections/{id}/tracks/{trackId}": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Collection ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Track ID",
+                        "in": "path",
+                        "name": "trackId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Remove a track from a collection without deleting the track",
                 "tags": [
                     "Collections"
                 ]

@@ -3,6 +3,7 @@ package sqlite
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -100,6 +101,18 @@ func (r *Repository) List(ctx context.Context, position *repository.TrackListCur
 	}
 	query += ` ORDER BY created_at DESC, id ASC LIMIT ?`
 	args = append(args, limit)
+	return r.queryTracks(ctx, query, args...)
+}
+
+func (r *Repository) ListByIDs(ctx context.Context, ids []string) ([]*domain.Track, error) {
+	encoded, err := json.Marshal(ids)
+	if err != nil {
+		return nil, fmt.Errorf("encode track IDs: %w", err)
+	}
+	return r.queryTracks(ctx, `SELECT id, title, artist, cover_key, audio_key, duration_seconds, state, created_at, updated_at, audio_file_id, cover_file_id FROM tracks WHERE id IN (SELECT value FROM json_each(?))`, string(encoded))
+}
+
+func (r *Repository) queryTracks(ctx context.Context, query string, args ...any) ([]*domain.Track, error) {
 	rows, err := r.q.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list tracks: %w", err)

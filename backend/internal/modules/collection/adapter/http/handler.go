@@ -16,6 +16,8 @@ func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	r.POST("", h.create)
 	r.GET("", h.list)
 	r.GET("/:id", h.get)
+	r.POST("/:id/tracks", h.addTrack)
+	r.DELETE("/:id/tracks/:trackId", h.removeTrack)
 }
 
 // @Summary Create collection
@@ -42,21 +44,21 @@ func (h *Handler) create(c *gin.Context) {
 	c.JSON(http.StatusCreated, httpx.Success(toResponse(collection)))
 }
 
-// @Summary Get collection
+// @Summary Get collection with its tracks
 // @Tags Collections
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "Collection ID"
-// @Success 200 {object} httpx.SuccessResponse[collectionResponse]
+// @Success 200 {object} httpx.SuccessResponse[collectionDetailResponse]
 // @Failure 404 {object} httpx.ErrorResponse
 // @Router /api/v1/collections/{id} [get]
 func (h *Handler) get(c *gin.Context) {
-	collection, err := h.svc.GetByID(c.Request.Context(), c.Param("id"))
+	detail, err := h.svc.GetDetail(c.Request.Context(), c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(toResponse(collection)))
+	c.JSON(http.StatusOK, httpx.Success(toDetailResponse(detail)))
 }
 
 // @Summary List collections

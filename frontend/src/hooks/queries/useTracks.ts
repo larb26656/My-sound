@@ -16,7 +16,7 @@ import {
 	putTrackAudio,
 	startTrackUpload,
 } from "#/lib/api/tracks";
-import { playlistKeys, trackKeys } from "#/lib/query-keys";
+import { collectionKeys, playlistKeys, trackKeys } from "#/lib/query-keys";
 
 export function useTracks(pageSize?: number) {
 	return useInfiniteQuery({
@@ -49,6 +49,7 @@ export function useEditTrack() {
 			await Promise.all([
 				client.invalidateQueries({ queryKey: trackKeys.lists() }),
 				client.invalidateQueries({ queryKey: trackKeys.detail(id) }),
+				client.invalidateQueries({ queryKey: collectionKeys.all }),
 			]);
 		},
 	});
@@ -61,6 +62,7 @@ export function useDeleteTrack() {
 			await Promise.all([
 				client.invalidateQueries({ queryKey: trackKeys.lists() }),
 				client.invalidateQueries({ queryKey: playlistKeys.all }),
+				client.invalidateQueries({ queryKey: collectionKeys.all }),
 			]);
 		},
 	});
@@ -86,6 +88,7 @@ export function useConfirmTrackUpload() {
 			await Promise.all([
 				client.invalidateQueries({ queryKey: trackKeys.lists() }),
 				client.invalidateQueries({ queryKey: trackKeys.detail(id) }),
+				client.invalidateQueries({ queryKey: collectionKeys.all }),
 			]);
 		},
 	});

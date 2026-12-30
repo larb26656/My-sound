@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
+	trackapi "github.com/larb26656/My-sound/backend/internal/modules/track/api"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 
 	"github.com/larb26656/My-sound/backend/internal/modules/track/domain"
@@ -22,6 +23,8 @@ type Service struct {
 	now   func() time.Time
 	files fileapi.Files
 	tx    database.Transactor
+
+	collections trackapi.CollectionMemberships
 }
 
 func New(repo repository.Repository) *Service {

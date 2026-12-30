@@ -11,4 +11,14 @@ type Repository interface {
 	GetByID(ctx context.Context, id string) (*domain.Collection, error)
 	// List returns every Collection, newest first.
 	List(ctx context.Context) ([]*domain.Collection, error)
+
+	// ListMemberships returns a Collection's Memberships in manual order.
+	ListMemberships(ctx context.Context, collectionID string) ([]domain.Membership, error)
+	// CollectionsOfTracks returns the Collection of each given Track, keyed by
+	// Track ID. Tracks without a Collection are absent.
+	CollectionsOfTracks(ctx context.Context, trackIDs []string) (map[string]*domain.Collection, error)
+	// RemoveMembership deletes a Track's Membership in the given Collection.
+	RemoveMembership(ctx context.Context, collectionID, trackID string) error
+	// AddMembership stores a Membership for a Track that has none.
+	AddMembership(ctx context.Context, membership domain.Membership) error
 }

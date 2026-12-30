@@ -8,3 +8,11 @@ type CreateCollectionInput struct {
 	Description *string
 	Type        domain.Type
 }
+
+// AddTrackInput names a Track to place in a Collection.
+type AddTrackInput struct {
+	CollectionID string
+	TrackID      string
+	// MoveFromCollectionID authorizes moving the Track out of that Collection.
+	MoveFromCollectionID string
+}

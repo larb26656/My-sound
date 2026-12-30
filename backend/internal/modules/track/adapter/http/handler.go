@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/larb26656/My-sound/backend/internal/modules/track/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/track/service"
 	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
 )
@@ -45,7 +46,7 @@ func (h *Handler) create(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusCreated, httpx.Success(toResponse(t)))
+	h.respond(c, http.StatusCreated, t)
 }
 
 // @Summary Get a track
@@ -63,7 +64,7 @@ func (h *Handler) get(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(toResponse(t)))
+	h.respond(c, http.StatusOK, t)
 }
 
 // @Summary Edit track metadata
@@ -88,7 +89,7 @@ func (h *Handler) editMetadata(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(toResponse(t)))
+	h.respond(c, http.StatusOK, t)
 }
 
 // @Summary Delete a track from the library
@@ -127,9 +128,14 @@ func (h *Handler) list(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	result := make([]trackResponse, 0, len(tracks))
-	for _, track := range tracks {
-		result = append(result, toResponse(track))
+	views, err := h.svc.Views(c.Request.Context(), tracks)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	result := make([]trackResponse, 0, len(views))
+	for _, view := range views {
+		result = append(result, toResponse(view))
 	}
 	c.JSON(http.StatusOK, httpx.Cursor(result, req.PageSize, next))
 }
@@ -175,7 +181,7 @@ func (h *Handler) confirmAudioUpload(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(toResponse(t)))
+	h.respond(c, http.StatusOK, t)
 }
 
 // @Summary Get a temporary track audio URL
@@ -195,4 +201,13 @@ func (h *Handler) getAudio(c *gin.Context) {
 	}
 	c.Header("Cache-Control", "no-store")
 	c.JSON(http.StatusOK, httpx.Success(audioResponse{URL: read.URL, ExpiresAt: read.ExpiresAt}))
+}
+
+func (h *Handler) respond(c *gin.Context, status int, t *domain.Track) {
+	view, err := h.svc.View(c.Request.Context(), t)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.JSON(status, httpx.Success(toResponse(view)))
 }

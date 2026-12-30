@@ -6,26 +6,29 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, render } from "@testing-library/react";
 import { vi } from "vitest";
-import type { Collection } from "#/lib/api/collections";
+import type { CollectionDetail } from "#/lib/api/collections";
 import { clearTokens, setTokens } from "#/lib/auth/tokens";
 import { routeTree } from "#/routeTree.gen";
+import { usePlayerStore } from "#/stores/player";
 
-export const album: Collection = {
+export const album: CollectionDetail = {
 	id: "album-1",
 	name: "Night Drive",
 	description: "Songs for late evenings",
 	type: "album",
 	created_at: "2026-01-01T00:00:00Z",
 	updated_at: "2026-01-01T00:00:00Z",
+	tracks: [],
 };
 
-export const show: Collection = {
+export const show: CollectionDetail = {
 	id: "show-1",
 	name: "Weekly Talk",
 	description: "Interviews with makers",
 	type: "show",
 	created_at: "2026-01-02T00:00:00Z",
 	updated_at: "2026-01-02T00:00:00Z",
+	tracks: [],
 };
 
 /** Render the app's real routes at `path` with a signed-in session. */
@@ -49,6 +52,14 @@ export function renderAt(path: string) {
 
 export function cleanupRoute() {
 	cleanup();
+	usePlayerStore.setState({
+		track: null,
+		url: null,
+		status: "idle",
+		playing: false,
+		currentTime: 0,
+		duration: 0,
+	});
 	clearTokens();
 	vi.unstubAllGlobals();
 	vi.restoreAllMocks();

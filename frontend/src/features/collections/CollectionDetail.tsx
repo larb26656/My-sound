@@ -1,9 +1,16 @@
+import type { ReactNode } from "react";
 import { Badge } from "#/components/ui/badge";
 import type { Collection } from "#/lib/api/collections";
 import { CollectionArt } from "./CollectionArt";
 import { collectionTypeInfo } from "./collection-types";
 
-export function CollectionDetail({ collection }: { collection: Collection }) {
+export function CollectionDetail({
+	collection,
+	children,
+}: {
+	collection: Collection;
+	children?: ReactNode;
+}) {
 	const { label, noun, Icon } = collectionTypeInfo[collection.type];
 
 	return (
@@ -29,6 +36,7 @@ export function CollectionDetail({ collection }: { collection: Collection }) {
 					{collection.description || `This ${noun} has no description yet.`}
 				</p>
 			</section>
+			{children}
 		</div>
 	);
 }

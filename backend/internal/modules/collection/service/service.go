@@ -7,16 +7,20 @@ import (
 
 	"github.com/larb26656/My-sound/backend/internal/modules/collection/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/collection/repository"
+	trackapi "github.com/larb26656/My-sound/backend/internal/modules/track/api"
+	"github.com/larb26656/My-sound/backend/internal/platform/database"
 )
 
 // Service coordinates Collection operations.
 type Service struct {
-	repo repository.Repository
-	now  func() time.Time
+	repo   repository.Repository
+	tracks trackapi.CollectionTracks
+	tx     database.Transactor
+	now    func() time.Time
 }
 
-func New(repo repository.Repository) *Service {
-	return &Service{repo: repo, now: time.Now}
+func New(repo repository.Repository, tracks trackapi.CollectionTracks, tx database.Transactor) *Service {
+	return &Service{repo: repo, tracks: tracks, tx: tx, now: time.Now}
 }
 
 func (s *Service) Create(ctx context.Context, input CreateCollectionInput) (*domain.Collection, error) {
@@ -26,14 +30,6 @@ func (s *Service) Create(ctx context.Context, input CreateCollectionInput) (*dom
 	}
 	if err := s.repo.Create(ctx, collection); err != nil {
 		return nil, fmt.Errorf("create collection: %w", err)
-	}
-	return collection, nil
-}
-
-func (s *Service) GetByID(ctx context.Context, id string) (*domain.Collection, error) {
-	collection, err := s.repo.GetByID(ctx, id)
-	if err != nil {
-		return nil, fmt.Errorf("get collection: %w", err)
 	}
 	return collection, nil
 }

@@ -47,7 +47,7 @@ test("uses accessible names without visible labels and updates active destinatio
 	expect(
 		screen.getByRole("link", { name: "Home" }).getAttribute("aria-current"),
 	).toBe("page");
-	expect(screen.getAllByRole("link")).toHaveLength(4);
+	expect(screen.getAllByRole("link")).toHaveLength(5);
 	expect(
 		screen.getByRole("link", { name: "Tracks" }).getAttribute("href"),
 	).toBe("/tracks");
