@@ -42,3 +42,5 @@ pnpm-debug.log*
 # Playwright artifacts
 frontend/test-results/
 frontend/playwright-report/
+
+frontend/storybook-static/

@@ -13,6 +13,7 @@
 			"**/.vscode/**/*",
 			"**/index.html",
 			"**/vite.config.ts",
+			"!**/storybook-static/**",
 			"!**/src/routeTree.gen.ts",
 			"!**/src/lib/api/schema.d.ts",
 			"!**/src/styles.css"
