@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
 	libraryrepo "github.com/larb26656/My-sound/backend/internal/modules/library/repository"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
 	"github.com/larb26656/My-sound/backend/internal/platform/cursor"
@@ -42,9 +43,37 @@ func (s *Service) Views(ctx context.Context, tracks []*domain.Track) ([]TrackVie
 		if !ok {
 			return nil, fmt.Errorf("resolve track collections: track %s is missing", t.ID())
 		}
-		views = append(views, viewFromRecord(record))
+		view, err := s.withCoverURLs(ctx, viewFromRecord(record))
+		if err != nil {
+			return nil, err
+		}
+		views = append(views, view)
 	}
 	return views, nil
+}
+
+func (s *Service) withCoverURLs(ctx context.Context, view TrackView) (TrackView, error) {
+	coverURL, err := s.coverURL(ctx, view.Track.CoverFileID())
+	if err != nil {
+		return TrackView{}, err
+	}
+	displayURL, err := s.coverURL(ctx, view.DisplayCoverFileID)
+	if err != nil {
+		return TrackView{}, err
+	}
+	view.CoverURL = coverURL
+	view.DisplayCoverURL = displayURL
+	return view, nil
+}
+
+func (s *Service) coverURL(ctx context.Context, fileID *string) (*string, error) {
+	if fileID == nil {
+		return nil, nil
+	}
+	if s.files == nil {
+		return fileapi.CoverURL(fileID), nil
+	}
+	return s.files.CoverURL(ctx, fileID)
 }
 
 func viewFromRecord(record libraryrepo.TrackView) TrackView {
@@ -90,7 +119,7 @@ func (s *Service) GetByIDView(ctx context.Context, id string) (TrackView, error)
 	if err != nil {
 		return TrackView{}, fmt.Errorf("get track: %w", err)
 	}
-	return viewFromRecord(record), nil
+	return s.withCoverURLs(ctx, viewFromRecord(record))
 }
 
 func (s *Service) ListViews(ctx context.Context, token string, pageSize int) ([]TrackView, string, error) {
@@ -107,7 +136,11 @@ func (s *Service) ListViews(ctx context.Context, token string, pageSize int) ([]
 	}
 	views := make([]TrackView, 0, len(records))
 	for _, record := range records {
-		views = append(views, viewFromRecord(record))
+		view, err := s.withCoverURLs(ctx, viewFromRecord(record))
+		if err != nil {
+			return nil, "", err
+		}
+		views = append(views, view)
 	}
 	return views, next, nil
 }

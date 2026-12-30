@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
 	libraryapi "github.com/larb26656/My-sound/backend/internal/modules/library/api"
 	trackapi "github.com/larb26656/My-sound/backend/internal/modules/library/track/api"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
@@ -67,14 +66,18 @@ func (s *Service) viewsByIDs(ctx context.Context, ids []string) ([]TrackView, er
 	}
 	views := make([]TrackView, 0, len(records))
 	for _, record := range records {
-		views = append(views, viewFromRecord(record))
+		view, err := s.withCoverURLs(ctx, viewFromRecord(record))
+		if err != nil {
+			return nil, err
+		}
+		views = append(views, view)
 	}
 	return views, nil
 }
 
 func playlistTrack(view TrackView) libraryapi.PlaylistTrack {
 	t := view.Track
-	track := libraryapi.PlaylistTrack{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverURL: fileapi.CoverURL(t.CoverFileID()), DisplayCoverURL: fileapi.CoverURL(view.DisplayCoverFileID), DurationSeconds: t.DurationSeconds(), State: string(t.State())}
+	track := libraryapi.PlaylistTrack{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverURL: view.CoverURL, DisplayCoverURL: view.DisplayCoverURL, DurationSeconds: t.DurationSeconds(), State: string(t.State())}
 	if view.Collection != nil {
 		track.Collection = &libraryapi.PlaylistTrackCollection{ID: view.Collection.ID, Name: view.Collection.Name, Type: view.Collection.Type}
 	}
@@ -83,5 +86,5 @@ func playlistTrack(view TrackView) libraryapi.PlaylistTrack {
 
 func collectionTrack(view TrackView) trackapi.CollectionTrack {
 	t := view.Track
-	return trackapi.CollectionTrack{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverURL: fileapi.CoverURL(t.CoverFileID()), DisplayCoverURL: fileapi.CoverURL(view.DisplayCoverFileID), DurationSeconds: t.DurationSeconds(), State: string(t.State())}
+	return trackapi.CollectionTrack{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverURL: view.CoverURL, DisplayCoverURL: view.DisplayCoverURL, DurationSeconds: t.DurationSeconds(), State: string(t.State())}
 }

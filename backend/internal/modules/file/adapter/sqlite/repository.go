@@ -73,6 +73,17 @@ func (r *Repository) GetByID(ctx context.Context, id string) (*domain.File, erro
 	return file, nil
 }
 
+func (r *Repository) GetByLocation(ctx context.Context, bucket, objectKey string) (*domain.File, error) {
+	file, err := scanFile(r.q.QueryRowContext(ctx, `SELECT `+columns+` FROM files WHERE bucket = ? AND object_key = ?`, bucket, objectKey))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, apperr.ResourceNotFound.Wrap(err, "File not found")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get file by location: %w", err)
+	}
+	return file, nil
+}
+
 func (r *Repository) UpdateState(ctx context.Context, file *domain.File) error {
 	if file == nil || (file.State() != domain.Ready && file.State() != domain.Rejected && file.State() != domain.Deleted) {
 		return apperr.InvalidInput.New("A ready, rejected or deleted file is required")

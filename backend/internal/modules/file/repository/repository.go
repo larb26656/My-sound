@@ -13,6 +13,7 @@ type Repository interface {
 	// Create reserves the bucket and object key for a pending File.
 	Create(ctx context.Context, file *domain.File) error
 	GetByID(ctx context.Context, id string) (*domain.File, error)
+	GetByLocation(ctx context.Context, bucket, objectKey string) (*domain.File, error)
 	// UpdateState changes a pending File to ready or rejected, or a ready File
 	// to deleted. A stale transition fails instead of overwriting another one.
 	UpdateState(ctx context.Context, file *domain.File) error

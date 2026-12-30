@@ -61,13 +61,8 @@ func newFixture(t *testing.T) fixture {
 	db := testkit.NewDatabase(t)
 	repo := filesqlite.NewRepository(db)
 	root := t.TempDir()
-	store, err := local.New(root, func(ctx context.Context, id string) (local.File, error) {
-		file, err := repo.GetByID(ctx, id)
-		if err != nil {
-			return local.File{}, err
-		}
-		return local.File{Location: repository.FileLocation{FileID: file.ID(), Bucket: file.Bucket(), ObjectKey: file.ObjectKey()}, State: file.State(), ByteLimit: file.ByteLimit(), MediaType: file.VerifiedMediaType(), Public: file.Bucket() == "public"}, nil
-	})
+	buckets := map[string]bool{"public": true, "private": false}
+	store, err := local.NewWithLookups(root, local.LookupFromRepository(repo, buckets), local.LocationLookupFromRepository(repo, buckets), "")
 	require.NoError(t, err)
 	svc, err := New(repo, store, Config{Buckets: map[string]bool{"public": true, "private": false}, Validators: map[string]Validator{"example": func(_ context.Context, r io.Reader) (string, error) {
 		b, err := io.ReadAll(r)
@@ -114,11 +109,14 @@ func TestGetReadURL(t *testing.T) {
 		read, err := f.service.GetReadURL(context.Background(), api.GetReadURLInput{FileID: u.FileID})
 
 		require.NoError(t, err)
-		require.Equal(t, "/media/"+u.FileID, read.URL)
+		require.Equal(t, "/media/public/covers/public-read.png", read.URL)
 		require.Nil(t, read.ExpiresAt)
 		w := httptest.NewRecorder()
 		f.store.ServeHTTP(w, httptest.NewRequest(http.MethodGet, read.URL, nil))
 		require.Equal(t, http.StatusOK, w.Code)
+		legacy := httptest.NewRecorder()
+		f.store.ServeHTTP(legacy, httptest.NewRequest(http.MethodGet, "/media/"+u.FileID, nil))
+		require.Equal(t, http.StatusOK, legacy.Code)
 	})
 	t.Run("should return an expiring private URL", func(t *testing.T) {
 		f := newFixture(t)
@@ -133,11 +131,14 @@ func TestGetReadURL(t *testing.T) {
 		require.NotNil(t, read.ExpiresAt)
 		parsed, err := url.Parse(read.URL)
 		require.NoError(t, err)
-		require.Equal(t, "/media/"+u.FileID, parsed.Path)
+		require.Equal(t, "/media/private/tracks/private-read.png", parsed.Path)
 		require.NotEmpty(t, parsed.Query().Get("signature"))
 		unsigned := httptest.NewRecorder()
-		f.store.ServeHTTP(unsigned, httptest.NewRequest(http.MethodGet, "/media/"+u.FileID, nil))
+		f.store.ServeHTTP(unsigned, httptest.NewRequest(http.MethodGet, parsed.Path, nil))
 		require.Equal(t, http.StatusForbidden, unsigned.Code)
+		legacy := httptest.NewRecorder()
+		f.store.ServeHTTP(legacy, httptest.NewRequest(http.MethodGet, "/media/"+u.FileID+"?"+parsed.RawQuery, nil))
+		require.Equal(t, http.StatusOK, legacy.Code)
 		w := httptest.NewRecorder()
 		f.store.ServeHTTP(w, httptest.NewRequest(http.MethodGet, read.URL, nil))
 		require.Equal(t, http.StatusOK, w.Code)

@@ -15,9 +15,10 @@ const nonSquareWebP = "UklGRhwAAABXRUJQVlA4TBAAAAAvA0AAAAdQv6hf/wMR0f8A"
 
 func collectionPath(id string) string { return collectionsPath + "/" + id }
 
-func mediaURL(fileID string) *string {
-	url := "/media/" + fileID
-	return &url
+// issuedCoverURL returns the cover URL currently issued for the owner at ownerPath.
+func (f membershipFixture) issuedCoverURL(ownerPath string) *string {
+	f.t.Helper()
+	return f.owner(ownerPath).CoverURL
 }
 
 // media sends an unauthenticated request to the media endpoint.
@@ -50,7 +51,7 @@ func (f membershipFixture) setCover(ownerPath string) *string {
 	f.t.Helper()
 	fileID := f.uploadCover(ownerPath, coverWebP)
 	testkit.Request(f.t, f.api, http.MethodPost, confirmPath(ownerPath, fileID), nil, http.StatusOK)
-	return mediaURL(fileID)
+	return f.issuedCoverURL(ownerPath)
 }
 
 func (f membershipFixture) removeCover(ownerPath string) {
@@ -78,10 +79,11 @@ func TestCollectionCover(t *testing.T) {
 		f := newMembershipFixture(t)
 		want := f.collection("Night Drive")
 		fileID := f.uploadCover(collectionPath(want.ID), coverWebP)
-		want.CoverURL = mediaURL(fileID)
 		// Act
 		confirmed := testkit.DecodeSuccess[collectionData](t, testkit.Request(t, f.api, http.MethodPost, confirmPath(collectionPath(want.ID), fileID), nil, http.StatusOK))
+		want.CoverURL = confirmed.CoverURL
 		// Assert
+		require.NotNil(t, want.CoverURL)
 		require.Equal(t, want, confirmed)
 		require.Equal(t, want, getCollection(t, f.api, want.ID))
 		require.Equal(t, []collectionData{want}, listCollections(t, f.api))
@@ -92,13 +94,14 @@ func TestCollectionCover(t *testing.T) {
 		f := newMembershipFixture(t)
 		album := f.collection("Night Drive")
 		fileID := f.uploadCover(collectionPath(album.ID), coverWebP)
-		testkit.Request(t, f.api, http.MethodPost, confirmPath(collectionPath(album.ID), fileID), nil, http.StatusOK)
+		confirmed := testkit.DecodeSuccess[collectionData](t, testkit.Request(t, f.api, http.MethodPost, confirmPath(collectionPath(album.ID), fileID), nil, http.StatusOK))
+		cover := confirmed.CoverURL
 		// Act
 		testkit.Request(t, f.api, http.MethodPost, confirmPath(collectionPath(album.ID), fileID), nil, http.StatusOK)
 		edited := editCollection(t, f.api, album.ID, map[string]any{"name": "Morning"})
 		// Assert
-		require.Equal(t, mediaURL(fileID), edited.CoverURL)
-		require.Equal(t, mediaURL(fileID), getCollection(t, f.api, album.ID).CoverURL)
+		require.Equal(t, cover, edited.CoverURL)
+		require.Equal(t, cover, getCollection(t, f.api, album.ID).CoverURL)
 		f.requireServed(edited.CoverURL)
 	})
 	t.Run("ReplacesAndRemovesCover", func(t *testing.T) {
@@ -269,10 +272,10 @@ func TestTrackDisplayCover(t *testing.T) {
 		fallback := f.setCover(collectionPath(album.ID))
 		f.add(album.ID, track)
 		fileID := f.uploadCover(trackPath(track), coverWebP)
-		own := mediaURL(fileID)
-		want := trackCoverData{ID: track, CoverURL: own, DisplayCoverURL: own}
 		// Act & Assert
 		confirmed := testkit.DecodeSuccess[trackCoverData](t, testkit.Request(t, f.api, http.MethodPost, confirmPath(trackPath(track), fileID), nil, http.StatusOK))
+		own := confirmed.CoverURL
+		want := trackCoverData{ID: track, CoverURL: own, DisplayCoverURL: own}
 		require.Equal(t, want, confirmed)
 		f.requireCovers(want, playlist, album.ID)
 		f.requireServed(fallback)
@@ -338,8 +341,9 @@ func TestTrackDisplayCover(t *testing.T) {
 		f.removeCover(trackPath(track))
 		testkit.Request(t, f.api, http.MethodDelete, trackPath(track), nil, http.StatusNoContent)
 		// Assert
-		require.Equal(t, mediaURL(fileID), getCollection(t, f.api, album.ID).CoverURL)
-		f.requireServed(mediaURL(fileID))
+		cover := getCollection(t, f.api, album.ID).CoverURL
+		require.NotNil(t, cover)
+		f.requireServed(cover)
 	})
 	t.Run("LeavesPlaylistCoverIndependent", func(t *testing.T) {
 		// Arrange

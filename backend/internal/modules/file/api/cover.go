@@ -1,7 +1,8 @@
 package api
 
-// CoverURL returns the application-controlled read URL of a cover File, or
-// nil when fileID is nil. The endpoint checks the File's state on every read.
+// CoverURL returns a compatibility File ID URL of a cover File, or nil when
+// fileID is nil. Production responses use Files.CoverURL so issued URLs follow
+// the storage adapter. The media handler checks File state on every read.
 func CoverURL(fileID *string) *string {
 	if fileID == nil {
 		return nil

@@ -25,6 +25,14 @@ func New(repo repository.Repository, tracks trackapi.CollectionTracks, files fil
 	return &Service{repo: repo, tracks: tracks, files: files, tx: tx, now: time.Now}
 }
 
+// CoverURL returns the application-controlled read URL of a Collection cover.
+func (s *Service) CoverURL(ctx context.Context, fileID *string) (*string, error) {
+	if fileID == nil {
+		return nil, nil
+	}
+	return s.files.CoverURL(ctx, fileID)
+}
+
 func (s *Service) Create(ctx context.Context, input CreateCollectionInput) (*domain.Collection, error) {
 	collection, err := domain.NewCollection(domain.Details{Name: input.Name, Description: input.Description, Type: input.Type}, s.now())
 	if err != nil {

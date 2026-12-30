@@ -8,6 +8,7 @@ import (
 // Detail is a Collection with its Tracks.
 type Detail struct {
 	Collection *domain.Collection
+	CoverURL   *string
 	Tracks     []MemberTrack
 }
 

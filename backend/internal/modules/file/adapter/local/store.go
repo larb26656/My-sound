@@ -39,14 +39,19 @@ type File struct {
 // It must return an error for an absent File.
 type Lookup func(context.Context, string) (File, error)
 
+// LocationLookup resolves a Bucket and Object Key against the authoritative File records.
+// It must return an error for an absent File.
+type LocationLookup func(context.Context, string, string) (File, error)
+
 // Store implements repository.Store and serves local media requests. One Store
 // instance must be shared by upload handlers and cleanup for a storage root.
 type Store struct {
-	root   string
-	appURL string
-	key    []byte
-	lookup Lookup
-	mu     sync.RWMutex
+	root           string
+	appURL         string
+	key            []byte
+	lookup         Lookup
+	lookupLocation LocationLookup
+	mu             sync.RWMutex
 }
 
 var _ repository.Store = (*Store)(nil)
@@ -54,12 +59,17 @@ var _ repository.Store = (*Store)(nil)
 // New creates a Store using a persistent, private signing key in root.
 // Issued URLs stay origin-relative, matching the local development default.
 func New(root string, lookup Lookup) (*Store, error) {
-	return NewWithAppURL(root, lookup, "")
+	return NewWithLookups(root, lookup, nil, "")
 }
 
 // NewWithAppURL creates a Store that prefixes issued URLs with appURL.
-// An empty appURL keeps origin-relative File ID URLs.
+// An empty appURL keeps origin-relative URLs.
 func NewWithAppURL(root string, lookup Lookup, appURL string) (*Store, error) {
+	return NewWithLookups(root, lookup, nil, appURL)
+}
+
+// NewWithLookups creates a Store that can serve File ID URLs and path-based URLs.
+func NewWithLookups(root string, lookup Lookup, lookupLocation LocationLookup, appURL string) (*Store, error) {
 	if root == "" || lookup == nil {
 		return nil, errors.New("storage root and file lookup are required")
 	}
@@ -77,7 +87,7 @@ func NewWithAppURL(root string, lookup Lookup, appURL string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Store{root: root, appURL: normalized, key: key, lookup: lookup}, nil
+	return &Store{root: root, appURL: normalized, key: key, lookup: lookup, lookupLocation: lookupLocation}, nil
 }
 
 func normalizeAppURL(raw string) (string, error) {
@@ -108,7 +118,15 @@ func normalizeAppURL(raw string) (string, error) {
 }
 
 func (s *Store) mediaURL(fileID, rawQuery string) string {
-	u := "/media/" + fileID
+	return s.absoluteURL("/media/"+fileID, rawQuery)
+}
+
+func (s *Store) readURL(file repository.FileLocation, rawQuery string) string {
+	return s.absoluteURL(mediaPath(file.Bucket, file.ObjectKey), rawQuery)
+}
+
+func (s *Store) absoluteURL(path, rawQuery string) string {
+	u := path
 	if rawQuery != "" {
 		u += "?" + rawQuery
 	}
@@ -116,6 +134,15 @@ func (s *Store) mediaURL(fileID, rawQuery string) string {
 		return u
 	}
 	return s.appURL + u
+}
+
+func mediaPath(bucket, objectKey string) string {
+	parts := append([]string{bucket}, strings.Split(objectKey, "/")...)
+	escaped := make([]string, len(parts))
+	for i, part := range parts {
+		escaped[i] = url.PathEscape(part)
+	}
+	return "/media/" + strings.Join(escaped, "/")
 }
 
 func loadKey(root string) ([]byte, error) {
@@ -354,9 +381,9 @@ func (s *Store) CreateReadURL(ctx context.Context, input repository.ReadURLInput
 		if !validLocation(input.File) {
 			return repository.ReadURL{}, errors.New("invalid file location")
 		}
-		return repository.ReadURL{URL: s.mediaURL(input.File.FileID, "")}, nil
+		return repository.ReadURL{URL: s.readURL(input.File, "")}, nil
 	}
-	u, err := s.signedURL(ctx, input.File, "GET", input.ExpiresAt, 0)
+	u, err := s.signedReadURL(ctx, input.File, input.ExpiresAt)
 	if err != nil {
 		return repository.ReadURL{}, err
 	}
@@ -364,7 +391,23 @@ func (s *Store) CreateReadURL(ctx context.Context, input repository.ReadURLInput
 	return repository.ReadURL{URL: u, ExpiresAt: &expires}, nil
 }
 
+func (s *Store) signedReadURL(ctx context.Context, file repository.FileLocation, expires time.Time) (string, error) {
+	q, err := s.signedQuery(ctx, file, "GET", expires, 0)
+	if err != nil {
+		return "", err
+	}
+	return s.readURL(file, q), nil
+}
+
 func (s *Store) signedURL(ctx context.Context, file repository.FileLocation, method string, expires time.Time, limit int64) (string, error) {
+	q, err := s.signedQuery(ctx, file, method, expires, limit)
+	if err != nil {
+		return "", err
+	}
+	return s.mediaURL(file.FileID, q), nil
+}
+
+func (s *Store) signedQuery(ctx context.Context, file repository.FileLocation, method string, expires time.Time, limit int64) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
@@ -374,7 +417,7 @@ func (s *Store) signedURL(ctx context.Context, file repository.FileLocation, met
 	exp := strconv.FormatInt(expires.Unix(), 10)
 	lim := strconv.FormatInt(limit, 10)
 	q := url.Values{"expires": {exp}, "limit": {lim}, "signature": {s.sign(method, file, exp, lim)}}
-	return s.mediaURL(file.FileID, q.Encode()), nil
+	return q.Encode(), nil
 }
 
 func (s *Store) sign(method string, file repository.FileLocation, exp, limit string) string {
@@ -397,15 +440,12 @@ func (s *Store) authorized(r *http.Request, file repository.FileLocation) (int64
 	return limit, hmac.Equal([]byte(expected), []byte(q.Get("signature")))
 }
 
-// ServeHTTP handles /media/{fileID} PUT and GET requests. The lookup must
-// return current state and policy for every request, including range requests.
+// ServeHTTP handles /media/{fileID} PUT and GET requests and path-based
+// /media/{bucket}/{objectKey} GET requests. Lookups must return current state
+// and policy for every request, including range requests.
 func (s *Store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	id := strings.TrimPrefix(r.URL.Path, "/media/")
-	if r.URL.Path != "/media/"+id {
-		http.NotFound(w, r)
-		return
-	}
-	if _, err := uuid.Parse(id); err != nil {
+	fileID, bucket, objectKey, ok := parseMediaRequest(r.URL.Path)
+	if !ok {
 		http.NotFound(w, r)
 		return
 	}
@@ -417,8 +457,16 @@ func (s *Store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.mu.RLock()
 		defer s.mu.RUnlock()
 	}
-	file, err := s.lookup(r.Context(), id)
-	if err != nil || file.Location.FileID != id || !validLocation(file.Location) {
+	file, err := s.resolve(r.Context(), fileID, bucket, objectKey)
+	if err != nil || !validLocation(file.Location) {
+		http.NotFound(w, r)
+		return
+	}
+	if fileID != "" && file.Location.FileID != fileID {
+		http.NotFound(w, r)
+		return
+	}
+	if bucket != "" && (file.Location.Bucket != bucket || file.Location.ObjectKey != objectKey) {
 		http.NotFound(w, r)
 		return
 	}
@@ -442,6 +490,49 @@ func (s *Store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.serve(w, r, file)
+}
+
+func parseMediaRequest(path string) (fileID, bucket, objectKey string, ok bool) {
+	if !strings.HasPrefix(path, "/media/") {
+		return "", "", "", false
+	}
+	rest := strings.TrimPrefix(path, "/media/")
+	if rest == "" || strings.Contains(rest, `\`) {
+		return "", "", "", false
+	}
+	if !strings.Contains(rest, "/") {
+		if _, err := uuid.Parse(rest); err != nil {
+			return "", "", "", false
+		}
+		return rest, "", "", true
+	}
+	bucket, objectKey, found := strings.Cut(rest, "/")
+	if !found || !validBucket(bucket) || !validObjectKey(objectKey) {
+		return "", "", "", false
+	}
+	return "", bucket, objectKey, true
+}
+
+func validObjectKey(objectKey string) bool {
+	if objectKey == "" || strings.Contains(objectKey, `\`) {
+		return false
+	}
+	for _, part := range strings.Split(objectKey, "/") {
+		if part == "" || part == "." || part == ".." {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *Store) resolve(ctx context.Context, fileID, bucket, objectKey string) (File, error) {
+	if fileID != "" {
+		return s.lookup(ctx, fileID)
+	}
+	if s.lookupLocation == nil {
+		return File{}, errors.New("location lookup is required")
+	}
+	return s.lookupLocation(ctx, bucket, objectKey)
 }
 
 func (s *Store) put(w http.ResponseWriter, r *http.Request, file repository.FileLocation, limit int64) {

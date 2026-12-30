@@ -70,14 +70,14 @@ Vite environment variables are applied when building the frontend; they are not 
 
 ### Local media URLs and `APP_URL`
 
-Leave `APP_URL` unset for local development. The backend then issues origin-relative File ID URLs such as `/media/<fileID>`. Same-origin serving and the Vite `/media` proxy both work with those URLs.
+Leave `APP_URL` unset for local development. The backend then issues origin-relative read URLs such as `/media/public/tracks/<track-id>/cover/<file-id>.webp` for public covers and `/media/private/tracks/<track-id>/audio/<file-id>.mp3?expires=...&signature=...` for private audio. Upload URLs stay on `/media/<fileID>`. Previously issued File ID URLs, including unexpired signed URLs, continue to work. Same-origin serving and the Vite `/media` proxy both work with those URLs.
 
 Set `APP_URL` to the URL clients use to reach the app when generated links must be absolute, for example behind a reverse proxy:
 
-- Origin only: `APP_URL=https://music.example.com` issues `https://music.example.com/media/<fileID>`.
-- Origin with a base path: `APP_URL=https://music.example.com/sound` issues `https://music.example.com/sound/media/<fileID>`. The proxy must strip `/sound` before forwarding to the backend, which continues to serve `/media/<fileID>`.
+- Origin only: `APP_URL=https://music.example.com` issues `https://music.example.com/media/public/...` and `https://music.example.com/media/private/...?expires=...&signature=...`.
+- Origin with a base path: `APP_URL=https://music.example.com/sound` prefixes those paths with `/sound`. The proxy must strip `/sound` before forwarding to the backend, which continues to serve `/media/`.
 
-`APP_URL` must be an absolute `http` or `https` URL with a host. Query strings, fragments, user info, and `.` or `..` path segments are rejected. Cover `cover_url` values are origin-relative File ID paths. Clients can request `/media/<fileID>` directly.
+`APP_URL` must be an absolute `http` or `https` URL with a host. Query strings, fragments, user info, and `.` or `..` path segments are rejected. Cover `cover_url` values use the issued public path URLs. Clients should request the returned URLs as issued.
 
 ## Container release
 

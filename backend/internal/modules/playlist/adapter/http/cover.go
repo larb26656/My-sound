@@ -57,7 +57,11 @@ func (h *Handler) confirmCoverUpload(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(toResponse(p)))
+	response, ok := h.playlistResponse(c, p)
+	if !ok {
+		return
+	}
+	c.JSON(http.StatusOK, httpx.Success(response))
 }
 
 // @Summary Remove a playlist cover

@@ -39,6 +39,11 @@ func TestCreateAndGetByID(t *testing.T) {
 	requireCode(t, repo.Create(ctx, duplicate), apperr.ResourceConflict.Code)
 	_, err = repo.GetByID(ctx, "missing")
 	requireCode(t, err, apperr.ResourceNotFound.Code)
+	got, err = repo.GetByLocation(ctx, file.Bucket(), file.ObjectKey())
+	require.NoError(t, err)
+	require.Equal(t, file, got)
+	_, err = repo.GetByLocation(ctx, file.Bucket(), "missing")
+	requireCode(t, err, apperr.ResourceNotFound.Code)
 }
 
 func TestUpdateState(t *testing.T) {

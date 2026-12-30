@@ -104,6 +104,17 @@ func (s *Service) Reorder(ctx context.Context, id string, ids []string) (*domain
 }
 func (s *Service) WithFiles(files fileapi.Files) *Service { s.files = files; return s }
 
+// CoverURL returns the application-controlled read URL of a playlist cover.
+func (s *Service) CoverURL(ctx context.Context, fileID *string) (*string, error) {
+	if fileID == nil {
+		return nil, nil
+	}
+	if s.files == nil {
+		return fileapi.CoverURL(fileID), nil
+	}
+	return s.files.CoverURL(ctx, fileID)
+}
+
 func (s *Service) Delete(ctx context.Context, id string) error {
 	if s.files == nil {
 		return s.repo.Delete(ctx, id)

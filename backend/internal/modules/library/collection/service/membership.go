@@ -32,7 +32,11 @@ func (s *Service) GetDetail(ctx context.Context, id string, order TrackSort) (*D
 		if err != nil {
 			return err
 		}
-		detail = &Detail{Collection: collection, Tracks: make([]MemberTrack, 0, len(memberships))}
+		coverURL, err := s.CoverURL(ctx, collection.CoverFileID())
+		if err != nil {
+			return err
+		}
+		detail = &Detail{Collection: collection, CoverURL: coverURL, Tracks: make([]MemberTrack, 0, len(memberships))}
 		for _, m := range memberships {
 			track, ok := tracks[m.TrackID()]
 			if !ok {

@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/larb26656/My-sound/backend/internal/modules/playlist/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/playlist/service"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
@@ -13,6 +14,16 @@ import (
 type Handler struct{ svc *service.Service }
 
 func NewHandler(s *service.Service) *Handler { return &Handler{s} }
+
+func (h *Handler) playlistResponse(c *gin.Context, p *domain.Playlist) (playlistResponse, bool) {
+	coverURL, err := h.svc.CoverURL(c.Request.Context(), p.CoverFileID)
+	if err != nil {
+		_ = c.Error(err)
+		return playlistResponse{}, false
+	}
+	return toResponse(p, coverURL), true
+}
+
 func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	r.POST("", h.create)
 	r.GET("", h.list)
@@ -46,7 +57,11 @@ func (h *Handler) create(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusCreated, httpx.Success(toResponse(p)))
+	response, ok := h.playlistResponse(c, p)
+	if !ok {
+		return
+	}
+	c.JSON(http.StatusCreated, httpx.Success(response))
 }
 
 // @Summary List playlists
@@ -63,7 +78,11 @@ func (h *Handler) list(c *gin.Context) {
 	}
 	out := make([]playlistResponse, 0, len(ps))
 	for _, p := range ps {
-		out = append(out, toResponse(p))
+		response, ok := h.playlistResponse(c, p)
+		if !ok {
+			return
+		}
+		out = append(out, response)
 	}
 	c.JSON(http.StatusOK, httpx.Success(out))
 }
@@ -82,7 +101,11 @@ func (h *Handler) get(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(detailResponse{toResponse(d.Playlist), d.Tracks}))
+	response, ok := h.playlistResponse(c, d.Playlist)
+	if !ok {
+		return
+	}
+	c.JSON(http.StatusOK, httpx.Success(detailResponse{response, d.Tracks}))
 }
 
 // @Summary Edit playlist
@@ -113,7 +136,11 @@ func (h *Handler) edit(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(toResponse(p)))
+	response, ok := h.playlistResponse(c, p)
+	if !ok {
+		return
+	}
+	c.JSON(http.StatusOK, httpx.Success(response))
 }
 
 // @Summary Delete playlist
@@ -153,7 +180,11 @@ func (h *Handler) add(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusCreated, httpx.Success(toResponse(p)))
+	response, ok := h.playlistResponse(c, p)
+	if !ok {
+		return
+	}
+	c.JSON(http.StatusCreated, httpx.Success(response))
 }
 
 // @Summary Remove track from playlist
@@ -171,7 +202,11 @@ func (h *Handler) remove(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(toResponse(p)))
+	response, ok := h.playlistResponse(c, p)
+	if !ok {
+		return
+	}
+	c.JSON(http.StatusOK, httpx.Success(response))
 }
 
 // @Summary Reorder playlist tracks
@@ -196,5 +231,9 @@ func (h *Handler) order(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(toResponse(p)))
+	response, ok := h.playlistResponse(c, p)
+	if !ok {
+		return
+	}
+	c.JSON(http.StatusOK, httpx.Success(response))
 }

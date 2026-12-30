@@ -312,6 +312,18 @@ func (s *Service) GetReadURL(ctx context.Context, input api.GetReadURLInput) (ap
 	return api.ReadURL{URL: read.URL, ExpiresAt: read.ExpiresAt}, nil
 }
 
+// CoverURL returns the application-controlled read URL of a cover File.
+func (s *Service) CoverURL(ctx context.Context, fileID *string) (*string, error) {
+	if fileID == nil {
+		return nil, nil
+	}
+	read, err := s.GetReadURL(ctx, api.GetReadURLInput{FileID: *fileID})
+	if err != nil {
+		return nil, err
+	}
+	return &read.URL, nil
+}
+
 // GetLocation returns the reserved location for feature-level authorization.
 func (s *Service) GetLocation(ctx context.Context, id string) (api.Location, error) {
 	file, err := s.repo.GetByID(ctx, id)

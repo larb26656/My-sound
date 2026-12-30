@@ -17,6 +17,10 @@ type Files interface {
 	GetLocation(context.Context, string) (Location, error)
 	Open(context.Context, string) (io.ReadCloser, error)
 	GetReadURL(context.Context, GetReadURLInput) (ReadURL, error)
+	// CoverURL returns the application-controlled unsigned read URL of a cover
+	// File. A nil file ID returns nil. The media handler still checks File state
+	// on every read.
+	CoverURL(context.Context, *string) (*string, error)
 }
 
 type StartUploadInput struct {

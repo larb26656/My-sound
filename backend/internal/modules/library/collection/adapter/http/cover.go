@@ -48,7 +48,11 @@ func (h *Handler) confirmCoverUpload(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(toResponse(collection)))
+	response, ok := h.collectionResponse(c, collection)
+	if !ok {
+		return
+	}
+	c.JSON(http.StatusOK, httpx.Success(response))
 }
 
 // @Summary Remove a collection cover

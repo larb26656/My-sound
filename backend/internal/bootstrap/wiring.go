@@ -54,7 +54,7 @@ func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
 	if root == "" {
 		root = filepath.Join(filepath.Dir(cfg.DatabasePath), "files")
 	}
-	store, err := filelocal.NewWithAppURL(root, filelocal.LookupFromRepository(fileRepo, buckets), cfg.AppURL)
+	store, err := filelocal.NewWithLookups(root, filelocal.LookupFromRepository(fileRepo, buckets), filelocal.LocationLookupFromRepository(fileRepo, buckets), cfg.AppURL)
 	if err != nil {
 		return dependencies{}, err
 	}
