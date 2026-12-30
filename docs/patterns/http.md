@@ -79,4 +79,8 @@ For SQLite, derive the cursor from the query's ordering and its tie-breaker so r
 
 ## Verify at the route boundary
 
-Run requests through `httptest` and the module's `RegisterRoutes` as HTTP integration tests. Include the router's error middleware when checking the error envelope. Cover query binding and continuation across filtered, sorted pages. For multi-field sorts, verify priority, mixed directions, tied values, null placement, and cursor mismatch. See the [testing pattern](./testing.md).
+Place HTTP adapter tests next to the adapter, in an external test package such as `http_test`. Send requests through `httptest` and the module's `RegisterRoutes`. Mount those routes on `httpx.NewRouter` so the production error middleware writes the error envelope. Wire a real service and SQLite repository on an isolated database from `testkit.NewDatabase`. Assert status, response fields, and stable error codes with `testkit.Request`, `testkit.DecodeSuccess`, and `testkit.DecodeFailure`.
+
+Cover query binding and continuation across filtered, sorted pages. For multi-field sorts, verify priority, mixed directions, tied values, null placement, and cursor mismatch. Check persisted state when the scenario depends on a write.
+
+An isolated adapter test covers that module's routing, binding, and response contract. Authentication middleware is installed when the application is assembled. Cases that need credentials, File or media mounting, or another module belong in an app integration test that uses the [application test factory](./testing.md#application-test-factory). A selected happy flow that must travel over a real local listener belongs in a [network E2E test](./testing.md#app-integration-and-network-e2e). See the [testing pattern](./testing.md) for fixture choice and the [module scaffold](./module-scaffold.md#tests) for where those files live.
