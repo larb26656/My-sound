@@ -2,20 +2,32 @@
 
 ## Test boundaries
 
+Choose the smallest boundary that proves the behavior. Keep each test focused on one behavior and name it for the user action or expected result.
+
 | Change | Test boundary |
 | --- | --- |
-| Pure transformation or validation | Vitest against the public function or schema |
-| Form, navigation, or visible page state | Vitest, jsdom, and Testing Library against the rendered component or route |
+| Pure transformation or validation | Small Vitest test against the public function or schema |
+| Form or visible component state | Small Vitest test with jsdom and Testing Library against the component |
 | Query keys, invalidation, or client behavior | Vitest against the query hook or shared API client |
+| Navigation or a route-level user flow | Playwright with MSW at the network boundary |
 | Domain rules, SQL, or actual HTTP responses | [Backend tests](testing.md) |
 
-Keep each test focused on one behavior. Use test names that describe the user action or expected result. For component tests, use `userEvent` for interaction and query by accessible role, name, or label. Use `findBy*` or `waitFor` for asynchronous results. See the [Tracks page tests](../../frontend/src/features/tracks/TracksPage.test.tsx) for form and page scenarios.
+Use `userEvent` for component interactions and query by accessible role, name, or label. Render only the providers the component needs; use a fresh `QueryClient` per test and disable retries when testing failures. Do not add full-app router helpers for feature tests. Exercise route wiring and navigation in browser flows instead.
 
-## API mocks
+For Playwright flows, use Page Objects for locators and reusable page interactions. Keep scenario intent and assertions in specs, and keep MSW handlers and fixtures separate from Page Objects.
 
-- Render with the real hooks and a fresh `QueryClient` for each test. Disable query retries when testing failures.
-- Stub `fetch` at the HTTP boundary and restore the stub after each test. Keep mutable mock data local to the test.
-- Use [API test helpers](../../frontend/src/lib/api/test-helpers.ts) for standard response envelopes. Match paths, methods, status codes, and payloads to the [OpenAPI contract workflow](../../CODING_STANDARDS.md#shared-http-contract).
-- For mutation flows, assert visible results and the request fields that matter to the scenario. Keep request expectations explicit so an unexpected endpoint fails the test clearly.
+For example, collection editing can have small function tests for validation or transformation and component tests for form behavior, submission errors, and visible results. A route flow can cover opening a collection, editing it, and seeing the updated details after navigation. Assert the request fields that matter to the scenario as well as the visible outcome; use backend tests for persistence and actual HTTP behavior.
 
-Run `pnpm test` from `frontend/`. For a focused run, use `pnpm exec vitest run src/features/tracks/TracksPage.test.tsx` with the relevant test path. `pnpm typecheck` checks TypeScript source and tests.
+## HTTP and fixtures
+
+Mock HTTP at the network boundary with MSW when a test needs network responses. Keep real hooks and the shared client in the path so tests exercise their integration. Match paths, methods, status codes, and payloads to the [OpenAPI contract workflow](../../CODING_STANDARDS.md#shared-http-contract), and make unexpected requests fail clearly.
+
+Give every test isolated fixtures and mutable mock state. Reset handlers and state between tests so order and parallel execution do not affect results. Keep scenario-specific data and assertions close to the test; share only small, useful fixture builders or response helpers.
+
+Wait for observable readiness and outcomes: use Testing Library's `findBy*` or `waitFor` in component tests and Playwright's locator assertions or relevant network response in browser flows. Do not use fixed sleeps to wait for loading, navigation, or mutations.
+
+## Current tooling and target conventions
+
+Today the frontend has Vitest, jsdom, and Testing Library. Existing tests stub `fetch` and use the [API test helpers](../../frontend/src/lib/api/test-helpers.ts); see the [collection action tests](../../frontend/src/features/collections/CollectionActions.test.tsx) for current collection editing coverage. MSW and Playwright are target conventions for future test infrastructure, not currently configured project tools. Existing tests do not need migration solely to adopt this pattern.
+
+Run `pnpm test` from `frontend/`. For a focused run, use `pnpm exec vitest run src/features/tracks/TracksPage.test.tsx` with the relevant test path. `pnpm typecheck` checks TypeScript source and tests. Add browser test commands to this guide when that infrastructure exists.
