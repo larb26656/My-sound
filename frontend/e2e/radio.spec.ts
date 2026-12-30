@@ -12,8 +12,12 @@ test("create, edit and delete a radio station", async ({ page }) => {
  await radio.create("Jazz FM", "https://example.com/live");
  expect((await created).postDataJSON()).toEqual({ name: "Jazz FM", stream_url: "https://example.com/live" });
  await expect(page.getByText("Jazz FM")).toBeVisible();
+ const edited = page.waitForRequest((request) => request.method() === "PUT" && new URL(request.url()).pathname === "/api/v1/radio-stations/station-1");
  await radio.edit("Jazz FM", "Jazz Radio");
+ expect((await edited).postDataJSON()).toEqual({ name: "Jazz Radio", stream_url: "https://example.com/live" });
  await expect(page.getByText("Jazz Radio")).toBeVisible();
+ const deleted = page.waitForRequest((request) => request.method() === "DELETE" && new URL(request.url()).pathname === "/api/v1/radio-stations/station-1");
  await radio.remove("Jazz Radio");
+ await deleted;
  await expect(page.getByText("No radio stations yet")).toBeVisible();
 });

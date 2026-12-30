@@ -4,6 +4,8 @@
 
 Choose the smallest boundary that proves the behavior. Keep each test focused on one behavior and name it for the user action or expected result.
 
+Prioritize the main user journeys and representative failures rather than enumerating every edge case. Add focused regression cases when issues are found. Parameterize related inputs when they share setup and assertions, while keeping distinct interactions and failure flows easy to read.
+
 | Change | Test boundary |
 | --- | --- |
 | Pure transformation or validation | Small Vitest test against the public function or schema |
