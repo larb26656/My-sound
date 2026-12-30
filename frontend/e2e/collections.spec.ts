@@ -17,25 +17,33 @@ test("creates a show in collections", async ({ page }) => {
 
 test("adds, reorders and removes tracks in an album", async ({ page }) => {
  const library = new CollectionsPage(page);
- await openAuthenticated(page, "/collections");
- await library.createAlbum("Aster album");
- await page.getByRole("link", { name: /Aster album/ }).click();
- await expect(page.getByText("No tracks in this album")).toBeVisible();
- const added: unknown[] = [];
- page.on("request", (req) => { if (req.method() === "POST" && new URL(req.url()).pathname === "/api/v1/collections/collection-1/tracks") added.push(req.postDataJSON()); });
- await library.addCollectionTracks(["First Light", "Evening Sky"]);
- await expect(page.getByText('Added 2 tracks to "Aster album".')).toBeVisible();
- expect(added).toEqual([{ track_id: "track-1" }, { track_id: "track-2" }]);
- await page.getByRole("button", { name: "Reorder" }).click();
- const reordered = page.waitForRequest((req) => req.method() === "PUT" && new URL(req.url()).pathname === "/api/v1/collections/collection-1/track-order");
- await library.moveCollectionTrackUp("Evening Sky");
- expect((await reordered).postDataJSON()).toEqual({ track_ids: ["track-2", "track-1"] });
- await expect(page.getByText('Moved "Evening Sky" to position 1. Order saved.')).toBeVisible();
- await expect(page.getByRole("button", { name: /Move .* up/ }).first()).toHaveAttribute("aria-label", "Move Evening Sky up");
- await page.getByRole("button", { name: "Done" }).click();
- const removed = page.waitForRequest((req) => req.method() === "DELETE" && new URL(req.url()).pathname === "/api/v1/collections/collection-1/tracks/track-2");
- await library.removeCollectionTrack("Evening Sky");
- await removed;
- await expect(page.getByText('Removed "Evening Sky" from "Aster album".')).toBeVisible();
- await expect(page.getByRole("button", { name: "Play Evening Sky" })).toHaveCount(0);
+ await test.step("Create and open an empty album", async () => {
+  await openAuthenticated(page, "/collections");
+  await library.createAlbum("Aster album");
+  await page.getByRole("link", { name: /Aster album/ }).click();
+  await expect(page.getByText("No tracks in this album")).toBeVisible();
+ });
+ await test.step("Add two tracks", async () => {
+  const added: unknown[] = [];
+  page.on("request", (req) => { if (req.method() === "POST" && new URL(req.url()).pathname === "/api/v1/collections/collection-1/tracks") added.push(req.postDataJSON()); });
+  await library.addCollectionTracks(["First Light", "Evening Sky"]);
+  await expect(page.getByText('Added 2 tracks to "Aster album".')).toBeVisible();
+  expect(added).toEqual([{ track_id: "track-1" }, { track_id: "track-2" }]);
+ });
+ await test.step("Reorder the tracks", async () => {
+  await page.getByRole("button", { name: "Reorder" }).click();
+  const reordered = page.waitForRequest((req) => req.method() === "PUT" && new URL(req.url()).pathname === "/api/v1/collections/collection-1/track-order");
+  await library.moveCollectionTrackUp("Evening Sky");
+  expect((await reordered).postDataJSON()).toEqual({ track_ids: ["track-2", "track-1"] });
+  await expect(page.getByText('Moved "Evening Sky" to position 1. Order saved.')).toBeVisible();
+  await expect(page.getByRole("button", { name: /Move .* up/ }).first()).toHaveAttribute("aria-label", "Move Evening Sky up");
+  await page.getByRole("button", { name: "Done" }).click();
+ });
+ await test.step("Remove a track", async () => {
+  const removed = page.waitForRequest((req) => req.method() === "DELETE" && new URL(req.url()).pathname === "/api/v1/collections/collection-1/tracks/track-2");
+  await library.removeCollectionTrack("Evening Sky");
+  await removed;
+  await expect(page.getByText('Removed "Evening Sky" from "Aster album".')).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play Evening Sky" })).toHaveCount(0);
+ });
 });
