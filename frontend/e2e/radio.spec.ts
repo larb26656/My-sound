@@ -98,3 +98,15 @@ test("recovers radio playback and keeps the station across navigation", async ({
 		).toBeVisible();
 	});
 });
+
+test("shows station actions in a bottom sheet on mobile", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const radio = new RadioPage(page);
+	await radio.open();
+	await radio.create("Jazz FM", "https://example.com/live");
+	await radio.openOptions("Jazz FM");
+	const sheet = page.getByRole("dialog", { name: "Jazz FM" });
+	await expect(sheet).toBeVisible();
+	await sheet.getByRole("button", { name: "Edit station" }).click();
+	await expect(page.getByRole("dialog", { name: "Edit radio station" })).toBeVisible();
+});

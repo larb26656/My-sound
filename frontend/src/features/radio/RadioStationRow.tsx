@@ -1,19 +1,22 @@
 import { Pencil, Play, Radio, Trash2 } from "lucide-react";
+import { AdaptiveMenu } from "#/components/AdaptiveMenu";
 import { AlbumArt } from "#/components/AlbumArt";
 import { Button } from "#/components/ui/button";
 import type { RadioStation } from "#/lib/api/radio";
 
-export function RadioStationRow({
-	station,
-	onPlay,
-	onEdit,
-	onDelete,
-}: {
+type RadioStationRowProps = {
 	station: RadioStation;
 	onPlay: (station: RadioStation) => void;
-	onEdit: (station: RadioStation) => void;
-	onDelete: (station: RadioStation) => void;
-}) {
+} & (
+	| { playOnly: true; onEdit?: never; onDelete?: never }
+	| {
+			playOnly?: false;
+			onEdit: (station: RadioStation) => void;
+			onDelete: (station: RadioStation) => void;
+	  }
+);
+export function RadioStationRow(props: RadioStationRowProps) {
+	const { station, onPlay } = props;
 	return (
 		<li className="flex min-h-14 items-center gap-3 sm:gap-4">
 			<AlbumArt fallbackIcon={Radio} className="size-11 rounded-[4px]" />
@@ -32,24 +35,25 @@ export function RadioStationRow({
 				>
 					<Play className="size-4" fill="currentColor" />
 				</Button>
-				<Button
-					variant="ghost"
-					size="icon"
-					aria-label={`Edit ${station.name}`}
-					title="Edit"
-					onClick={() => onEdit(station)}
-				>
-					<Pencil className="size-4" />
-				</Button>
-				<Button
-					variant="ghost"
-					size="icon"
-					aria-label={`Delete ${station.name}`}
-					title="Delete"
-					onClick={() => onDelete(station)}
-				>
-					<Trash2 className="size-4" />
-				</Button>
+				{!props.playOnly && (
+					<AdaptiveMenu
+						label={`Options for ${station.name}`}
+						title={station.name}
+						actions={[
+							{
+								label: "Edit station",
+								icon: Pencil,
+								onSelect: () => props.onEdit(station),
+							},
+							{
+								label: "Delete station",
+								icon: Trash2,
+								onSelect: () => props.onDelete(station),
+								destructive: true,
+							},
+						]}
+					/>
+				)}
 			</div>
 		</li>
 	);

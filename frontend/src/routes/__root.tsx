@@ -21,7 +21,7 @@ function NotFound() {
 		<main className="bg-background text-foreground">
 			<EmptyState
 				size="screen"
-				imageSrc="/empty-states/confused.png"
+				imageSrc="/empty-states/confused.svg"
 				imageAlt="Map with a question mark"
 				title="Page not found"
 				description="The page you are looking for may have been moved or deleted"

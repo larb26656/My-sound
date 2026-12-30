@@ -2,23 +2,23 @@ import type { ReactNode } from "react";
 
 export const EMPTY_STATE_ILLUSTRATIONS = {
 	feed: {
-		src: "/empty-states/feed-empty.png",
+		src: "/empty-states/feed-empty.svg",
 		alt: "Empty tray with a sheet of paper",
 	},
 	sleeping: {
-		src: "/empty-states/sleeping.png",
+		src: "/empty-states/sleeping.svg",
 		alt: "Crescent moon and stars",
 	},
 	saved: {
-		src: "/empty-states/saved-items.png",
+		src: "/empty-states/saved-items.svg",
 		alt: "Bookmark in a tray",
 	},
 	search: {
-		src: "/empty-states/search-empty.png",
+		src: "/empty-states/search-empty.svg",
 		alt: "Magnifying glass over a sheet of paper",
 	},
 	error: {
-		src: "/empty-states/error.png",
+		src: "/empty-states/error.svg",
 		alt: "Computer displaying an error",
 	},
 } as const;

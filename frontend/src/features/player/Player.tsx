@@ -5,7 +5,9 @@ import { Button } from "#/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#/components/ui/drawer";
 import { useLiveTrack } from "#/hooks/queries";
 import { usePlayerStore } from "#/stores/player";
+import { useThemeStore } from "#/stores/theme";
 import { LiveIndicator } from "./LiveIndicator";
+import ParticleRays from "./ParticleRays";
 import { useRadioStream } from "./useRadioStream";
 import { useTrackStream } from "./useTrackStream";
 
@@ -84,6 +86,7 @@ export function Player() {
 	const playing = usePlayerStore((state) => state.playing);
 	const currentTime = usePlayerStore((state) => state.currentTime);
 	const duration = usePlayerStore((state) => state.duration);
+	const theme = useThemeStore((state) => state.theme);
 	// The store keeps a snapshot, so follow the live cover as it changes.
 	const cover = useLiveTrack(track)?.display_cover_url;
 
@@ -123,8 +126,25 @@ export function Player() {
 				{...(live ? undefined : trackStream.events)}
 			/>
 			{(track || radioStation) && (
-				<div className="fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto rounded-2xl border border-border/70 bg-card/95 text-card-foreground shadow-xl shadow-black/10 backdrop-blur-xl md:inset-x-auto md:right-4 md:bottom-4 md:left-[calc(var(--sidebar-width,260px)+1rem)] md:w-[calc(100%-var(--sidebar-width,260px)-2rem)] md:mx-0">
-					<div className="flex items-center gap-3 p-3">
+				<div className="fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto overflow-hidden rounded-2xl border border-border/70 bg-card/95 text-card-foreground shadow-xl shadow-black/10 backdrop-blur-xl md:inset-x-auto md:right-4 md:bottom-4 md:left-[calc(var(--sidebar-width,260px)+1rem)] md:w-[calc(100%-var(--sidebar-width,260px)-2rem)] md:mx-0">
+					{playing && (
+						<div
+							aria-hidden="true"
+							className="pointer-events-none absolute inset-0"
+						>
+							<ParticleRays
+								color={theme === "light" ? "#ff0000" : "#ffffff"}
+								particleColor={theme === "light" ? "#ff0000" : "#ffffff"}
+								lightMode={theme === "light"}
+								intensity={0.45}
+								particleCount={3000}
+								speed={0.5}
+								spread={2.5}
+								rippleStrength={0}
+							/>
+						</div>
+					)}
+					<div className="relative flex items-center gap-3 p-3">
 						<button
 							type="button"
 							onClick={open}
@@ -149,13 +169,15 @@ export function Player() {
 						</Button>
 					</div>
 					{track && (
-						<div className="h-1 overflow-hidden rounded-b-2xl bg-muted">
-							<div
-								className="h-full bg-primary"
-								style={{
-									width: `${duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0}%`,
-								}}
-							/>
+						<div className="relative px-3 pb-3">
+							<div className="h-1 overflow-hidden rounded-full bg-muted">
+								<div
+									className="h-full rounded-full bg-primary"
+									style={{
+										width: `${duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0}%`,
+									}}
+								/>
+							</div>
 						</div>
 					)}
 					{status === "error" && (

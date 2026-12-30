@@ -5,7 +5,7 @@ import { AppLogo } from "#/components/AppLogo";
 import { AppBar } from "#/components/layout/AppBar";
 import { AppMenuButton } from "#/components/layout/AppMenuButton";
 import { PageContainer } from "#/components/layout/PageContainer";
-import { useTracks } from "#/hooks/queries";
+import { useRadioStations, useTracks } from "#/hooks/queries";
 import { useCreatePlaylist, usePlaylists } from "#/hooks/queries/usePlaylists";
 import { uploadCover } from "#/lib/api/covers";
 import type { CreatePlaylistInput } from "#/lib/api/playlists";
@@ -13,6 +13,7 @@ import { playlistKeys } from "#/lib/query-keys";
 import { usePlayerStore } from "#/stores/player";
 import { CreatePlaylistDialog } from "./CreatePlaylistDialog";
 import { PlaylistSection } from "./PlaylistSection";
+import { RadioSection } from "./RadioSection";
 import { RecentSoundsSection } from "./RecentSoundsSection";
 
 export function HomePage() {
@@ -23,9 +24,13 @@ export function HomePage() {
 	const client = useQueryClient();
 	const tracksQuery = useTracks(30);
 	const playlistsQuery = usePlaylists();
+	const radioQuery = useRadioStations(4);
 	const createPlaylist = useCreatePlaylist();
 	const navigate = useNavigate();
 	const selectTrack = usePlayerStore((state) => state.selectTrack);
+	const selectRadioStation = usePlayerStore(
+		(state) => state.selectRadioStation,
+	);
 	const tracks = tracksQuery.data?.pages.flatMap((page) => page.tracks) ?? [];
 	const recentSounds = tracks.slice(0, 4);
 	const createError =
@@ -78,6 +83,17 @@ export function HomePage() {
 					isError={tracksQuery.isError && !tracksQuery.data}
 					onRetry={() => void tracksQuery.refetch()}
 					onSelect={(track) => void selectTrack(track)}
+				/>
+				<RadioSection
+					stations={
+						radioQuery.data?.pages
+							.flatMap((page) => page.stations)
+							.slice(0, 4) ?? []
+					}
+					isPending={radioQuery.isPending}
+					isError={radioQuery.isError && !radioQuery.data}
+					onRetry={() => void radioQuery.refetch()}
+					onPlay={selectRadioStation}
 				/>
 				<PlaylistSection
 					playlists={playlistsQuery.data ?? []}

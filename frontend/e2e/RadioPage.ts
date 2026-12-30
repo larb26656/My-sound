@@ -17,12 +17,8 @@ export class RadioPage {
   this.deleteStation = page.getByRole("button", { name: "Delete station" });
  }
 
- editButton(stationName: string): Locator {
-  return this.page.getByRole("button", { name: `Edit ${stationName}` });
- }
-
- deleteButton(stationName: string): Locator {
-  return this.page.getByRole("button", { name: `Delete ${stationName}` });
+ async openOptions(stationName: string) {
+  await this.page.getByRole("button", { name: `Options for ${stationName}` }).locator("visible=true").click();
  }
 
  async open() {
@@ -36,12 +32,14 @@ export class RadioPage {
   await this.addStation.click();
  }
  async edit(name: string, newName: string) {
-  await this.editButton(name).click();
+  await this.openOptions(name);
+  await this.page.getByRole("menuitem", { name: "Edit station" }).click();
   await this.name.fill(newName);
   await this.saveChanges.click();
  }
  async remove(name: string) {
-  await this.deleteButton(name).click();
+  await this.openOptions(name);
+  await this.page.getByRole("menuitem", { name: "Delete station" }).click();
   await this.deleteStation.click();
  }
 }

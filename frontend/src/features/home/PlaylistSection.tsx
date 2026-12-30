@@ -31,22 +31,13 @@ export function PlaylistSection({
 				title="Your Playlists"
 				id="playlists-heading"
 				action={
-					<div className="flex items-center gap-1">
-						<Button
-							size="sm"
-							onClick={onCreate}
-							className="hidden md:inline-flex"
-						>
-							Create playlist
-						</Button>
-						<Link
-							to="/playlists"
-							aria-label="View all playlists"
-							className={buttonVariants({ variant: "ghost", size: "icon" })}
-						>
-							<ChevronRight />
-						</Link>
-					</div>
+					<Link
+						to="/playlists"
+						aria-label="View all playlists"
+						className={buttonVariants({ variant: "ghost", size: "icon" })}
+					>
+						<ChevronRight />
+					</Link>
 				}
 			/>
 			{isPending ? (
