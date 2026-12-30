@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
+import { EmptyState } from "#/components/EmptyState";
 import { ErrorState } from "#/components/ErrorState";
 import { SectionHeader } from "#/components/SectionHeader";
 import { Button, buttonVariants } from "#/components/ui/button";
@@ -63,11 +64,12 @@ export function PlaylistSection({
 					}
 				/>
 			) : playlists.length === 0 ? (
-				<div className="rounded-2xl border border-dashed p-6 text-center">
-					<p className="text-sm text-muted-foreground">
-						No playlists yet. Create one to start collecting tracks.
-					</p>
-				</div>
+				<EmptyState
+					size="compact"
+					title="No playlists yet"
+					description="Create one to start collecting tracks."
+					action={<Button onClick={onCreate}>Create playlist</Button>}
+				/>
 			) : (
 				<ul className="space-y-2">
 					{playlists.map((playlist, index) => (

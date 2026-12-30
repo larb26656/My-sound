@@ -63,7 +63,7 @@ export function HomePage() {
 	};
 
 	return (
-		<div className="min-h-screen bg-background pb-36">
+		<div className="bg-background">
 			<AppBar
 				titleSlot={<AppLogo />}
 				persistent

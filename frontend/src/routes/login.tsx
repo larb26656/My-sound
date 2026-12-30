@@ -55,8 +55,8 @@ function LoginPage() {
 	};
 
 	return (
-		<main className="min-h-screen bg-[#050e27] text-white md:grid md:grid-cols-2">
-			<div className="flex h-64 flex-col bg-[#050e27] px-4 pb-4 md:h-screen md:min-h-[620px] md:p-4">
+		<main className="min-h-screen bg-black text-white md:grid md:grid-cols-2">
+			<div className="flex h-64 flex-col bg-black px-4 pb-4 md:h-screen md:min-h-[620px] md:p-4">
 				<div className="flex h-20 shrink-0 items-center gap-2 px-7 text-xl font-semibold tracking-tight md:absolute md:z-10 md:h-auto md:px-12 md:py-10 md:text-2xl">
 					<img
 						src="/images/my-sound-logo.svg"
@@ -160,7 +160,7 @@ function LoginPage() {
 							) : null}
 							<Button
 								type="submit"
-								className="h-14 w-full rounded-full bg-white text-base font-semibold text-[#050e27] hover:bg-white/90"
+								className="h-14 w-full rounded-full bg-white text-base font-semibold text-black hover:bg-white/90"
 								disabled={form.formState.isSubmitting}
 							>
 								{form.formState.isSubmitting ? "Signing in…" : "Sign in"}
