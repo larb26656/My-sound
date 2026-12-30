@@ -225,6 +225,16 @@ func TestReadableLayout(t *testing.T) {
 		err = s.Publish(context.Background(), file.Location, published)
 		require.Error(t, err)
 	})
+	t.Run("stages a previously stored hashed object", func(t *testing.T) {
+		s, file, root := fixture(t)
+		sum := sha256.Sum256([]byte(strconv.Itoa(len(file.Location.Bucket)) + ":" + file.Location.Bucket + file.Location.ObjectKey))
+		require.NoError(t, os.WriteFile(filepath.Join(root, "objects", hex.EncodeToString(sum[:])), []byte("legacy"), 0o600))
+		require.NoError(t, s.Stage(context.Background(), file.Location))
+		got, err := os.ReadFile(filepath.Join(root, "staging", file.Location.FileID))
+		require.NoError(t, err)
+		require.Equal(t, "legacy", string(got))
+		require.NoError(t, s.Stage(context.Background(), file.Location))
+	})
 	t.Run("opens previously stored hashed objects", func(t *testing.T) {
 		s, file, root := fixture(t)
 		file.State = domain.Ready

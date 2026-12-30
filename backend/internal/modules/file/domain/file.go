@@ -110,6 +110,17 @@ func (f *File) AssignVerifiedObjectKey(objectKey string) error {
 	f.objectKey = objectKey
 	return nil
 }
+
+// Relocate moves a stored File to another bucket and object key. Migration uses
+// this after the bytes have been copied to the destination.
+func (f *File) Relocate(bucket, objectKey string) error {
+	if strings.TrimSpace(bucket) == "" || !validObjectKey(objectKey) {
+		return apperr.InvalidInput.New("Invalid file upload details")
+	}
+	f.bucket = bucket
+	f.objectKey = objectKey
+	return nil
+}
 func (f *File) AllowedMediaTypes() []string { return append([]string(nil), f.allowedMediaTypes...) }
 func (f *File) State() State                { return f.state }
 func (f *File) VerifiedMediaType() string   { return f.verifiedMediaType }
