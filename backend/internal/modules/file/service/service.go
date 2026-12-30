@@ -288,23 +288,16 @@ func (s *Service) GetReadURL(ctx context.Context, input api.GetReadURLInput) (ap
 	if !ok {
 		return api.ReadURL{}, fmt.Errorf("file bucket %q is not configured", file.Bucket())
 	}
-	if public {
-		u, err := s.store.PublicURL(ctx, location(file))
-		if err != nil {
-			return api.ReadURL{}, fmt.Errorf("create public URL: %w", err)
-		}
-		return api.ReadURL{URL: u}, nil
-	}
 	lifetime, err := s.lifetime(input.GetLifetime)
 	if err != nil {
 		return api.ReadURL{}, err
 	}
 	expires := s.now().UTC().Truncate(time.Second).Add(lifetime)
-	u, err := s.store.CreateGetURL(ctx, repository.GetURLInput{File: location(file), ExpiresAt: expires})
+	read, err := s.store.CreateReadURL(ctx, repository.ReadURLInput{File: location(file), Public: public, ExpiresAt: expires})
 	if err != nil {
 		return api.ReadURL{}, fmt.Errorf("create read URL: %w", err)
 	}
-	return api.ReadURL{URL: u, ExpiresAt: &expires}, nil
+	return api.ReadURL{URL: read.URL, ExpiresAt: read.ExpiresAt}, nil
 }
 
 // GetLocation returns the reserved location for feature-level authorization.

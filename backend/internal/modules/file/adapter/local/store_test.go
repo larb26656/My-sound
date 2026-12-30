@@ -96,15 +96,40 @@ func TestUpload(t *testing.T) {
 	})
 }
 
+func TestCreateReadURL(t *testing.T) {
+	t.Run("returns an unsigned File ID URL for a public bucket", func(t *testing.T) {
+		s, file, _ := fixture(t)
+		expires := time.Now().Add(time.Hour)
+		read, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, Public: true, ExpiresAt: expires})
+		require.NoError(t, err)
+		require.Equal(t, "/media/"+file.Location.FileID, read.URL)
+		require.Nil(t, read.ExpiresAt)
+	})
+	t.Run("returns an expiring signed URL for a private bucket", func(t *testing.T) {
+		s, file, _ := fixture(t)
+		file.Public = false
+		expires := time.Now().Add(time.Hour).UTC().Truncate(time.Second)
+		read, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, Public: false, ExpiresAt: expires})
+		require.NoError(t, err)
+		require.NotNil(t, read.ExpiresAt)
+		require.True(t, expires.Equal(*read.ExpiresAt))
+		parsed, err := url.Parse(read.URL)
+		require.NoError(t, err)
+		require.Equal(t, "/media/"+file.Location.FileID, parsed.Path)
+		require.Equal(t, strconv.FormatInt(expires.Unix(), 10), parsed.Query().Get("expires"))
+		require.NotEmpty(t, parsed.Query().Get("signature"))
+	})
+}
+
 func TestRead(t *testing.T) {
 	s, file, root := fixture(t)
 	u := putURL(t, s, file)
 	require.Equal(t, http.StatusCreated, request(s, http.MethodPut, u, strings.NewReader("audio")).Code)
-	public, err := s.PublicURL(context.Background(), file.Location)
+	public, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, Public: true})
 	require.NoError(t, err)
-	require.Equal(t, http.StatusNotFound, request(s, http.MethodGet, public, nil).Code)
+	require.Equal(t, http.StatusNotFound, request(s, http.MethodGet, public.URL, nil).Code)
 	file.State = domain.Ready
-	req := httptest.NewRequest(http.MethodGet, public, nil)
+	req := httptest.NewRequest(http.MethodGet, public.URL, nil)
 	req.Header.Set("Range", "bytes=1-3")
 	w := httptest.NewRecorder()
 	s.ServeHTTP(w, req)
@@ -112,17 +137,59 @@ func TestRead(t *testing.T) {
 	require.Equal(t, "udi", w.Body.String())
 	require.Equal(t, "audio/mpeg", w.Header().Get("Content-Type"))
 	file.Public = false
-	require.Equal(t, http.StatusForbidden, request(s, http.MethodGet, public, nil).Code)
-	private, err := s.CreateGetURL(context.Background(), repository.GetURLInput{File: file.Location, ExpiresAt: time.Now().Add(time.Hour)})
+	require.Equal(t, http.StatusForbidden, request(s, http.MethodGet, public.URL, nil).Code)
+	private, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, ExpiresAt: time.Now().Add(time.Hour)})
 	require.NoError(t, err)
 	reopened, err := New(root, s.lookup)
 	require.NoError(t, err)
-	require.Equal(t, "audio", request(reopened, http.MethodGet, private, nil).Body.String())
-	require.Equal(t, http.StatusForbidden, request(reopened, http.MethodPut, private, bytes.NewBufferString("x")).Code)
+	require.Equal(t, "audio", request(reopened, http.MethodGet, private.URL, nil).Body.String())
+	require.Equal(t, http.StatusForbidden, request(reopened, http.MethodPut, private.URL, bytes.NewBufferString("x")).Code)
 	require.NoError(t, s.Delete(context.Background(), file.Location))
 	require.NoError(t, s.Delete(context.Background(), file.Location))
 	_, err = s.Open(context.Background(), file.Location)
 	require.ErrorIs(t, err, repository.ErrObjectNotFound)
+}
+
+func TestAppURL(t *testing.T) {
+	t.Run("keeps File ID URLs origin-relative when APP_URL is empty", func(t *testing.T) {
+		s, file, _ := fixture(t)
+		public, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, Public: true})
+		require.NoError(t, err)
+		require.Equal(t, "/media/"+file.Location.FileID, public.URL)
+		put, err := s.CreatePutURL(context.Background(), repository.PutURLInput{File: file.Location, ExpiresAt: time.Now().Add(time.Hour), ByteLimit: file.ByteLimit})
+		require.NoError(t, err)
+		require.True(t, strings.HasPrefix(put, "/media/"+file.Location.FileID+"?"))
+	})
+	t.Run("joins a configured origin and base path", func(t *testing.T) {
+		root := t.TempDir()
+		file := &File{Location: repository.FileLocation{FileID: uuid.NewString(), Bucket: "public", ObjectKey: "music/เพลง.mp3"}, State: domain.Ready, ByteLimit: 8, MediaType: "audio/mpeg", Public: true}
+		store, err := NewWithAppURL(root, func(_ context.Context, id string) (File, error) {
+			if id != file.Location.FileID {
+				return File{}, errors.New("not found")
+			}
+			return *file, nil
+		}, "https://music.example.com/sound")
+		require.NoError(t, err)
+
+		public, err := store.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, Public: true})
+		require.NoError(t, err)
+		require.Equal(t, "https://music.example.com/sound/media/"+file.Location.FileID, public.URL)
+
+		put, err := store.CreatePutURL(context.Background(), repository.PutURLInput{File: file.Location, ExpiresAt: time.Now().Add(time.Hour), ByteLimit: file.ByteLimit})
+		require.NoError(t, err)
+		parsed, err := url.Parse(put)
+		require.NoError(t, err)
+		require.Equal(t, "https", parsed.Scheme)
+		require.Equal(t, "music.example.com", parsed.Host)
+		require.Equal(t, "/sound/media/"+file.Location.FileID, parsed.Path)
+		require.NotEmpty(t, parsed.Query().Get("signature"))
+	})
+	t.Run("rejects an invalid APP_URL", func(t *testing.T) {
+		_, err := NewWithAppURL(t.TempDir(), func(context.Context, string) (File, error) {
+			return File{}, errors.New("not found")
+		}, "https://music.example.com/sound?x=1")
+		require.Error(t, err)
+	})
 }
 
 func TestCapability(t *testing.T) {

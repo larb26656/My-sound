@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 	"time"
 
@@ -96,6 +97,47 @@ func errorCode(t *testing.T, err error, code string) {
 	var appErr *apperr.AppError
 	require.ErrorAs(t, err, &appErr)
 	require.Equal(t, code, appErr.Code)
+}
+
+func TestGetReadURL(t *testing.T) {
+	t.Run("should return an unsigned public URL without expiry", func(t *testing.T) {
+		f := newFixture(t)
+		u := start(t, f, "public", "covers/public-read")
+		require.Equal(t, http.StatusCreated, upload(f, u, "valid"))
+		_, err := f.service.Confirm(context.Background(), u.FileID)
+		require.NoError(t, err)
+
+		read, err := f.service.GetReadURL(context.Background(), api.GetReadURLInput{FileID: u.FileID})
+
+		require.NoError(t, err)
+		require.Equal(t, "/media/"+u.FileID, read.URL)
+		require.Nil(t, read.ExpiresAt)
+		w := httptest.NewRecorder()
+		f.store.ServeHTTP(w, httptest.NewRequest(http.MethodGet, read.URL, nil))
+		require.Equal(t, http.StatusOK, w.Code)
+	})
+	t.Run("should return an expiring private URL", func(t *testing.T) {
+		f := newFixture(t)
+		u := start(t, f, "private", "tracks/private-read")
+		require.Equal(t, http.StatusCreated, upload(f, u, "valid"))
+		_, err := f.service.Confirm(context.Background(), u.FileID)
+		require.NoError(t, err)
+
+		read, err := f.service.GetReadURL(context.Background(), api.GetReadURLInput{FileID: u.FileID})
+
+		require.NoError(t, err)
+		require.NotNil(t, read.ExpiresAt)
+		parsed, err := url.Parse(read.URL)
+		require.NoError(t, err)
+		require.Equal(t, "/media/"+u.FileID, parsed.Path)
+		require.NotEmpty(t, parsed.Query().Get("signature"))
+		unsigned := httptest.NewRecorder()
+		f.store.ServeHTTP(unsigned, httptest.NewRequest(http.MethodGet, "/media/"+u.FileID, nil))
+		require.Equal(t, http.StatusForbidden, unsigned.Code)
+		w := httptest.NewRecorder()
+		f.store.ServeHTTP(w, httptest.NewRequest(http.MethodGet, read.URL, nil))
+		require.Equal(t, http.StatusOK, w.Code)
+	})
 }
 
 func TestStartUpload(t *testing.T) {

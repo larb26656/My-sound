@@ -19,6 +19,7 @@ func TestLoadConfigDefaults(t *testing.T) {
 	setRequiredAuthEnv(t)
 	t.Setenv("DATABASE_PATH", "")
 	t.Setenv("HTTP_ADDR", "")
+	t.Setenv("APP_URL", "")
 	t.Setenv("MY_SOUND_ACCESS_TTL", "")
 	t.Setenv("MY_SOUND_REFRESH_TTL", "")
 
@@ -33,6 +34,7 @@ func TestLoadConfigDefaults(t *testing.T) {
 	require.Equal(t, "jwt-test-secret", cfg.Auth.JWTSecret)
 	require.Equal(t, defaultAccessTTL, cfg.Auth.AccessTTL)
 	require.Equal(t, defaultRefreshTTL, cfg.Auth.RefreshTTL)
+	require.Empty(t, cfg.AppURL)
 }
 
 func TestLoadConfigFromEnv(t *testing.T) {
@@ -106,4 +108,42 @@ func TestLoadConfigInvalidDurationFallsBack(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, defaultAccessTTL, cfg.Auth.AccessTTL)
 	require.Equal(t, defaultRefreshTTL, cfg.Auth.RefreshTTL)
+}
+
+func TestLoadConfigAppURL(t *testing.T) {
+	t.Run("defaults to empty so local URLs stay origin-relative", func(t *testing.T) {
+		setRequiredAuthEnv(t)
+		t.Setenv("APP_URL", "")
+
+		cfg, err := LoadConfig()
+
+		require.NoError(t, err)
+		require.Empty(t, cfg.AppURL)
+	})
+	t.Run("accepts an origin and a base path", func(t *testing.T) {
+		setRequiredAuthEnv(t)
+		t.Setenv("APP_URL", "https://music.example.com/sound/")
+
+		cfg, err := LoadConfig()
+
+		require.NoError(t, err)
+		require.Equal(t, "https://music.example.com/sound", cfg.AppURL)
+	})
+	t.Run("rejects invalid values", func(t *testing.T) {
+		setRequiredAuthEnv(t)
+		for _, raw := range []string{
+			"not-a-url",
+			"ftp://music.example.com",
+			"https://",
+			"/relative",
+			"https://music.example.com/sound?x=1",
+			"https://music.example.com/sound#frag",
+			"https://user:pass@music.example.com",
+			"https://music.example.com/sound/../admin",
+		} {
+			t.Setenv("APP_URL", raw)
+			_, err := LoadConfig()
+			require.Error(t, err, raw)
+		}
+	})
 }

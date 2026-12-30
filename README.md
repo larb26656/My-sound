@@ -51,6 +51,7 @@ The backend reads environment variables; defaults are in [backend/.env.example](
 | --- | --- | --- |
 | `DATABASE_PATH` | `data/plot.db` | SQLite path relative to the backend working directory; Compose uses `/data/plot.db` |
 | `HTTP_ADDR` | `:8080` | HTTP listen address |
+| `APP_URL` | _(empty)_ | Externally accessible application origin or base URL used to compose local media URLs |
 | `WEB_ROOT` | _(empty)_ | Frontend build directory; the release image sets `/app/web` |
 | `MY_SOUND_USERNAME` | _(required)_ | Login username |
 | `MY_SOUND_PASSWORD` | _(required)_ | Login password |
@@ -66,6 +67,17 @@ The backend reads environment variables; defaults are in [backend/.env.example](
 | `VITE_MY_SOUND_API_KEY` | _(empty)_ | Optional: same secret as `MY_SOUND_API_KEY` for non-login clients |
 
 Vite environment variables are applied when building the frontend; they are not container runtime settings.
+
+### Local media URLs and `APP_URL`
+
+Leave `APP_URL` unset for local development. The backend then issues origin-relative File ID URLs such as `/media/<fileID>`. Same-origin serving and the Vite `/media` proxy both work with those URLs.
+
+Set `APP_URL` to the URL clients use to reach the app when generated links must be absolute, for example behind a reverse proxy:
+
+- Origin only: `APP_URL=https://music.example.com` issues `https://music.example.com/media/<fileID>`.
+- Origin with a base path: `APP_URL=https://music.example.com/sound` issues `https://music.example.com/sound/media/<fileID>`. The proxy must strip `/sound` before forwarding to the backend, which continues to serve `/media/<fileID>`.
+
+`APP_URL` must be an absolute `http` or `https` URL with a host. Query strings, fragments, user info, and `.` or `..` path segments are rejected. Cover `cover_url` values are origin-relative File ID paths. Clients can request `/media/<fileID>` directly.
 
 ## Container release
 

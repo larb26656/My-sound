@@ -10,19 +10,18 @@ import (
 // ErrObjectNotFound identifies an object that has not been stored or no longer exists.
 var ErrObjectNotFound = errors.New("file object not found")
 
-// Store provides access to file bytes and storage-issued URLs. File state and
-// bucket access policy are owned by the File service, not by this interface.
+// Store provides access to file bytes and storage-issued URLs. File state
+// remains owned by the File service. CreateReadURL uses the Public flag to
+// return an unsigned URL or an expiring private URL.
 type Store interface {
 	// CreatePutURL grants a time-limited, create-only upload. The adapter must
 	// enforce ByteLimit on received bytes and prevent overwrites, including
 	// concurrent uploads. An interrupted upload must be retryable.
 	CreatePutURL(ctx context.Context, input PutURLInput) (string, error)
 
-	// CreateGetURL grants a time-limited read of a private file.
-	CreateGetURL(ctx context.Context, input GetURLInput) (string, error)
-
-	// PublicURL returns the stable read URL for a file in a public bucket.
-	PublicURL(ctx context.Context, file FileLocation) (string, error)
+	// CreateReadURL returns a read URL for the file. Public buckets receive an
+	// unsigned URL; private buckets receive an expiring URL bound to GET.
+	CreateReadURL(ctx context.Context, input ReadURLInput) (ReadURL, error)
 
 	// Open opens the stored bytes for verification. The caller must close the
 	// returned stream. An absent object returns an error wrapping ErrObjectNotFound.
@@ -47,8 +46,16 @@ type PutURLInput struct {
 	ByteLimit int64
 }
 
-// GetURLInput specifies the read location and expiration.
-type GetURLInput struct {
+// ReadURLInput specifies the read location, bucket policy, and expiration.
+// ExpiresAt is used only when Public is false.
+type ReadURLInput struct {
 	File      FileLocation
+	Public    bool
 	ExpiresAt time.Time
+}
+
+// ReadURL is a storage-issued read URL. ExpiresAt is set only for private files.
+type ReadURL struct {
+	URL       string
+	ExpiresAt *time.Time
 }

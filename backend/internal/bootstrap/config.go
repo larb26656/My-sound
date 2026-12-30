@@ -2,8 +2,11 @@ package bootstrap
 
 import (
 	"fmt"
+	"net/url"
 	"os"
+	"path"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -23,6 +26,9 @@ type Config struct {
 	FileStorageRoot string
 	FileByteLimit   int64
 	FileMaxLifetime time.Duration
+	// AppURL is the externally accessible application origin or base URL.
+	// Empty keeps local media URLs origin-relative.
+	AppURL string
 	// APIKey is an optional shared Bearer secret for /api/v1.
 	// Empty disables the API-key auth path; JWT login remains required.
 	APIKey string
@@ -48,6 +54,11 @@ func LoadConfig() (Config, error) {
 		return Config{}, fmt.Errorf("%sUSERNAME, %sPASSWORD, and %sJWT_SECRET are required", envPrefix, envPrefix, envPrefix)
 	}
 
+	appURL, err := parseAppURL(os.Getenv("APP_URL"))
+	if err != nil {
+		return Config{}, err
+	}
+
 	return Config{
 		DatabasePath:    envString("DATABASE_PATH", defaultDatabasePath),
 		HTTPAddr:        envString("HTTP_ADDR", defaultHTTPAddr),
@@ -55,6 +66,7 @@ func LoadConfig() (Config, error) {
 		FileStorageRoot: appEnvString("FILE_STORAGE_ROOT", "data/files"),
 		FileByteLimit:   appEnvInt64("FILE_BYTE_LIMIT"),
 		FileMaxLifetime: appEnvDuration("FILE_MAX_LIFETIME", 24*time.Hour),
+		AppURL:          appURL,
 		APIKey:          appEnv("API_KEY"),
 		Auth: AuthConfig{
 			Username:   username,
@@ -87,6 +99,37 @@ func appEnvString(key, fallback string) string {
 		return raw
 	}
 	return fallback
+}
+
+// parseAppURL validates APP_URL. An empty value is the local development
+// default and leaves generated media URLs origin-relative. A configured value
+// must be an absolute http or https URL; a path prefix is kept so reverse
+// proxies can mount the app under a base path.
+func parseAppURL(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", nil
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return "", fmt.Errorf("APP_URL is invalid: %w", err)
+	}
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return "", fmt.Errorf("APP_URL must be an absolute http or https URL")
+	}
+	if parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return "", fmt.Errorf("APP_URL must be an absolute http or https URL")
+	}
+	cleaned := path.Clean("/" + strings.TrimPrefix(parsed.Path, "/"))
+	if parsed.Path != "" && parsed.Path != "/" && cleaned != strings.TrimSuffix(parsed.Path, "/") {
+		return "", fmt.Errorf("APP_URL path must not contain empty, current, or parent segments")
+	}
+	parsed.Path = strings.TrimSuffix(cleaned, "/")
+	if parsed.Path == "/" {
+		parsed.Path = ""
+	}
+	parsed.RawPath = ""
+	return strings.TrimSuffix(parsed.String(), "/"), nil
 }
 
 func appEnvDuration(key string, fallback time.Duration) time.Duration {

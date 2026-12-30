@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -42,6 +43,7 @@ type Lookup func(context.Context, string) (File, error)
 // instance must be shared by upload handlers and cleanup for a storage root.
 type Store struct {
 	root   string
+	appURL string
 	key    []byte
 	lookup Lookup
 	mu     sync.RWMutex
@@ -50,9 +52,20 @@ type Store struct {
 var _ repository.Store = (*Store)(nil)
 
 // New creates a Store using a persistent, private signing key in root.
+// Issued URLs stay origin-relative, matching the local development default.
 func New(root string, lookup Lookup) (*Store, error) {
+	return NewWithAppURL(root, lookup, "")
+}
+
+// NewWithAppURL creates a Store that prefixes issued URLs with appURL.
+// An empty appURL keeps origin-relative File ID URLs.
+func NewWithAppURL(root string, lookup Lookup, appURL string) (*Store, error) {
 	if root == "" || lookup == nil {
 		return nil, errors.New("storage root and file lookup are required")
+	}
+	normalized, err := normalizeAppURL(appURL)
+	if err != nil {
+		return nil, err
 	}
 	if err := os.MkdirAll(filepath.Join(root, "objects"), 0o700); err != nil {
 		return nil, fmt.Errorf("create storage directory: %w", err)
@@ -61,7 +74,45 @@ func New(root string, lookup Lookup) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Store{root: root, key: key, lookup: lookup}, nil
+	return &Store{root: root, appURL: normalized, key: key, lookup: lookup}, nil
+}
+
+func normalizeAppURL(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", nil
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return "", fmt.Errorf("APP_URL is invalid: %w", err)
+	}
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return "", errors.New("APP_URL must be an absolute http or https URL")
+	}
+	if parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return "", errors.New("APP_URL must be an absolute http or https URL")
+	}
+	cleaned := path.Clean("/" + strings.TrimPrefix(parsed.Path, "/"))
+	if parsed.Path != "" && parsed.Path != "/" && cleaned != strings.TrimSuffix(parsed.Path, "/") {
+		return "", errors.New("APP_URL path must not contain empty, current, or parent segments")
+	}
+	parsed.Path = strings.TrimSuffix(cleaned, "/")
+	if parsed.Path == "/" {
+		parsed.Path = ""
+	}
+	parsed.RawPath = ""
+	return strings.TrimSuffix(parsed.String(), "/"), nil
+}
+
+func (s *Store) mediaURL(fileID, rawQuery string) string {
+	u := "/media/" + fileID
+	if rawQuery != "" {
+		u += "?" + rawQuery
+	}
+	if s.appURL == "" {
+		return u
+	}
+	return s.appURL + u
 }
 
 func loadKey(root string) ([]byte, error) {
@@ -166,18 +217,22 @@ func (s *Store) CreatePutURL(ctx context.Context, input repository.PutURLInput) 
 	return s.signedURL(ctx, input.File, "PUT", input.ExpiresAt, input.ByteLimit)
 }
 
-func (s *Store) CreateGetURL(ctx context.Context, input repository.GetURLInput) (string, error) {
-	return s.signedURL(ctx, input.File, "GET", input.ExpiresAt, 0)
-}
-
-func (s *Store) PublicURL(ctx context.Context, file repository.FileLocation) (string, error) {
-	if err := ctx.Err(); err != nil {
-		return "", err
+func (s *Store) CreateReadURL(ctx context.Context, input repository.ReadURLInput) (repository.ReadURL, error) {
+	if input.Public {
+		if err := ctx.Err(); err != nil {
+			return repository.ReadURL{}, err
+		}
+		if !validLocation(input.File) {
+			return repository.ReadURL{}, errors.New("invalid file location")
+		}
+		return repository.ReadURL{URL: s.mediaURL(input.File.FileID, "")}, nil
 	}
-	if !validLocation(file) {
-		return "", errors.New("invalid file location")
+	u, err := s.signedURL(ctx, input.File, "GET", input.ExpiresAt, 0)
+	if err != nil {
+		return repository.ReadURL{}, err
 	}
-	return "/media/" + file.FileID, nil
+	expires := input.ExpiresAt
+	return repository.ReadURL{URL: u, ExpiresAt: &expires}, nil
 }
 
 func (s *Store) signedURL(ctx context.Context, file repository.FileLocation, method string, expires time.Time, limit int64) (string, error) {
@@ -190,7 +245,7 @@ func (s *Store) signedURL(ctx context.Context, file repository.FileLocation, met
 	exp := strconv.FormatInt(expires.Unix(), 10)
 	lim := strconv.FormatInt(limit, 10)
 	q := url.Values{"expires": {exp}, "limit": {lim}, "signature": {s.sign(method, file, exp, lim)}}
-	return "/media/" + file.FileID + "?" + q.Encode(), nil
+	return s.mediaURL(file.FileID, q.Encode()), nil
 }
 
 func (s *Store) sign(method string, file repository.FileLocation, exp, limit string) string {

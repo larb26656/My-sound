@@ -14,7 +14,7 @@ A feature module can renew an expired upload URL for the same pending file and k
 
 The file-type rule contains the allowed media types and may name a feature-specific validator registered by the application. The persistent validator identifier lets confirmation use the same rule after a restart. Confirmation rejects content whose type cannot be verified under that rule.
 
-Object keys are relative, slash-delimited names. Segments may contain spaces and Unicode. Empty segments, dot segments, and backslashes are invalid. Public URLs identify the file by its stable File ID. Local URLs are relative to the application origin under `/media/`. Clients use the returned URLs as issued, which also allows a backend to return absolute URLs.
+Object keys are relative, slash-delimited names. Segments may contain spaces and Unicode. Empty segments, dot segments, and backslashes are invalid. Public URLs identify the file by its stable File ID. When `APP_URL` is unset, local URLs stay origin-relative under `/media/`. When `APP_URL` is set, the local adapter prefixes those File ID paths with the configured origin or base path. Clients use the returned URLs as issued, which also allows a backend to return absolute URLs.
 
 For the local filesystem backend, the storage adapter issues PUT and private GET URLs with stateless HMAC capabilities bound to the HTTP operation, File ID, and expiry. The capability key is persisted with the local storage root so links survive process restarts; file state and access policy remain in SQLite. The local adapter validates capabilities in its own HTTP handler. Capability verification is not part of the storage contract because other backends may use provider-issued URLs and need no application handler.
 
