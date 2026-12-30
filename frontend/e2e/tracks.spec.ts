@@ -34,7 +34,9 @@ test("keeps the selected track in the player across navigation", async ({
 	await test.step("Keep the player across navigation and open it", async () => {
 		await page.getByRole("tab", { name: "Collections" }).click();
 		await expect(page).toHaveURL(/\/library\?tab=collections$/);
-		await expect(page.getByRole("heading", { name: "Collections" })).toBeVisible();
+		await expect(
+			page.getByRole("heading", { name: "Collections", exact: true }),
+		).toBeVisible();
 		await expect(
 			page.getByRole("button", { name: "Open player for First Light" }),
 		).toBeVisible();

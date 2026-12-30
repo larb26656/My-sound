@@ -95,7 +95,9 @@ test("recovers radio playback and keeps the station across navigation", async ({
 		await nav.getByRole("link", { name: "Library" }).click();
 		await page.getByRole("tab", { name: "Collections" }).click();
 		await expect(page).toHaveURL(/\/library\?tab=collections$/);
-		await expect(page.getByRole("heading", { name: "Collections" })).toBeVisible();
+		await expect(
+			page.getByRole("heading", { name: "Collections", exact: true }),
+		).toBeVisible();
 		await expect(
 			page.getByRole("button", { name: "Open player for Jazz FM" }),
 		).toBeVisible();
