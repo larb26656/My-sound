@@ -1,18 +1,29 @@
 import { HttpResponse, http } from "msw";
+import type { Collection, CollectionTrack } from "#/lib/api/collections";
 
 // Each worker instance owns its own state, so a fresh browser page starts clean.
 export function libraryHandlers() {
 	const tracks = [
 		{ id: "track-1", title: "First Light", artist: "Aster", state: "ready" },
+		{ id: "track-2", title: "Evening Sky", artist: "Aster", state: "ready" },
 	];
 	const playlists: { id: string; name: string; description?: string }[] = [];
 	const playlistTracks = new Map<string, typeof tracks>();
-	const collections: {
-		id: string;
-		name: string;
-		type: string;
-		description: string | null;
-	}[] = [];
+	const collectionTracks = new Map<string, typeof tracks>();
+	const collections: Collection[] = [];
+	const collectionTrack = (
+		track: (typeof tracks)[number],
+		position: number,
+	): CollectionTrack => ({
+		...track,
+		state: "ready",
+		position,
+		added_at: "2026-01-01T00:00:00Z",
+		duration_seconds: 120,
+		cover_url: null,
+		display_cover_url: null,
+	});
+
 	return [
 		http.get("*/api/v1/tracks", () =>
 			HttpResponse.json({
@@ -50,6 +61,12 @@ export function libraryHandlers() {
 				{ success: true, data: playlist },
 				{ status: 201 },
 			);
+		}),
+		http.patch("*/api/v1/playlists/:id", async ({ params, request }) => {
+			const playlist = playlists.find((item) => item.id === params.id);
+			if (!playlist) return new HttpResponse(null, { status: 404 });
+			Object.assign(playlist, await request.json());
+			return HttpResponse.json({ success: true, data: playlist });
 		}),
 		http.get("*/api/v1/playlists/:id", ({ params }) => {
 			const playlist = playlists.find((item) => item.id === params.id);
@@ -95,7 +112,12 @@ export function libraryHandlers() {
 			return collection
 				? HttpResponse.json({
 						success: true,
-						data: { ...collection, tracks: [] },
+						data: {
+							...collection,
+							tracks: (collectionTracks.get(collection.id) ?? []).map(
+								collectionTrack,
+							),
+						},
 					})
 				: HttpResponse.json(
 						{
@@ -105,14 +127,67 @@ export function libraryHandlers() {
 						{ status: 404 },
 					);
 		}),
+		http.post(
+			"*/api/v1/collections/:id/tracks",
+			async ({ params, request }) => {
+				const input = (await request.json()) as { track_id: string };
+				const track = tracks.find((item) => item.id === input.track_id);
+				if (!track) return new HttpResponse(null, { status: 404 });
+				const id = String(params.id);
+				const members = collectionTracks.get(id) ?? [];
+				collectionTracks.set(id, [...members, track]);
+				return HttpResponse.json(
+					{
+						success: true,
+						data: collectionTrack(track, members.length),
+					},
+					{ status: 201 },
+				);
+			},
+		),
+		http.put(
+			"*/api/v1/collections/:id/track-order",
+			async ({ params, request }) => {
+				const id = String(params.id);
+				const input = (await request.json()) as { track_ids: string[] };
+				const members = collectionTracks.get(id) ?? [];
+				collectionTracks.set(
+					id,
+					input.track_ids
+						.map((trackId) => members.find((track) => track.id === trackId))
+						.filter((track): track is (typeof tracks)[number] => !!track),
+				);
+				const collection = collections.find((item) => item.id === id);
+				return HttpResponse.json({
+					success: true,
+					data: {
+						...collection,
+						tracks: (collectionTracks.get(id) ?? []).map(collectionTrack),
+					},
+				});
+			},
+		),
+		http.delete("*/api/v1/collections/:id/tracks/:trackId", ({ params }) => {
+			const id = String(params.id);
+			collectionTracks.set(
+				id,
+				(collectionTracks.get(id) ?? []).filter(
+					(track) => track.id !== params.trackId,
+				),
+			);
+			return new HttpResponse(null, { status: 204 });
+		}),
 		http.post("*/api/v1/collections", async ({ request }) => {
 			const input = (await request.json()) as {
 				name: string;
-				type: string;
+				type: Collection["type"];
 				description: string | null;
 			};
 			const collection = {
 				id: `collection-${collections.length + 1}`,
+				cover_url: null,
+				created_at: "2026-01-01T00:00:00Z",
+				updated_at: "2026-01-01T00:00:00Z",
 				...input,
 			};
 			collections.push(collection);

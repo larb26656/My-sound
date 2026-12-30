@@ -31,4 +31,32 @@ export class LibraryPage {
 		await this.page.getByRole("checkbox", { name: new RegExp(name) }).check();
 		await this.page.getByRole("button", { name: "Add 1" }).click();
 	}
+ async createAlbum(name: string) {
+  await this.page.getByRole("button", { name: "Add album or show" }).click();
+  await this.page.getByLabel("Album name").fill(name);
+  await this.page.getByRole("button", { name: "Create album" }).click();
+ }
+
+ async addCollectionTracks(names: string[]) {
+  await this.page.getByRole("button", { name: "Add tracks" }).click();
+  for (const name of names) await this.page.getByRole("checkbox", { name: new RegExp(name) }).check();
+  await this.page.getByRole("dialog").getByRole("button", { name: `Add ${names.length} tracks` }).click();
+ }
+
+ async editPlaylist(name: string) {
+  await this.page.getByRole("button", { name: "Playlist options" }).first().click();
+  await this.page.getByRole("menuitem", { name: "Edit playlist" }).click();
+  await this.page.getByRole("dialog").getByLabel("Name", { exact: true }).fill(name);
+  await this.page.getByRole("button", { name: "Save changes" }).click();
+ }
+
+ async moveCollectionTrackUp(name: string) {
+  await this.page.getByRole("button", { name: `Move ${name} up` }).click();
+ }
+
+ async removeCollectionTrack(name: string) {
+  await this.page.getByRole("button", { name: `Remove ${name}` }).click();
+  await this.page.getByRole("dialog").getByRole("button", { name: "Remove track", exact: true }).click();
+ }
+
 }

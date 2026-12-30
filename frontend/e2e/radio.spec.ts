@@ -21,3 +21,25 @@ test("create, edit and delete a radio station", async ({ page }) => {
  await deleted;
  await expect(page.getByText("No radio stations yet")).toBeVisible();
 });
+
+test("recovers radio playback and keeps the station across navigation", async ({ page }) => {
+ await page.addInitScript(() => {
+  Object.defineProperty(HTMLMediaElement.prototype, "src", { configurable: true, get() { return ""; }, set() {} });
+  HTMLMediaElement.prototype.play = () => Promise.resolve();
+  HTMLMediaElement.prototype.pause = () => {};
+  HTMLMediaElement.prototype.load = () => {};
+ });
+ const radio = new RadioPage(page);
+ await radio.open();
+ await radio.create("Jazz FM", "https://example.com/live");
+ await page.getByRole("button", { name: "Play Jazz FM" }).click();
+ await expect(page.getByRole("button", { name: "Open player for Jazz FM" })).toBeVisible();
+ await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+ await page.locator("audio").evaluate((audio) => audio.dispatchEvent(new Event("error")));
+ await expect(page.getByRole("alert")).toContainText("Could not play this radio station");
+ await page.getByRole("button", { name: "Try again" }).click();
+ await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+ await page.getByRole("link", { name: "Collections" }).first().click();
+ await expect(page).toHaveURL(/\/collections$/);
+ await expect(page.getByRole("button", { name: "Open player for Jazz FM" })).toBeVisible();
+});
