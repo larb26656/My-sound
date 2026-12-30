@@ -7,19 +7,21 @@ import (
 
 	authsqlite "github.com/larb26656/My-sound/backend/internal/modules/auth/adapter/sqlite"
 	authsvc "github.com/larb26656/My-sound/backend/internal/modules/auth/service"
-	collectionsqlite "github.com/larb26656/My-sound/backend/internal/modules/collection/adapter/sqlite"
-	collectionsvc "github.com/larb26656/My-sound/backend/internal/modules/collection/service"
 	filelocal "github.com/larb26656/My-sound/backend/internal/modules/file/adapter/local"
 	filesqlite "github.com/larb26656/My-sound/backend/internal/modules/file/adapter/sqlite"
 	filesvc "github.com/larb26656/My-sound/backend/internal/modules/file/service"
+	librarysqlite "github.com/larb26656/My-sound/backend/internal/modules/library/adapter/sqlite"
+	collectionsqlite "github.com/larb26656/My-sound/backend/internal/modules/library/collection/adapter/sqlite"
+	collectionsvc "github.com/larb26656/My-sound/backend/internal/modules/library/collection/service"
+	librarysvc "github.com/larb26656/My-sound/backend/internal/modules/library/service"
+	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/sqlite"
+	tracksvc "github.com/larb26656/My-sound/backend/internal/modules/library/track/service"
 	playbacksqlite "github.com/larb26656/My-sound/backend/internal/modules/playback/adapter/sqlite"
 	playbacksvc "github.com/larb26656/My-sound/backend/internal/modules/playback/service"
 	playlistsqlite "github.com/larb26656/My-sound/backend/internal/modules/playlist/adapter/sqlite"
 	playlistservice "github.com/larb26656/My-sound/backend/internal/modules/playlist/service"
 	radiosqlite "github.com/larb26656/My-sound/backend/internal/modules/radio/adapter/sqlite"
 	radiosvc "github.com/larb26656/My-sound/backend/internal/modules/radio/service"
-	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/track/adapter/sqlite"
-	tracksvc "github.com/larb26656/My-sound/backend/internal/modules/track/service"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 	"github.com/larb26656/My-sound/backend/internal/platform/http/middleware"
 )
@@ -64,19 +66,16 @@ func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
 		return dependencies{}, err
 	}
 
-	trackService := tracksvc.New(tracksqlite.NewRepository(pool)).WithFiles(files, pool)
-	playbackService := playbacksvc.New(playbacksqlite.NewRepository(pool), trackService, pool)
-	collectionService := collectionsvc.New(collectionsqlite.NewRepository(pool), trackService, files, pool)
-	trackService.WithCollections(collectionService)
+	library := librarysvc.New(tracksqlite.NewRepository(pool), collectionsqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool), files, pool)
 
 	return dependencies{
 		auth:         authService,
 		media:        store,
-		tracks:       trackService,
-		playback:     playbackService,
-		playlists:    playlistservice.New(playlistsqlite.NewRepository(pool), trackService, pool).WithFiles(files),
+		tracks:       library.Tracks(),
+		playback:     playbacksvc.New(playbacksqlite.NewRepository(pool), library, pool),
+		playlists:    playlistservice.New(playlistsqlite.NewRepository(pool), library, pool).WithFiles(files),
 		radio:        radiosvc.New(radiosqlite.NewRepository(pool)),
-		collections:  collectionService,
+		collections:  library.Collections(),
 		authenticate: middleware.Authenticate(cfg.Auth.JWTSecret, cfg.APIKey),
 	}, nil
 }

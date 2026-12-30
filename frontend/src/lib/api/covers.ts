@@ -2,7 +2,7 @@ import { ApiError, api } from "./client";
 import type { components } from "./schema";
 
 type Upload =
-	components["schemas"]["internal_modules_track_adapter_http.uploadResponse"];
+	components["schemas"]["internal_modules_library_track_adapter_http.uploadResponse"];
 export type CoverOwner = "tracks" | "playlists" | "collections";
 
 export async function uploadCover(kind: CoverOwner, id: string, file: File) {

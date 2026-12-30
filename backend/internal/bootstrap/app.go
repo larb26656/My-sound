@@ -16,11 +16,11 @@ import (
 
 	trackmcp "github.com/larb26656/My-sound/backend/internal/bootstrap/mcp"
 	authhttp "github.com/larb26656/My-sound/backend/internal/modules/auth/adapter/http"
-	collectionhttp "github.com/larb26656/My-sound/backend/internal/modules/collection/adapter/http"
+	collectionhttp "github.com/larb26656/My-sound/backend/internal/modules/library/collection/adapter/http"
+	trackhttp "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/http"
 	playbackhttp "github.com/larb26656/My-sound/backend/internal/modules/playback/adapter/http"
 	playlisthttp "github.com/larb26656/My-sound/backend/internal/modules/playlist/adapter/http"
 	radiohttp "github.com/larb26656/My-sound/backend/internal/modules/radio/adapter/http"
-	trackhttp "github.com/larb26656/My-sound/backend/internal/modules/track/adapter/http"
 	"github.com/larb26656/My-sound/backend/internal/platform/apidocs"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"

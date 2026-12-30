@@ -3,17 +3,17 @@ import type { components, paths } from "./schema";
 
 type Schemas = components["schemas"];
 export type Track =
-	Schemas["internal_modules_track_adapter_http.trackResponse"];
+	Schemas["internal_modules_library_track_adapter_http.trackResponse"];
 export type TrackCollection =
-	Schemas["internal_modules_track_adapter_http.trackCollectionResponse"];
+	Schemas["internal_modules_library_track_adapter_http.trackCollectionResponse"];
 export type CreateTrackInput =
-	Schemas["internal_modules_track_adapter_http.createRequest"];
+	Schemas["internal_modules_library_track_adapter_http.createRequest"];
 export type EditTrackInput =
-	Schemas["internal_modules_track_adapter_http.editMetadataRequest"];
+	Schemas["internal_modules_library_track_adapter_http.editMetadataRequest"];
 export type TrackUpload =
-	Schemas["internal_modules_track_adapter_http.uploadResponse"];
+	Schemas["internal_modules_library_track_adapter_http.uploadResponse"];
 export type TrackAudio =
-	Schemas["internal_modules_track_adapter_http.audioResponse"];
+	Schemas["internal_modules_library_track_adapter_http.audioResponse"];
 export type TrackListOptions = NonNullable<
 	paths["/api/v1/tracks"]["get"]["parameters"]["query"]
 >;

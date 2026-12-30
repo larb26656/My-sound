@@ -4,8 +4,8 @@ import (
 	"time"
 
 	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
+	libraryapi "github.com/larb26656/My-sound/backend/internal/modules/library/api"
 	"github.com/larb26656/My-sound/backend/internal/modules/playlist/domain"
-	trackapi "github.com/larb26656/My-sound/backend/internal/modules/track/api"
 )
 
 type playlistResponse struct {
@@ -18,7 +18,7 @@ type playlistResponse struct {
 }
 type detailResponse struct {
 	playlistResponse
-	Tracks []trackapi.PlaylistTrack `json:"tracks"`
+	Tracks []libraryapi.PlaylistTrack `json:"tracks"`
 }
 
 func toResponse(p *domain.Playlist) playlistResponse {

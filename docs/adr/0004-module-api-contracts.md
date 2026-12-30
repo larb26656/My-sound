@@ -4,4 +4,4 @@ Source and Entry own the in-process contracts Fetch uses to read Source data and
 
 This decision covers module-to-module calls. Provider APIs do not expose transaction-binding methods; ambient transactions propagate through context (see [ADR 0011](./0011-transaction-propagation.md) and the [cross-module use case pattern](../patterns/application.md#cross-module-use-case)).
 
-[ADR 0013](./0013-track-declared-collection-lookup.md) records one exception: Track declares the read-only lookup that Collection implements.
+Library owns the Track contracts that Playlist and Playback use. Combined Track views, including Collection membership, are resolved inside Library. See [ADR 0013](./0013-track-declared-collection-lookup.md).

@@ -1,21 +1,21 @@
 {
     "components": {
         "schemas": {
-            "github_com_larb26656_My-sound_backend_internal_modules_collection_domain.Type": {
-                "enum": [
-                    "album",
-                    "show"
-                ],
-                "type": "string",
-                "x-enum-varnames": [
-                    "Album",
-                    "Show"
-                ]
-            },
-            "github_com_larb26656_My-sound_backend_internal_modules_track_api.PlaylistTrack": {
+            "github_com_larb26656_My-sound_backend_internal_modules_library_api.PlaylistTrack": {
                 "properties": {
                     "artist": {
                         "type": "string"
+                    },
+                    "collection": {
+                        "description": "Collection is the Track's Album or Show, or null when it has none.",
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_api.PlaylistTrackCollection"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     },
                     "cover_url": {
                         "description": "The Track's own cover.",
@@ -46,7 +46,32 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_My-sound_backend_internal_modules_track_domain.State": {
+            "github_com_larb26656_My-sound_backend_internal_modules_library_api.PlaylistTrackCollection": {
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type": {
+                "enum": [
+                    "album",
+                    "show"
+                ],
+                "type": "string",
+                "x-enum-varnames": [
+                    "Album",
+                    "Show"
+                ]
+            },
+            "github_com_larb26656_My-sound_backend_internal_modules_library_track_domain.State": {
                 "enum": [
                     "draft",
                     "ready"
@@ -80,11 +105,27 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-array_internal_modules_collection_adapter_http_collectionResponse": {
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-array_internal_modules_library_collection_adapter_http_collectionResponse": {
                 "properties": {
                     "data": {
                         "items": {
-                            "$ref": "#/components/schemas/internal_modules_collection_adapter_http.collectionResponse"
+                            "$ref": "#/components/schemas/internal_modules_library_collection_adapter_http.collectionResponse"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "meta": {},
+                    "success": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-array_internal_modules_library_track_adapter_http_trackResponse": {
+                "properties": {
+                    "data": {
+                        "items": {
+                            "$ref": "#/components/schemas/internal_modules_library_track_adapter_http.trackResponse"
                         },
                         "type": "array",
                         "uniqueItems": false
@@ -128,22 +169,6 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-array_internal_modules_track_adapter_http_trackResponse": {
-                "properties": {
-                    "data": {
-                        "items": {
-                            "$ref": "#/components/schemas/internal_modules_track_adapter_http.trackResponse"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    },
-                    "meta": {},
-                    "success": {
-                        "type": "boolean"
-                    }
-                },
-                "type": "object"
-            },
             "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_auth_adapter_http_logoutResponse": {
                 "properties": {
                     "data": {
@@ -168,10 +193,10 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionDetailResponse": {
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_collection_adapter_http_collectionDetailResponse": {
                 "properties": {
                     "data": {
-                        "$ref": "#/components/schemas/internal_modules_collection_adapter_http.collectionDetailResponse"
+                        "$ref": "#/components/schemas/internal_modules_library_collection_adapter_http.collectionDetailResponse"
                     },
                     "meta": {},
                     "success": {
@@ -180,10 +205,10 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionResponse": {
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_collection_adapter_http_collectionResponse": {
                 "properties": {
                     "data": {
-                        "$ref": "#/components/schemas/internal_modules_collection_adapter_http.collectionResponse"
+                        "$ref": "#/components/schemas/internal_modules_library_collection_adapter_http.collectionResponse"
                     },
                     "meta": {},
                     "success": {
@@ -192,10 +217,10 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionTrackResponse": {
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_collection_adapter_http_collectionTrackResponse": {
                 "properties": {
                     "data": {
-                        "$ref": "#/components/schemas/internal_modules_collection_adapter_http.collectionTrackResponse"
+                        "$ref": "#/components/schemas/internal_modules_library_collection_adapter_http.collectionTrackResponse"
                     },
                     "meta": {},
                     "success": {
@@ -204,10 +229,46 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_coverUploadResponse": {
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_collection_adapter_http_coverUploadResponse": {
                 "properties": {
                     "data": {
-                        "$ref": "#/components/schemas/internal_modules_collection_adapter_http.coverUploadResponse"
+                        "$ref": "#/components/schemas/internal_modules_library_collection_adapter_http.coverUploadResponse"
+                    },
+                    "meta": {},
+                    "success": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_track_adapter_http_audioResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/internal_modules_library_track_adapter_http.audioResponse"
+                    },
+                    "meta": {},
+                    "success": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_track_adapter_http_trackResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/internal_modules_library_track_adapter_http.trackResponse"
+                    },
+                    "meta": {},
+                    "success": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_track_adapter_http_uploadResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/internal_modules_library_track_adapter_http.uploadResponse"
                     },
                     "meta": {},
                     "success": {
@@ -268,42 +329,6 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/internal_modules_radio_adapter_http.radioStationResponse"
-                    },
-                    "meta": {},
-                    "success": {
-                        "type": "boolean"
-                    }
-                },
-                "type": "object"
-            },
-            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_audioResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/internal_modules_track_adapter_http.audioResponse"
-                    },
-                    "meta": {},
-                    "success": {
-                        "type": "boolean"
-                    }
-                },
-                "type": "object"
-            },
-            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/internal_modules_track_adapter_http.trackResponse"
-                    },
-                    "meta": {},
-                    "success": {
-                        "type": "boolean"
-                    }
-                },
-                "type": "object"
-            },
-            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_uploadResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/internal_modules_track_adapter_http.uploadResponse"
                     },
                     "meta": {},
                     "success": {
@@ -382,7 +407,7 @@
                 },
                 "type": "object"
             },
-            "internal_modules_collection_adapter_http.addTrackRequest": {
+            "internal_modules_library_collection_adapter_http.addTrackRequest": {
                 "properties": {
                     "move_from_collection_id": {
                         "description": "Collection the Track is expected to leave. Required to move a Track that belongs to another Collection.",
@@ -397,7 +422,7 @@
                 ],
                 "type": "object"
             },
-            "internal_modules_collection_adapter_http.collectionDetailResponse": {
+            "internal_modules_library_collection_adapter_http.collectionDetailResponse": {
                 "properties": {
                     "cover_url": {
                         "type": [
@@ -422,13 +447,13 @@
                     },
                     "tracks": {
                         "items": {
-                            "$ref": "#/components/schemas/internal_modules_collection_adapter_http.collectionTrackResponse"
+                            "$ref": "#/components/schemas/internal_modules_library_collection_adapter_http.collectionTrackResponse"
                         },
                         "type": "array",
                         "uniqueItems": false
                     },
                     "type": {
-                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_collection_domain.Type"
+                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type"
                     },
                     "updated_at": {
                         "type": "string"
@@ -446,7 +471,7 @@
                 ],
                 "type": "object"
             },
-            "internal_modules_collection_adapter_http.collectionResponse": {
+            "internal_modules_library_collection_adapter_http.collectionResponse": {
                 "properties": {
                     "cover_url": {
                         "type": [
@@ -470,7 +495,7 @@
                         "type": "string"
                     },
                     "type": {
-                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_collection_domain.Type"
+                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type"
                     },
                     "updated_at": {
                         "type": "string"
@@ -487,7 +512,7 @@
                 ],
                 "type": "object"
             },
-            "internal_modules_collection_adapter_http.collectionTrackResponse": {
+            "internal_modules_library_collection_adapter_http.collectionTrackResponse": {
                 "properties": {
                     "added_at": {
                         "description": "AddedAt is when the Track most recently entered this Collection.",
@@ -544,7 +569,7 @@
                 ],
                 "type": "object"
             },
-            "internal_modules_collection_adapter_http.coverUploadRequest": {
+            "internal_modules_library_collection_adapter_http.coverUploadRequest": {
                 "properties": {
                     "filename": {
                         "type": "string"
@@ -555,7 +580,7 @@
                 ],
                 "type": "object"
             },
-            "internal_modules_collection_adapter_http.coverUploadResponse": {
+            "internal_modules_library_collection_adapter_http.coverUploadResponse": {
                 "properties": {
                     "expires_at": {
                         "type": "string"
@@ -574,7 +599,7 @@
                 ],
                 "type": "object"
             },
-            "internal_modules_collection_adapter_http.createCollectionRequest": {
+            "internal_modules_library_collection_adapter_http.createCollectionRequest": {
                 "properties": {
                     "description": {
                         "type": [
@@ -586,7 +611,7 @@
                         "type": "string"
                     },
                     "type": {
-                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_collection_domain.Type"
+                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type"
                     }
                 },
                 "required": [
@@ -595,7 +620,7 @@
                 ],
                 "type": "object"
             },
-            "internal_modules_collection_adapter_http.editCollectionRequest": {
+            "internal_modules_library_collection_adapter_http.editCollectionRequest": {
                 "properties": {
                     "description": {
                         "description": "Null or a blank string clears the description. Omit to keep it.",
@@ -608,12 +633,12 @@
                         "type": "string"
                     },
                     "type": {
-                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_collection_domain.Type"
+                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type"
                     }
                 },
                 "type": "object"
             },
-            "internal_modules_collection_adapter_http.reorderTracksRequest": {
+            "internal_modules_library_collection_adapter_http.reorderTracksRequest": {
                 "properties": {
                     "track_ids": {
                         "description": "Every Track ID in the Collection, in the desired manual order.",
@@ -627,6 +652,158 @@
                 "required": [
                     "track_ids"
                 ],
+                "type": "object"
+            },
+            "internal_modules_library_track_adapter_http.audioResponse": {
+                "properties": {
+                    "expires_at": {
+                        "type": "string"
+                    },
+                    "url": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "internal_modules_library_track_adapter_http.createRequest": {
+                "properties": {
+                    "artist": {
+                        "type": "string"
+                    },
+                    "audio_key": {
+                        "type": "string"
+                    },
+                    "duration_seconds": {
+                        "minimum": 0,
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "artist",
+                    "title"
+                ],
+                "type": "object"
+            },
+            "internal_modules_library_track_adapter_http.editMetadataRequest": {
+                "properties": {
+                    "artist": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "artist",
+                    "title"
+                ],
+                "type": "object"
+            },
+            "internal_modules_library_track_adapter_http.startAudioUploadRequest": {
+                "properties": {
+                    "filename": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "filename"
+                ],
+                "type": "object"
+            },
+            "internal_modules_library_track_adapter_http.trackCollectionResponse": {
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "enum": [
+                            "album",
+                            "show"
+                        ],
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "type"
+                ],
+                "type": "object"
+            },
+            "internal_modules_library_track_adapter_http.trackResponse": {
+                "properties": {
+                    "artist": {
+                        "type": "string"
+                    },
+                    "audio_file_id": {
+                        "type": "string"
+                    },
+                    "audio_key": {
+                        "type": "string"
+                    },
+                    "collection": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/internal_modules_library_track_adapter_http.trackCollectionResponse"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "cover_url": {
+                        "description": "The Track's own cover.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "display_cover_url": {
+                        "description": "The cover to show: the Track's own, else its Collection's.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "duration_seconds": {
+                        "type": "integer"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_track_domain.State"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "internal_modules_library_track_adapter_http.uploadResponse": {
+                "properties": {
+                    "expires_at": {
+                        "type": "string"
+                    },
+                    "file_id": {
+                        "type": "string"
+                    },
+                    "upload_url": {
+                        "type": "string"
+                    }
+                },
                 "type": "object"
             },
             "internal_modules_playback_adapter_http.progressResponse": {
@@ -713,7 +890,7 @@
                     },
                     "tracks": {
                         "items": {
-                            "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_track_api.PlaylistTrack"
+                            "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_api.PlaylistTrack"
                         },
                         "type": "array",
                         "uniqueItems": false
@@ -841,158 +1018,6 @@
                     "name",
                     "stream_url"
                 ],
-                "type": "object"
-            },
-            "internal_modules_track_adapter_http.audioResponse": {
-                "properties": {
-                    "expires_at": {
-                        "type": "string"
-                    },
-                    "url": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "internal_modules_track_adapter_http.createRequest": {
-                "properties": {
-                    "artist": {
-                        "type": "string"
-                    },
-                    "audio_key": {
-                        "type": "string"
-                    },
-                    "duration_seconds": {
-                        "minimum": 0,
-                        "type": "integer"
-                    },
-                    "title": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "artist",
-                    "title"
-                ],
-                "type": "object"
-            },
-            "internal_modules_track_adapter_http.editMetadataRequest": {
-                "properties": {
-                    "artist": {
-                        "type": "string"
-                    },
-                    "title": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "artist",
-                    "title"
-                ],
-                "type": "object"
-            },
-            "internal_modules_track_adapter_http.startAudioUploadRequest": {
-                "properties": {
-                    "filename": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "filename"
-                ],
-                "type": "object"
-            },
-            "internal_modules_track_adapter_http.trackCollectionResponse": {
-                "properties": {
-                    "id": {
-                        "type": "string"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "type": {
-                        "enum": [
-                            "album",
-                            "show"
-                        ],
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "id",
-                    "name",
-                    "type"
-                ],
-                "type": "object"
-            },
-            "internal_modules_track_adapter_http.trackResponse": {
-                "properties": {
-                    "artist": {
-                        "type": "string"
-                    },
-                    "audio_file_id": {
-                        "type": "string"
-                    },
-                    "audio_key": {
-                        "type": "string"
-                    },
-                    "collection": {
-                        "anyOf": [
-                            {
-                                "$ref": "#/components/schemas/internal_modules_track_adapter_http.trackCollectionResponse"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ]
-                    },
-                    "cover_url": {
-                        "description": "The Track's own cover.",
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "created_at": {
-                        "type": "string"
-                    },
-                    "display_cover_url": {
-                        "description": "The cover to show: the Track's own, else its Collection's.",
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "duration_seconds": {
-                        "type": "integer"
-                    },
-                    "id": {
-                        "type": "string"
-                    },
-                    "state": {
-                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_track_domain.State"
-                    },
-                    "title": {
-                        "type": "string"
-                    },
-                    "updated_at": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "internal_modules_track_adapter_http.uploadResponse": {
-                "properties": {
-                    "expires_at": {
-                        "type": "string"
-                    },
-                    "file_id": {
-                        "type": "string"
-                    },
-                    "upload_url": {
-                        "type": "string"
-                    }
-                },
                 "type": "object"
             }
         },
@@ -1179,7 +1204,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-array_internal_modules_collection_adapter_http_collectionResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-array_internal_modules_library_collection_adapter_http_collectionResponse"
                                 }
                             }
                         },
@@ -1201,7 +1226,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/internal_modules_collection_adapter_http.createCollectionRequest",
+                                "$ref": "#/components/schemas/internal_modules_library_collection_adapter_http.createCollectionRequest",
                                 "summary": "request",
                                 "description": "Collection"
                             }
@@ -1215,7 +1240,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_collection_adapter_http_collectionResponse"
                                 }
                             }
                         },
@@ -1335,7 +1360,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionDetailResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_collection_adapter_http_collectionDetailResponse"
                                 }
                             }
                         },
@@ -1389,7 +1414,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/internal_modules_collection_adapter_http.editCollectionRequest",
+                                "$ref": "#/components/schemas/internal_modules_library_collection_adapter_http.editCollectionRequest",
                                 "summary": "request",
                                 "description": "Collection changes"
                             }
@@ -1403,7 +1428,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_collection_adapter_http_collectionResponse"
                                 }
                             }
                         },
@@ -1497,7 +1522,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/internal_modules_collection_adapter_http.coverUploadRequest",
+                                "$ref": "#/components/schemas/internal_modules_library_collection_adapter_http.coverUploadRequest",
                                 "summary": "request",
                                 "description": "Upload"
                             }
@@ -1511,7 +1536,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_coverUploadResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_collection_adapter_http_coverUploadResponse"
                                 }
                             }
                         },
@@ -1576,7 +1601,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_collection_adapter_http_collectionResponse"
                                 }
                             }
                         },
@@ -1642,7 +1667,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/internal_modules_collection_adapter_http.reorderTracksRequest",
+                                "$ref": "#/components/schemas/internal_modules_library_collection_adapter_http.reorderTracksRequest",
                                 "summary": "request",
                                 "description": "Complete track order"
                             }
@@ -1656,7 +1681,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionDetailResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_collection_adapter_http_collectionDetailResponse"
                                 }
                             }
                         },
@@ -1722,7 +1747,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/internal_modules_collection_adapter_http.addTrackRequest",
+                                "$ref": "#/components/schemas/internal_modules_library_collection_adapter_http.addTrackRequest",
                                 "summary": "request",
                                 "description": "Track"
                             }
@@ -1736,7 +1761,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionTrackResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_collection_adapter_http_collectionTrackResponse"
                                 }
                             }
                         },
@@ -2709,7 +2734,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-array_internal_modules_track_adapter_http_trackResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-array_internal_modules_library_track_adapter_http_trackResponse"
                                 }
                             }
                         },
@@ -2751,7 +2776,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/internal_modules_track_adapter_http.createRequest",
+                                "$ref": "#/components/schemas/internal_modules_library_track_adapter_http.createRequest",
                                 "summary": "request",
                                 "description": "Track"
                             }
@@ -2765,7 +2790,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_track_adapter_http_trackResponse"
                                 }
                             }
                         },
@@ -2868,7 +2893,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_track_adapter_http_trackResponse"
                                 }
                             }
                         },
@@ -2924,7 +2949,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_audioResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_track_adapter_http_audioResponse"
                                 }
                             }
                         },
@@ -2979,7 +3004,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/internal_modules_track_adapter_http.startAudioUploadRequest",
+                                "$ref": "#/components/schemas/internal_modules_library_track_adapter_http.startAudioUploadRequest",
                                 "summary": "request",
                                 "description": "Upload"
                             }
@@ -2993,7 +3018,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_uploadResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_track_adapter_http_uploadResponse"
                                 }
                             }
                         },
@@ -3058,7 +3083,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_track_adapter_http_trackResponse"
                                 }
                             }
                         },
@@ -3162,7 +3187,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/internal_modules_track_adapter_http.startAudioUploadRequest",
+                                "$ref": "#/components/schemas/internal_modules_library_track_adapter_http.startAudioUploadRequest",
                                 "summary": "request",
                                 "description": "Upload"
                             }
@@ -3176,7 +3201,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_uploadResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_track_adapter_http_uploadResponse"
                                 }
                             }
                         },
@@ -3241,7 +3266,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_track_adapter_http_trackResponse"
                                 }
                             }
                         },
@@ -3296,7 +3321,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/internal_modules_track_adapter_http.editMetadataRequest",
+                                "$ref": "#/components/schemas/internal_modules_library_track_adapter_http.editMetadataRequest",
                                 "summary": "request",
                                 "description": "Metadata"
                             }
@@ -3310,7 +3335,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_track_adapter_http_trackResponse"
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_track_adapter_http_trackResponse"
                                 }
                             }
                         },

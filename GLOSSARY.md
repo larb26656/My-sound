@@ -56,8 +56,15 @@ An upload tracked by My Sound using a stable **File ID**. A pending **File** awa
 
 The stable identifier a feature uses to refer to a **File** in My Sound.
 
+## Library
+
+The Module that owns Tracks and Collections. Playlist and Playback read Track data through the Library API.
+
 ## Track
 A piece of audio that can be added to a Playlist when it is ready.
+
+## Collection
+An Album or Show that groups Tracks. A Track belongs to at most one Collection.
 
 ## Playlist
 An ordered collection of Tracks. A Track can appear in multiple Playlists, but only once in any one Playlist.

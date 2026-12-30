@@ -3,18 +3,18 @@ import type { components, paths } from "./schema";
 
 type Schemas = components["schemas"];
 export type Collection =
-	Schemas["internal_modules_collection_adapter_http.collectionResponse"];
+	Schemas["internal_modules_library_collection_adapter_http.collectionResponse"];
 export type CollectionDetail =
-	Schemas["internal_modules_collection_adapter_http.collectionDetailResponse"];
+	Schemas["internal_modules_library_collection_adapter_http.collectionDetailResponse"];
 export type CollectionTrack =
-	Schemas["internal_modules_collection_adapter_http.collectionTrackResponse"];
+	Schemas["internal_modules_library_collection_adapter_http.collectionTrackResponse"];
 export type AddCollectionTrackInput =
-	Schemas["internal_modules_collection_adapter_http.addTrackRequest"];
+	Schemas["internal_modules_library_collection_adapter_http.addTrackRequest"];
 export type CollectionType = Collection["type"];
 export type CreateCollectionInput =
-	Schemas["internal_modules_collection_adapter_http.createCollectionRequest"];
+	Schemas["internal_modules_library_collection_adapter_http.createCollectionRequest"];
 export type EditCollectionInput =
-	Schemas["internal_modules_collection_adapter_http.editCollectionRequest"];
+	Schemas["internal_modules_library_collection_adapter_http.editCollectionRequest"];
 
 export async function listCollections() {
 	return (await api<Collection[]>("/collections")).data;
@@ -26,7 +26,7 @@ export type CollectionTrackSort = NonNullable<
 	paths["/api/v1/collections/{id}"]["get"]["parameters"]["query"]
 >;
 export type ReorderCollectionTracksInput =
-	Schemas["internal_modules_collection_adapter_http.reorderTracksRequest"];
+	Schemas["internal_modules_library_collection_adapter_http.reorderTracksRequest"];
 
 /** Without a sort, Tracks come back in manual order. */
 export async function getCollection(id: string, sort?: CollectionTrackSort) {

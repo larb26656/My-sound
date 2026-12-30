@@ -7,8 +7,8 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	trackservice "github.com/larb26656/My-sound/backend/internal/modules/library/track/service"
 	playlistservice "github.com/larb26656/My-sound/backend/internal/modules/playlist/service"
-	trackservice "github.com/larb26656/My-sound/backend/internal/modules/track/service"
 )
 
 type Handler struct{ http.Handler }

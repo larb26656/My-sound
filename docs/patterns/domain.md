@@ -9,7 +9,7 @@
 
 ## Example aggregate
 
-See the [Track aggregate](../../backend/internal/modules/track/domain/track.go) for state, validation, and transitions.
+See the [Track aggregate](../../backend/internal/modules/library/track/domain/track.go) for state, validation, and transitions.
 
 ## Domain checklist
 

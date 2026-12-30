@@ -2,7 +2,7 @@
 
 ## Modular monolith
 
-The Go backend runs as a single process and uses hexagonal architecture to keep business logic behind ports. Each module owns its domain rules. For example, Playlist reads Track data through the Track API. Bootstrap wires the modules and manages process-level work. See [ADR 0001](../adr/0001-architecture.md).
+The Go backend runs as a single process and uses hexagonal architecture to keep business logic behind ports. Each module owns its domain rules. For example, Playlist reads Track data through the Library API. Bootstrap wires the modules and manages process-level work. See [ADR 0001](../adr/0001-architecture.md).
 
 ## Dependency direction
 

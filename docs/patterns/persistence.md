@@ -4,7 +4,7 @@
 
 Define the module's persistence contract in `repository/`. Give each operation a method that expresses its intent. Name operations for the rules they enforce under concurrent writes.
 
-See the [Track repository port](../../backend/internal/modules/track/repository/repository.go) for an example.
+See the [Track repository port](../../backend/internal/modules/library/track/repository/repository.go) for an example.
 
 Do not put transaction-binding methods such as `WithTx` on the port. Ambient transactions propagate through `context.Context` via the platform `Executor` ([ADR 0011](../adr/0011-transaction-propagation.md)).
 
