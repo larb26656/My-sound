@@ -16,10 +16,11 @@ import (
 
 // RadioStation is a named live audio source saved by a user.
 type RadioStation struct {
-	id        string
-	name      string
-	streamURL string
-	createdAt time.Time
+	id          string
+	name        string
+	streamURL   string
+	createdAt   time.Time
+	coverFileID *string
 }
 
 func NewRadioStation(name, streamURL string, now time.Time) (*RadioStation, error) {
@@ -148,17 +149,21 @@ func isNumericLabel(label string) bool {
 
 // StoredRadioStation holds persisted radio station state.
 type StoredRadioStation struct {
-	ID        string
-	Name      string
-	StreamURL string
-	CreatedAt time.Time
+	ID          string
+	Name        string
+	StreamURL   string
+	CreatedAt   time.Time
+	CoverFileID *string
 }
 
 func RestoreRadioStation(stored StoredRadioStation) *RadioStation {
-	return &RadioStation{id: stored.ID, name: stored.Name, streamURL: stored.StreamURL, createdAt: stored.CreatedAt}
+	return &RadioStation{id: stored.ID, name: stored.Name, streamURL: stored.StreamURL, createdAt: stored.CreatedAt, coverFileID: stored.CoverFileID}
 }
 
 func (s *RadioStation) ID() string           { return s.id }
 func (s *RadioStation) Name() string         { return s.name }
 func (s *RadioStation) StreamURL() string    { return s.streamURL }
 func (s *RadioStation) CreatedAt() time.Time { return s.createdAt }
+
+func (s *RadioStation) CoverFileID() *string      { return s.coverFileID }
+func (s *RadioStation) SetCoverFileID(id *string) { s.coverFileID = id }

@@ -8,18 +8,23 @@ import (
 	authsqlite "github.com/larb26656/My-sound/backend/internal/modules/auth/adapter/sqlite"
 	"github.com/larb26656/My-sound/backend/internal/modules/auth/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/auth/service"
+	clockmocks "github.com/larb26656/My-sound/backend/internal/modules/auth/service/mocks"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
 )
 
-type fixedClock struct{ t time.Time }
-
-func (c fixedClock) Now() time.Time { return c.t }
+func fixedClock(t *testing.T, now time.Time) service.Clock {
+	t.Helper()
+	clock := clockmocks.NewMockClock(gomock.NewController(t))
+	clock.EXPECT().Now().Return(now).AnyTimes()
+	return clock
+}
 
 func TestLoginRejectsBadPassword(t *testing.T) {
 	// Arrange
-	svc := newAuthService(t, fixedClock{t: time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC)})
+	svc := newAuthService(t, fixedClock(t, time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC)))
 
 	// Act
 	_, err := svc.Login(context.Background(), service.LoginInput{Username: "admin", Password: "wrong"})
@@ -33,7 +38,7 @@ func TestLoginRejectsBadPassword(t *testing.T) {
 func TestLoginAndRefreshRotateTokens(t *testing.T) {
 	// Arrange
 	now := time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC)
-	svc := newAuthService(t, fixedClock{t: now})
+	svc := newAuthService(t, fixedClock(t, now))
 	first, err := svc.Login(context.Background(), service.LoginInput{Username: "admin", Password: "secret"})
 	require.NoError(t, err)
 
@@ -50,7 +55,7 @@ func TestLoginAndRefreshRotateTokens(t *testing.T) {
 func TestRefreshReuseRevokesOnlyThatSession(t *testing.T) {
 	// Arrange
 	now := time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC)
-	svc := newAuthService(t, fixedClock{t: now})
+	svc := newAuthService(t, fixedClock(t, now))
 	deviceA, err := svc.Login(context.Background(), service.LoginInput{Username: "admin", Password: "secret"})
 	require.NoError(t, err)
 	deviceB, err := svc.Login(context.Background(), service.LoginInput{Username: "admin", Password: "secret"})
@@ -77,7 +82,7 @@ func TestRefreshReuseRevokesOnlyThatSession(t *testing.T) {
 func TestLogoutBlocksFurtherRefresh(t *testing.T) {
 	// Arrange
 	now := time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC)
-	svc := newAuthService(t, fixedClock{t: now})
+	svc := newAuthService(t, fixedClock(t, now))
 	pair, err := svc.Login(context.Background(), service.LoginInput{Username: "admin", Password: "secret"})
 	require.NoError(t, err)
 

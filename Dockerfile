@@ -31,6 +31,6 @@ COPY --from=backend-build /out/server /usr/local/bin/server
 COPY --from=backend-build /out/goose /usr/local/bin/goose
 COPY --from=frontend-build /src/frontend/dist /app/web
 COPY backend/migrations /app/migrations
-ENV DATABASE_PATH=/data/plot.db HTTP_ADDR=:8080 WEB_ROOT=/app/web
+ENV DATABASE_PATH=/data/my-sound.db HTTP_ADDR=:8080 WEB_ROOT=/app/web
 EXPOSE 8080
 ENTRYPOINT ["/bin/sh", "-c", "/usr/local/bin/goose -dir /app/migrations sqlite3 \"$DATABASE_PATH\" up && exec /usr/local/bin/server"]

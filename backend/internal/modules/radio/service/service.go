@@ -5,18 +5,28 @@ import (
 	"fmt"
 	"time"
 
+	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
 	"github.com/larb26656/My-sound/backend/internal/modules/radio/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/radio/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/cursor"
+	"github.com/larb26656/My-sound/backend/internal/platform/database"
 )
 
 // Service coordinates radio station operations.
 type Service struct {
-	repo repository.Repository
+	repo  repository.Repository
+	files fileapi.Files
+	tx    database.Transactor
 }
 
 func New(repo repository.Repository) *Service {
 	return &Service{repo: repo}
+}
+
+func (s *Service) WithFiles(files fileapi.Files, tx database.Transactor) *Service {
+	s.files = files
+	s.tx = tx
+	return s
 }
 
 func (s *Service) Create(ctx context.Context, input CreateRadioStationInput) (*domain.RadioStation, error) {
@@ -57,8 +67,20 @@ func (s *Service) Edit(ctx context.Context, id string, input EditRadioStationInp
 }
 
 func (s *Service) Delete(ctx context.Context, id string) error {
-	if err := s.repo.Delete(ctx, id); err != nil {
-		return fmt.Errorf("delete radio station: %w", err)
+	if s.files == nil {
+		return s.repo.Delete(ctx, id)
 	}
-	return nil
+	return s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
+		station, err := s.repo.GetByID(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err = s.repo.Delete(ctx, id); err != nil {
+			return err
+		}
+		if station.CoverFileID() != nil {
+			return s.files.MarkDeleted(ctx, *station.CoverFileID())
+		}
+		return nil
+	})
 }

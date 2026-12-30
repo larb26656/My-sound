@@ -13,7 +13,7 @@ import (
 func TestNewPoolPersistsDataAndEnablesForeignKeys(t *testing.T) {
 	// Arrange
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "nested", "plot.db")
+	path := filepath.Join(t.TempDir(), "nested", "my-sound.db")
 
 	db, err := NewPool(ctx, path)
 	require.NoError(t, err)
@@ -38,7 +38,7 @@ func TestNewPoolPersistsDataAndEnablesForeignKeys(t *testing.T) {
 func TestWithinTransactionCommitsAndRollsBack(t *testing.T) {
 	// Arrange
 	ctx := context.Background()
-	db, err := NewPool(ctx, filepath.Join(t.TempDir(), "plot.db"))
+	db, err := NewPool(ctx, filepath.Join(t.TempDir(), "my-sound.db"))
 	require.NoError(t, err)
 	defer func() { require.NoError(t, db.Close()) }()
 	_, err = db.ExecContext(ctx, `CREATE TABLE values_table (value INTEGER)`)
@@ -65,7 +65,7 @@ func TestWithinTransactionCommitsAndRollsBack(t *testing.T) {
 func TestWithinTransactionJoinsOuterAndDefersCommit(t *testing.T) {
 	// Arrange
 	ctx := context.Background()
-	db, err := NewPool(ctx, filepath.Join(t.TempDir(), "plot.db"))
+	db, err := NewPool(ctx, filepath.Join(t.TempDir(), "my-sound.db"))
 	require.NoError(t, err)
 	defer func() { require.NoError(t, db.Close()) }()
 	_, err = db.ExecContext(ctx, `CREATE TABLE values_table (value INTEGER)`)
@@ -107,7 +107,7 @@ func TestWithinTransactionJoinsOuterAndDefersCommit(t *testing.T) {
 func TestAfterCommitRunsOnlyAfterOutermostCommit(t *testing.T) {
 	// Arrange
 	ctx := context.Background()
-	db, err := NewPool(ctx, filepath.Join(t.TempDir(), "plot.db"))
+	db, err := NewPool(ctx, filepath.Join(t.TempDir(), "my-sound.db"))
 	require.NoError(t, err)
 	defer func() { require.NoError(t, db.Close()) }()
 	_, err = db.ExecContext(ctx, `CREATE TABLE values_table (value INTEGER)`)
@@ -148,7 +148,7 @@ func TestAfterCommitRunsOnlyAfterOutermostCommit(t *testing.T) {
 func TestAfterCommitHookFailureIsLoggedAndIgnored(t *testing.T) {
 	// Arrange
 	ctx := context.Background()
-	db, err := NewPool(ctx, filepath.Join(t.TempDir(), "plot.db"))
+	db, err := NewPool(ctx, filepath.Join(t.TempDir(), "my-sound.db"))
 	require.NoError(t, err)
 	defer func() { require.NoError(t, db.Close()) }()
 
@@ -170,7 +170,7 @@ func TestAffectedRows(t *testing.T) {
 	t.Run("should return the number of changed rows", func(t *testing.T) {
 		// Arrange
 		ctx := context.Background()
-		db, err := NewPool(ctx, filepath.Join(t.TempDir(), "plot.db"))
+		db, err := NewPool(ctx, filepath.Join(t.TempDir(), "my-sound.db"))
 		require.NoError(t, err)
 		t.Cleanup(func() { require.NoError(t, db.Close()) })
 		_, err = db.ExecContext(ctx, `CREATE TABLE items (id INTEGER PRIMARY KEY)`)
@@ -205,7 +205,7 @@ func TestCheckWrite(t *testing.T) {
 	t.Run("should succeed when the statement changes a row", func(t *testing.T) {
 		// Arrange
 		ctx := context.Background()
-		db, err := NewPool(ctx, filepath.Join(t.TempDir(), "plot.db"))
+		db, err := NewPool(ctx, filepath.Join(t.TempDir(), "my-sound.db"))
 		require.NoError(t, err)
 		t.Cleanup(func() { require.NoError(t, db.Close()) })
 		_, err = db.ExecContext(ctx, `CREATE TABLE items (id INTEGER PRIMARY KEY)`)
@@ -223,7 +223,7 @@ func TestCheckWrite(t *testing.T) {
 	t.Run("should return not found when the statement changes no rows", func(t *testing.T) {
 		// Arrange
 		ctx := context.Background()
-		db, err := NewPool(ctx, filepath.Join(t.TempDir(), "plot.db"))
+		db, err := NewPool(ctx, filepath.Join(t.TempDir(), "my-sound.db"))
 		require.NoError(t, err)
 		t.Cleanup(func() { require.NoError(t, db.Close()) })
 		_, err = db.ExecContext(ctx, `CREATE TABLE items (id INTEGER PRIMARY KEY)`)

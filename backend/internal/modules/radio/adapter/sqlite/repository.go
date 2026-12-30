@@ -34,8 +34,8 @@ func (r *Repository) Create(ctx context.Context, station *domain.RadioStation) e
 func (r *Repository) GetByID(ctx context.Context, id string) (*domain.RadioStation, error) {
 	var stored domain.StoredRadioStation
 	var createdAt int64
-	err := r.q.QueryRowContext(ctx, `SELECT id, name, stream_url, created_at FROM radio_stations WHERE id = ?`, id).
-		Scan(&stored.ID, &stored.Name, &stored.StreamURL, &createdAt)
+	err := r.q.QueryRowContext(ctx, `SELECT id, name, stream_url, created_at, cover_file_id FROM radio_stations WHERE id = ?`, id).
+		Scan(&stored.ID, &stored.Name, &stored.StreamURL, &createdAt, &stored.CoverFileID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.ResourceNotFound.Wrap(err, "Radio station not found")
 	}
@@ -47,7 +47,7 @@ func (r *Repository) GetByID(ctx context.Context, id string) (*domain.RadioStati
 }
 
 func (r *Repository) List(ctx context.Context, position *repository.RadioStationListCursor, limit int) ([]*domain.RadioStation, error) {
-	query := `SELECT id, name, stream_url, created_at FROM radio_stations`
+	query := `SELECT id, name, stream_url, created_at, cover_file_id FROM radio_stations`
 	args := []any{}
 	if position != nil {
 		query += ` WHERE (created_at < ? OR (created_at = ? AND id > ?))`
@@ -65,7 +65,7 @@ func (r *Repository) List(ctx context.Context, position *repository.RadioStation
 	for rows.Next() {
 		var stored domain.StoredRadioStation
 		var createdAt int64
-		if err := rows.Scan(&stored.ID, &stored.Name, &stored.StreamURL, &createdAt); err != nil {
+		if err := rows.Scan(&stored.ID, &stored.Name, &stored.StreamURL, &createdAt, &stored.CoverFileID); err != nil {
 			return nil, fmt.Errorf("scan radio station: %w", err)
 		}
 		stored.CreatedAt = time.Unix(0, createdAt).UTC()
@@ -78,8 +78,8 @@ func (r *Repository) List(ctx context.Context, position *repository.RadioStation
 }
 
 func (r *Repository) Update(ctx context.Context, station *domain.RadioStation) error {
-	result, err := r.q.ExecContext(ctx, `UPDATE radio_stations SET name = ?, stream_url = ? WHERE id = ?`,
-		station.Name(), station.StreamURL(), station.ID())
+	result, err := r.q.ExecContext(ctx, `UPDATE radio_stations SET name = ?, stream_url = ?, cover_file_id = ? WHERE id = ?`,
+		station.Name(), station.StreamURL(), station.CoverFileID(), station.ID())
 	return database.CheckWrite(result, err, "update radio station", "Radio station not found")
 }
 

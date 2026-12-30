@@ -18,6 +18,7 @@ export function CreateRadioStationDialog({
 	return (
 		<RadioStationFormDialog
 			open={open}
+			allowCover
 			title="Add radio station"
 			submitLabel="Add station"
 			pendingLabel="Adding..."

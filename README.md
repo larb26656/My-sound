@@ -47,24 +47,24 @@ The migration command above uses the database path from `backend/.env.example`; 
 
 The backend reads environment variables; defaults are in [backend/.env.example](backend/.env.example). For Docker, configure the service environment in [docker-compose.yml](docker-compose.yml).
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `DATABASE_PATH` | `data/plot.db` | SQLite path relative to the backend working directory; Compose uses `/data/plot.db` |
-| `HTTP_ADDR` | `:8080` | HTTP listen address |
-| `APP_URL` | _(empty)_ | Externally accessible application origin or base URL used to compose local media URLs |
-| `WEB_ROOT` | _(empty)_ | Frontend build directory; the release image sets `/app/web` |
-| `MY_SOUND_USERNAME` | _(required)_ | Login username |
-| `MY_SOUND_PASSWORD` | _(required)_ | Login password |
-| `MY_SOUND_JWT_SECRET` | _(required)_ | HS256 secret for access JWTs |
-| `MY_SOUND_ACCESS_TTL` | `15m` | Access token lifetime |
-| `MY_SOUND_REFRESH_TTL` | `168h` | Refresh token / Session lifetime |
-| `MY_SOUND_API_KEY` | _(empty)_ | Optional shared Bearer for `/api/v1` (scripts); empty = JWT login only |
-| `MY_SOUND_FILE_STORAGE_ROOT` | `data/files` | Upload storage path relative to the backend working directory; Compose uses `/data/files` |
-| `MY_SOUND_FILE_BYTE_LIMIT` | `52428800` | Maximum upload size in bytes (50 MiB) |
-| `MY_SOUND_FILE_MAX_LIFETIME` | `24h` | Maximum lifetime for upload links |
-| `VITE_API_PROXY_TARGET` | `http://localhost:8080` | Backend target for the Vite development proxy |
-| `VITE_API_BASE_URL` | `/api/v1` | Frontend API base URL |
-| `VITE_MY_SOUND_API_KEY` | _(empty)_ | Optional: same secret as `MY_SOUND_API_KEY` for non-login clients |
+| Variable                     | Default                 | Purpose                                                                                   |
+| ---------------------------- | ----------------------- | ----------------------------------------------------------------------------------------- |
+| `DATABASE_PATH`              | `data/my-sound.db`      | SQLite path relative to the backend working directory; Compose uses `/data/my-sound.db`   |
+| `HTTP_ADDR`                  | `:8080`                 | HTTP listen address                                                                       |
+| `APP_URL`                    | _(empty)_               | Externally accessible application origin or base URL used to compose local media URLs     |
+| `WEB_ROOT`                   | _(empty)_               | Frontend build directory; the release image sets `/app/web`                               |
+| `MY_SOUND_USERNAME`          | _(required)_            | Login username                                                                            |
+| `MY_SOUND_PASSWORD`          | _(required)_            | Login password                                                                            |
+| `MY_SOUND_JWT_SECRET`        | _(required)_            | HS256 secret for access JWTs                                                              |
+| `MY_SOUND_ACCESS_TTL`        | `15m`                   | Access token lifetime                                                                     |
+| `MY_SOUND_REFRESH_TTL`       | `168h`                  | Refresh token / Session lifetime                                                          |
+| `MY_SOUND_API_KEY`           | _(empty)_               | Optional shared Bearer for `/api/v1` (scripts); empty = JWT login only                    |
+| `MY_SOUND_FILE_STORAGE_ROOT` | `data/files`            | Upload storage path relative to the backend working directory; Compose uses `/data/files` |
+| `MY_SOUND_FILE_BYTE_LIMIT`   | `52428800`              | Maximum upload size in bytes (50 MiB)                                                     |
+| `MY_SOUND_FILE_MAX_LIFETIME` | `24h`                   | Maximum lifetime for upload links                                                         |
+| `VITE_API_PROXY_TARGET`      | `http://localhost:8080` | Backend target for the Vite development proxy                                             |
+| `VITE_API_BASE_URL`          | `/api/v1`               | Frontend API base URL                                                                     |
+| `VITE_MY_SOUND_API_KEY`      | _(empty)_               | Optional: same secret as `MY_SOUND_API_KEY` for non-login clients                         |
 
 Vite environment variables are applied when building the frontend; they are not container runtime settings.
 
@@ -93,20 +93,20 @@ The `Check and publish image` workflow runs the shared checks on pushes to `main
 
 To enable the Git hooks, install [Lefthook](https://lefthook.dev/install/) and run `make hooks` from the repository root. Install frontend dependencies with `cd frontend && pnpm install` before committing frontend changes. When matching files are staged, the pre-commit hook checks backend formatting, lint, architecture, and OpenAPI consistency, and runs Biome and unit tests on the matching frontend files.
 
-| Task | Command |
-| --- | --- |
-| Start frontend after installing dependencies | `make frontend` |
-| Run backend with `.env` loaded | `make backend:dev` |
-| Build backend binary | `make backend:build` |
-| Run backend tests | `make backend:test` |
-| Create a timestamped migration | `make backend:migrate-create NAME=add_example_table` |
-| Check new migrations against `origin/main` | `make backend:check-migrations` |
-| Apply migrations | `make backend:migrate` |
-| Roll back one migration | `make backend:migrate-down` |
-| Regenerate OpenAPI from Go annotations | `make backend:openapi` |
-| Build frontend | `cd frontend && pnpm build` |
-| Run frontend tests | `cd frontend && pnpm test` |
-| Check frontend lint and formatting | `cd frontend && pnpm check` |
+| Task                                         | Command                                              |
+| -------------------------------------------- | ---------------------------------------------------- |
+| Start frontend after installing dependencies | `make frontend`                                      |
+| Run backend with `.env` loaded               | `make backend:dev`                                   |
+| Build backend binary                         | `make backend:build`                                 |
+| Run backend tests                            | `make backend:test`                                  |
+| Create a timestamped migration               | `make backend:migrate-create NAME=add_example_table` |
+| Check new migrations against `origin/main`   | `make backend:check-migrations`                      |
+| Apply migrations                             | `make backend:migrate`                               |
+| Roll back one migration                      | `make backend:migrate-down`                          |
+| Regenerate OpenAPI from Go annotations       | `make backend:openapi`                               |
+| Build frontend                               | `cd frontend && pnpm build`                          |
+| Run frontend tests                           | `cd frontend && pnpm test`                           |
+| Check frontend lint and formatting           | `cd frontend && pnpm check`                          |
 
 ## Architecture
 

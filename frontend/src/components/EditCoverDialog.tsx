@@ -12,6 +12,7 @@ import {
 } from "#/components/ui/dialog";
 import { invalidateLibrary } from "#/hooks/queries";
 import { type CoverOwner, removeCover, uploadCover } from "#/lib/api/covers";
+import { radioStationKeys } from "#/lib/query-keys";
 
 export function EditCoverDialog({
 	open,
@@ -64,6 +65,8 @@ export function EditCoverDialog({
 			if (file) await uploadCover(entity, id, file);
 			else if (removed) await removeCover(entity, id);
 			await invalidateLibrary(client);
+			if (entity === "radio-stations")
+				await client.invalidateQueries({ queryKey: radioStationKeys.lists() });
 			onOpenChange(false);
 			onSaved?.(file ? "updated" : "removed");
 		} catch (caught) {

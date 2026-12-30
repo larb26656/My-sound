@@ -11,7 +11,7 @@ import (
 
 const (
 	envPrefix           = "MY_SOUND_"
-	defaultDatabasePath = "data/plot.db"
+	defaultDatabasePath = "data/my-sound.db"
 	defaultHTTPAddr     = ":8080"
 	defaultAccessTTL    = 15 * time.Minute
 	defaultRefreshTTL   = 7 * 24 * time.Hour

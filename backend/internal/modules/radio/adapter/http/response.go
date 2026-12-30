@@ -12,8 +12,9 @@ type radioStationResponse struct {
 	Name      string    `json:"name" validate:"required"`
 	StreamURL string    `json:"stream_url" validate:"required"`
 	CreatedAt time.Time `json:"created_at" validate:"required"`
+	CoverURL  *string   `json:"cover_url" extensions:"x-nullable"`
 }
 
-func toResponse(s *domain.RadioStation) radioStationResponse {
-	return radioStationResponse{ID: s.ID(), Name: s.Name(), StreamURL: s.StreamURL(), CreatedAt: s.CreatedAt()}
+func toResponse(s *domain.RadioStation, coverURL *string) radioStationResponse {
+	return radioStationResponse{ID: s.ID(), Name: s.Name(), StreamURL: s.StreamURL(), CreatedAt: s.CreatedAt(), CoverURL: coverURL}
 }

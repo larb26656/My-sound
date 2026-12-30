@@ -8,6 +8,8 @@ type Tracks interface {
 	DurationSeconds(ctx context.Context, id string) (int, error)
 }
 
+//go:generate go run go.uber.org/mock/mockgen@v0.6.0 -destination=mocks/mock_playlist_tracks.go -package=mocks . PlaylistTracks
+
 // PlaylistTracks exposes Track data needed by playlists.
 type PlaylistTracks interface {
 	// PlaylistTracks returns the Tracks in the order of ids. It fails with

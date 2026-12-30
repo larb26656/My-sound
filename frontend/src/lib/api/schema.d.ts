@@ -1534,6 +1534,171 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/radio-stations/{id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a radio cover */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Radio station ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/radio-stations/{id}/cover/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a radio cover upload */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Radio station ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Upload */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["internal_modules_radio_adapter_http.coverUploadRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_radio_adapter_http_coverUploadResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/radio-stations/{id}/cover/uploads/{fileId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a radio cover upload */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Radio station ID */
+                    id: string;
+                    /** @description File ID */
+                    fileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tracks": {
         parameters: {
             query?: never;
@@ -2425,6 +2590,11 @@ export interface components {
             meta?: unknown;
             success?: boolean;
         };
+        "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_radio_adapter_http_coverUploadResponse": {
+            data?: components["schemas"]["internal_modules_radio_adapter_http.coverUploadResponse"];
+            meta?: unknown;
+            success?: boolean;
+        };
         "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_radio_adapter_http_radioStationResponse": {
             data?: components["schemas"]["internal_modules_radio_adapter_http.radioStationResponse"];
             meta?: unknown;
@@ -2606,6 +2776,14 @@ export interface components {
             name?: string;
             updated_at?: string;
         };
+        "internal_modules_radio_adapter_http.coverUploadRequest": {
+            filename: string;
+        };
+        "internal_modules_radio_adapter_http.coverUploadResponse": {
+            expires_at?: string;
+            file_id?: string;
+            upload_url?: string;
+        };
         "internal_modules_radio_adapter_http.createRadioStationRequest": {
             name: string;
             stream_url: string;
@@ -2615,6 +2793,7 @@ export interface components {
             stream_url: string;
         };
         "internal_modules_radio_adapter_http.radioStationResponse": {
+            cover_url?: string | null;
             created_at: string;
             id: string;
             name: string;

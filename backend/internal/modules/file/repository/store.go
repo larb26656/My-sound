@@ -10,6 +10,8 @@ import (
 // ErrObjectNotFound identifies an object that has not been stored or no longer exists.
 var ErrObjectNotFound = errors.New("file object not found")
 
+//go:generate go run go.uber.org/mock/mockgen@v0.6.0 -destination=mocks/mock_store.go -package=mocks . Store
+
 // Store provides access to file bytes and storage-issued URLs. File state
 // remains owned by the File service. CreateReadURL uses Bucket policy to
 // return an unsigned URL or an expiring private URL.

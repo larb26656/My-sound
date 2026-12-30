@@ -29,6 +29,8 @@ type Config struct {
 	RefreshTTL time.Duration
 }
 
+//go:generate go run go.uber.org/mock/mockgen@v0.6.0 -destination=mocks/mock_clock.go -package=mocks . Clock
+
 // Clock supplies the current time for token expiry and Session timestamps.
 type Clock interface {
 	Now() time.Time

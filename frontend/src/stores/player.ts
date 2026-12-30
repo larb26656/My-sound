@@ -3,7 +3,7 @@ import type { RadioStation } from "#/lib/api/radio";
 import { getTrackAudio, type Track } from "#/lib/api/tracks";
 
 /** The selected Radio Station. Its active stream URL is held in `url`. */
-type SelectedRadioStation = Pick<RadioStation, "id" | "name">;
+type SelectedRadioStation = Pick<RadioStation, "id" | "name" | "cover_url">;
 
 type PlayerState = {
 	track: Track | null;
@@ -76,7 +76,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 		requestId++;
 		set({
 			track: null,
-			radioStation: { id: station.id, name: station.name },
+			radioStation: {
+				id: station.id,
+				name: station.name,
+				cover_url: station.cover_url,
+			},
 			url: station.stream_url,
 			currentTime: 0,
 			duration: 0,
@@ -94,7 +98,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 		set({ radioConnection: null, status: "error", playing: false });
 	},
 	renameRadioStation: (id, name) => {
-		if (get().radioStation?.id === id) set({ radioStation: { id, name } });
+		const station = get().radioStation;
+		if (station?.id === id) set({ radioStation: { ...station, name } });
 	},
 	clearRadioStation: (id) => {
 		if (get().radioStation?.id !== id) return;

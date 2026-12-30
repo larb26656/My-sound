@@ -7,6 +7,8 @@ import (
 	"time"
 )
 
+//go:generate go run go.uber.org/mock/mockgen@v0.6.0 -destination=mocks/mock_files.go -package=mocks . Files
+
 // Files grants access to the File lifecycle. Callers authorize access and own
 // the association between a File and their own entities.
 type Files interface {

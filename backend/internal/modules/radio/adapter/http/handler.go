@@ -17,6 +17,9 @@ func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	r.GET("", h.list)
 	r.PUT("/:id", h.edit)
 	r.DELETE("/:id", h.delete)
+	r.POST("/:id/cover/uploads", h.startCoverUpload)
+	r.POST("/:id/cover/uploads/:fileId/confirm", h.confirmCoverUpload)
+	r.DELETE("/:id/cover", h.removeCover)
 }
 
 // @Summary Create a radio station
@@ -39,7 +42,12 @@ func (h *Handler) create(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusCreated, httpx.Success(toResponse(station)))
+	cover, err := h.svc.CoverURL(c.Request.Context(), station.CoverFileID())
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.JSON(http.StatusCreated, httpx.Success(toResponse(station, cover)))
 }
 
 // @Summary List radio stations, newest first
@@ -64,7 +72,12 @@ func (h *Handler) list(c *gin.Context) {
 	}
 	result := make([]radioStationResponse, 0, len(stations))
 	for _, station := range stations {
-		result = append(result, toResponse(station))
+		cover, err := h.svc.CoverURL(c.Request.Context(), station.CoverFileID())
+		if err != nil {
+			_ = c.Error(err)
+			return
+		}
+		result = append(result, toResponse(station, cover))
 	}
 	c.JSON(http.StatusOK, httpx.Cursor(result, req.PageSize, next))
 }
@@ -91,7 +104,12 @@ func (h *Handler) edit(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(toResponse(station)))
+	cover, err := h.svc.CoverURL(c.Request.Context(), station.CoverFileID())
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.JSON(http.StatusOK, httpx.Success(toResponse(station, cover)))
 }
 
 // @Summary Delete a radio station

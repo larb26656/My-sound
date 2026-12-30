@@ -1,8 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { UseMutationResult } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
+import { ImagePicker } from "#/components/ImagePicker";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -20,7 +22,9 @@ import {
 } from "#/components/ui/field";
 import { Input } from "#/components/ui/input";
 import { isApiError } from "#/lib/api";
+import { uploadCover } from "#/lib/api/covers";
 import type { RadioStation } from "#/lib/api/radio";
+import { radioStationKeys } from "#/lib/query-keys";
 
 // The URL parser repairs forms such as "http:live" and "https:///live", so
 // require an explicit scheme and host before parsing.
@@ -60,6 +64,7 @@ export function RadioStationFormDialog({
 	initialValues,
 	mutation,
 	onClose,
+	allowCover = false,
 }: {
 	open: boolean;
 	title: string;
@@ -71,15 +76,47 @@ export function RadioStationFormDialog({
 		"isPending" | "error" | "mutate" | "reset"
 	>;
 	onClose: () => void;
+	allowCover?: boolean;
 }) {
-	const { isPending: pending, error } = mutation;
+	const { isPending, error } = mutation;
+	const client = useQueryClient();
+	const [cover, setCover] = useState<File>();
+	const [created, setCreated] = useState<RadioStation>();
+	const [uploading, setUploading] = useState(false);
+	const [uploadError, setUploadError] = useState<string>();
+	const pending = isPending || uploading;
+	async function finish(station: RadioStation) {
+		if (!cover) {
+			close();
+			return;
+		}
+		setUploading(true);
+		setUploadError(undefined);
+		try {
+			await uploadCover("radio-stations", station.id, cover);
+			await client.invalidateQueries({ queryKey: radioStationKeys.lists() });
+			close();
+		} catch {
+			setCreated(station);
+			setUploadError(
+				"Station created, but its cover could not be uploaded. Try again or close and edit its cover later.",
+			);
+		} finally {
+			setUploading(false);
+		}
+	}
 	const form = useForm<RadioStationFormValues>({
 		resolver: zodResolver(radioStationSchema),
 		defaultValues: initialValues,
 	});
 
 	useEffect(() => {
-		if (open) form.reset(initialValues);
+		if (open) {
+			form.reset(initialValues);
+			setCover(undefined);
+			setCreated(undefined);
+			setUploadError(undefined);
+		}
 	}, [open, initialValues, form.reset]);
 
 	function close() {
@@ -100,12 +137,25 @@ export function RadioStationFormDialog({
 				</DialogHeader>
 				<form
 					onSubmit={form.handleSubmit((values) =>
-						mutation.mutate(values, { onSuccess: close }),
+						created
+							? void finish(created)
+							: mutation.mutate(values, {
+									onSuccess: (station) => void finish(station),
+								}),
 					)}
 					noValidate
 					className="space-y-4"
 				>
 					<FieldGroup>
+						{allowCover && (
+							<ImagePicker
+								compact
+								label="Cover image (optional)"
+								file={cover}
+								onChange={setCover}
+								disabled={pending}
+							/>
+						)}
 						<Controller
 							name="name"
 							control={form.control}
@@ -115,6 +165,7 @@ export function RadioStationFormDialog({
 									<Input
 										{...field}
 										id="radio-station-name"
+										disabled={!!created}
 										autoFocus
 										aria-invalid={fieldState.invalid}
 										aria-describedby={
@@ -143,6 +194,7 @@ export function RadioStationFormDialog({
 									<Input
 										{...field}
 										id="radio-station-url"
+										disabled={!!created}
 										type="url"
 										inputMode="url"
 										autoCapitalize="none"
@@ -170,6 +222,11 @@ export function RadioStationFormDialog({
 							)}
 						/>
 					</FieldGroup>
+					{uploadError && (
+						<p role="alert" className="text-sm text-destructive">
+							{uploadError}
+						</p>
+					)}
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
 							{isApiError(error)

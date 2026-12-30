@@ -24,7 +24,14 @@ Add a case at another layer when it proves a different outcome. For example, tes
 
 - Use fresh fixtures in each test. Put setup, action, and assertions in `// Arrange`, `// Act`, and `// Assert` sections. Use table-driven subtests for variations of one rule.
 - Prefer fixed timestamps and explicit synchronization for concurrent scenarios. Keep important actions and assertions visible in the test body.
-- Use the project's `gomock` generation pattern when mocks help isolate service orchestration. Generate mocks alongside the ports they implement. Assert call counts or ordering when those interactions affect correctness.
+- When a test needs a mock for a Go interface, generate it with `gomock`; do not hand-write interface mocks or embed an interface to stub only selected methods. Use real implementations when they suit the test boundary.
+- Put a `//go:generate` directive next to the interface declaration, using the project's pinned `mockgen` version and a `mocks` package alongside the interface. For example:
+
+  ```go
+  //go:generate go run go.uber.org/mock/mockgen@v0.6.0 -destination=mocks/mock_repository.go -package=mocks . Repository
+  ```
+
+  Run `go generate` in the interface's package whenever its mock is introduced or the interface changes, and include the directive and generated mock in the change. Reuse an existing generated mock when available. Assert call counts or ordering when those interactions affect correctness.
 - Use `testkit.NewDatabase(t)` for an isolated temporary SQLite database with production settings and migrations. Use `testkit.Migrate` for tests that own their database or need to reopen it. Seed data through domain factories and the owning adapter or service where practical.
 - Use `testkit.Request`, `testkit.DecodeSuccess[T]`, and `testkit.DecodeFailure` for HTTP assertions. Mount production routes and use the production error middleware to verify status, response fields, and stable error codes. Check persisted state when the scenario depends on a write. The [Playlist handler tests](../../backend/internal/bootstrap/playlist_test.go) show module-level routing and database setup.
 

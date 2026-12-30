@@ -22,9 +22,11 @@ import (
 	"github.com/larb26656/My-sound/backend/internal/modules/file/api"
 	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
+	storemocks "github.com/larb26656/My-sound/backend/internal/modules/file/repository/mocks"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
 )
 
 func TestMigrateExisting(t *testing.T) {
@@ -264,7 +266,7 @@ func TestMigrateExisting(t *testing.T) {
 			OriginalName: "cover.webp", AllowedMediaTypes: `["image/webp"]`, State: "ready",
 			VerifiedMediaType: "image/webp", ActualSize: 6, Contents: []byte("second"),
 		})
-		failing := &failOncePublishStore{Store: f.store, failID: secondID}
+		failing := newFailOncePublishStore(t, f.store, secondID)
 		svc, err := New(filesqlite.NewRepository(f.db), failing, Config{Buckets: map[string]bool{"public": true, "private": false}})
 		require.NoError(t, err)
 
@@ -356,7 +358,7 @@ func TestMigrateExisting(t *testing.T) {
 			OriginalName: "cover.webp", AllowedMediaTypes: `["image/webp"]`, State: "ready",
 			VerifiedMediaType: "image/webp", ActualSize: 6, Contents: []byte("second"),
 		})
-		failing := &failOncePublishStore{Store: f.store, failID: secondID}
+		failing := newFailOncePublishStore(t, f.store, secondID)
 		svc, err := New(filesqlite.NewRepository(f.db), failing, Config{Buckets: map[string]bool{"public": true, "private": false}})
 		require.NoError(t, err)
 
@@ -413,18 +415,20 @@ func TestMigrateExisting(t *testing.T) {
 	})
 }
 
-type failOncePublishStore struct {
-	repository.Store
-	failID string
-	failed bool
-}
-
-func (s *failOncePublishStore) Publish(ctx context.Context, staged, published repository.FileLocation) error {
-	if published.FileID == s.failID && !s.failed {
-		s.failed = true
-		return errors.New("interrupted publish")
-	}
-	return s.Store.Publish(ctx, staged, published)
+func newFailOncePublishStore(t *testing.T, store repository.Store, failID string) *storemocks.MockStore {
+	t.Helper()
+	mock := storemocks.NewMockStore(gomock.NewController(t))
+	failed := false
+	mock.EXPECT().Publish(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(func(ctx context.Context, staged, published repository.FileLocation) error {
+		if published.FileID == failID && !failed {
+			failed = true
+			return errors.New("interrupted publish")
+		}
+		return store.Publish(ctx, staged, published)
+	}).AnyTimes()
+	mock.EXPECT().Stage(gomock.Any(), gomock.Any()).DoAndReturn(store.Stage).AnyTimes()
+	mock.EXPECT().DiscardHashedObjects(gomock.Any()).DoAndReturn(store.DiscardHashedObjects).AnyTimes()
+	return mock
 }
 
 type migrateFixture struct {

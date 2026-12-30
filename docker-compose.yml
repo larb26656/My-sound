@@ -2,7 +2,7 @@ services:
   api:
     build: .
     environment:
-      DATABASE_PATH: /data/plot.db
+      DATABASE_PATH: /data/my-sound.db
       MY_SOUND_FILE_STORAGE_ROOT: /data/files
       MY_SOUND_FILE_BYTE_LIMIT: ${MY_SOUND_FILE_BYTE_LIMIT:-52428800}
       MY_SOUND_FILE_MAX_LIFETIME: ${MY_SOUND_FILE_MAX_LIFETIME:-24h}

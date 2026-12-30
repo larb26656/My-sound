@@ -1,4 +1,4 @@
-import { Pencil, Play, Radio, Trash2 } from "lucide-react";
+import { Image, Pencil, Play, Radio, Trash2 } from "lucide-react";
 import { AdaptiveMenu } from "#/components/AdaptiveMenu";
 import { AlbumArt } from "#/components/AlbumArt";
 import { Button } from "#/components/ui/button";
@@ -12,6 +12,7 @@ type RadioStationRowProps = {
 	| {
 			playOnly?: false;
 			onEdit: (station: RadioStation) => void;
+			onEditCover: (station: RadioStation) => void;
 			onDelete: (station: RadioStation) => void;
 	  }
 );
@@ -19,7 +20,11 @@ export function RadioStationRow(props: RadioStationRowProps) {
 	const { station, onPlay } = props;
 	return (
 		<li className="flex min-h-14 items-center gap-3 sm:gap-4">
-			<AlbumArt fallbackIcon={Radio} className="size-11 rounded-[4px]" />
+			<AlbumArt
+				url={station.cover_url}
+				fallbackIcon={Radio}
+				className="size-11 rounded-[4px]"
+			/>
 			<div className="min-w-0 flex-1">
 				<p className="truncate text-sm font-semibold">{station.name}</p>
 				<p className="mt-1 truncate text-sm text-muted-foreground">
@@ -44,6 +49,11 @@ export function RadioStationRow(props: RadioStationRowProps) {
 								label: "Edit station",
 								icon: Pencil,
 								onSelect: () => props.onEdit(station),
+							},
+							{
+								label: "Edit cover",
+								icon: Image,
+								onSelect: () => props.onEditCover(station),
 							},
 							{
 								label: "Delete station",
