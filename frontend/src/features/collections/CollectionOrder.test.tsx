@@ -20,6 +20,7 @@ function member(
 		title,
 		artist: "Artist",
 		cover_url: null,
+		display_cover_url: null,
 		duration_seconds: duration,
 		state: "ready",
 		position: 0,

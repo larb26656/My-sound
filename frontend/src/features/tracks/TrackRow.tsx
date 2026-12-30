@@ -14,7 +14,10 @@ export function TrackRow({
 }) {
 	return (
 		<li className="flex min-h-14 items-center gap-3 rounded-xl transition-colors hover:bg-muted sm:gap-4">
-			<AlbumArt url={track.cover_url} className="size-11 rounded-[4px]" />
+			<AlbumArt
+				url={track.display_cover_url}
+				className="size-11 rounded-[4px]"
+			/>
 			<div className="min-w-0 flex-1">
 				<p className="truncate text-sm font-semibold">
 					{track.title || "Untitled track"}

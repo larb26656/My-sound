@@ -47,10 +47,17 @@ export function EditTrackDialog({
 		defaultValues: { title: "", artist: "" },
 	});
 	const [coverOpen, setCoverOpen] = useState(false);
+	const id = track?.id;
+	const title = track?.title ?? "";
+	const artist = track?.artist ?? "";
+	// Depending on these values keeps unsaved edits when only the cover changes.
 	useEffect(() => {
-		if (open)
-			form.reset({ title: track?.title ?? "", artist: track?.artist ?? "" });
-	}, [open, track, form.reset]);
+		if (open && id) form.reset({ title, artist });
+	}, [open, id, title, artist, form.reset]);
+	const fallbackFrom =
+		!track?.cover_url && track?.display_cover_url
+			? track.collection?.name
+			: undefined;
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
@@ -137,6 +144,10 @@ export function EditTrackDialog({
 					entity="tracks"
 					id={track.id}
 					url={track.cover_url}
+					hint={
+						fallbackFrom &&
+						`This track has no cover of its own and uses the cover of "${fallbackFrom}".`
+					}
 				/>
 			)}
 		</Dialog>

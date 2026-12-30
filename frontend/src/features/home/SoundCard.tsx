@@ -14,7 +14,7 @@ export function SoundCard({ sound, onSelect }: SoundCardProps) {
 			className="w-[clamp(8.5rem,34vw,10rem)] shrink-0 text-left"
 		>
 			<AlbumArt
-				url={sound.cover_url}
+				url={sound.display_cover_url}
 				className="aspect-square w-full rounded-lg shadow-md"
 			/>
 			<h3 className="mt-2 truncate font-semibold">

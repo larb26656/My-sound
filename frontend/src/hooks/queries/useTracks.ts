@@ -4,7 +4,7 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
-import type { CreateTrackInput, EditTrackInput } from "#/lib/api/tracks";
+import type { CreateTrackInput, EditTrackInput, Track } from "#/lib/api/tracks";
 import {
 	confirmTrackUpload,
 	createTrack,
@@ -32,6 +32,18 @@ export function useTrack(id: string) {
 		queryFn: () => getTrack(id),
 		enabled: !!id,
 	});
+}
+/** The live version of a Track held elsewhere, such as in the player. */
+export function useLiveTrack(snapshot: Track | null) {
+	const id = snapshot?.id ?? "";
+	const { data } = useQuery({
+		queryKey: trackKeys.detail(id),
+		queryFn: () => getTrack(id),
+		enabled: !!id,
+		// Drop unused data so an earlier visit never overrides a newer snapshot.
+		gcTime: 0,
+	});
+	return data ?? snapshot;
 }
 export function useCreateTrack() {
 	const client = useQueryClient();

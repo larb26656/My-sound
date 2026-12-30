@@ -10,10 +10,12 @@ type CollectionTracks interface {
 
 // CollectionTrack is the Track information exposed to Collections.
 type CollectionTrack struct {
-	ID              string
-	Title           string
-	Artist          string
-	CoverURL        *string
+	ID       string
+	Title    string
+	Artist   string
+	CoverURL *string
+	// DisplayCoverURL is the Track's own cover, else its Collection's.
+	DisplayCoverURL *string
 	DurationSeconds int
 	State           string
 }
@@ -35,4 +37,6 @@ type CollectionMembership struct {
 	CollectionID string
 	Name         string
 	Type         string
+	// CoverFileID is the Collection's cover File, or nil.
+	CoverFileID *string
 }

@@ -23,8 +23,8 @@ var _ repository.Repository = (*Repository)(nil)
 func NewRepository(db database.Executor) *Repository { return &Repository{db: db} }
 
 func (r *Repository) Create(ctx context.Context, c *domain.Collection) error {
-	_, err := r.db.ExecContext(ctx, `INSERT INTO collections (id, name, description, type, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?)`, c.ID(), c.Name(), c.Description(), c.Type(),
+	_, err := r.db.ExecContext(ctx, `INSERT INTO collections (id, name, description, type, cover_file_id, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`, c.ID(), c.Name(), c.Description(), c.Type(), c.CoverFileID(),
 		c.CreatedAt().UnixNano(), c.UpdatedAt().UnixNano())
 	if err != nil {
 		return fmt.Errorf("insert collection: %w", err)
@@ -36,6 +36,12 @@ func (r *Repository) UpdateDetails(ctx context.Context, c *domain.Collection) er
 	result, err := r.db.ExecContext(ctx, `UPDATE collections SET name = ?, description = ?, type = ?, updated_at = ? WHERE id = ?`,
 		c.Name(), c.Description(), c.Type(), c.UpdatedAt().UnixNano(), c.ID())
 	return checkWrite(result, err, "update collection details")
+}
+
+func (r *Repository) UpdateCover(ctx context.Context, c *domain.Collection) error {
+	result, err := r.db.ExecContext(ctx, `UPDATE collections SET cover_file_id = ?, updated_at = ? WHERE id = ?`,
+		c.CoverFileID(), c.UpdatedAt().UnixNano(), c.ID())
+	return checkWrite(result, err, "update collection cover")
 }
 
 // Delete relies on the foreign key cascade to remove Memberships.
@@ -59,7 +65,7 @@ func checkWrite(result sql.Result, err error, operation string) error {
 	return nil
 }
 
-const collectionColumns = `id, name, description, type, created_at, updated_at`
+const collectionColumns = `id, name, description, type, cover_file_id, created_at, updated_at`
 
 const selectCollection = `SELECT ` + collectionColumns + ` FROM collections`
 
@@ -68,7 +74,7 @@ type scanner interface{ Scan(dest ...any) error }
 func scanCollection(row scanner) (*domain.Collection, error) {
 	var stored domain.StoredCollection
 	var createdAt, updatedAt int64
-	if err := row.Scan(&stored.ID, &stored.Name, &stored.Description, &stored.Type, &createdAt, &updatedAt); err != nil {
+	if err := row.Scan(&stored.ID, &stored.Name, &stored.Description, &stored.Type, &stored.CoverFileID, &createdAt, &updatedAt); err != nil {
 		return nil, err
 	}
 	stored.CreatedAt = time.Unix(0, createdAt).UTC()

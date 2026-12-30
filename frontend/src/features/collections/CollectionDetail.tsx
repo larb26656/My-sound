@@ -19,7 +19,7 @@ export function CollectionDetail({
 		<div className="mx-auto max-w-md space-y-8">
 			<header className="flex flex-col items-center text-center">
 				<CollectionArt
-					type={collection.type}
+					collection={collection}
 					className="aspect-square w-52 rounded-[1.75rem] shadow-xl sm:w-60"
 				/>
 				<Badge variant="secondary" className="mt-5">

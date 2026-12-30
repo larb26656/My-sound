@@ -397,6 +397,173 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/collections/{id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a collection cover */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Collection ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/collections/{id}/cover/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a collection cover upload */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Collection ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Upload */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["internal_modules_collection_adapter_http.coverUploadRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_coverUploadResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/collections/{id}/cover/uploads/{fileId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a collection cover upload */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Collection ID */
+                    id: string;
+                    /** @description File ID */
+                    fileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/collections/{id}/track-order": {
         parameters: {
             query?: never;
@@ -2137,7 +2304,10 @@ export interface components {
         "github_com_larb26656_My-sound_backend_internal_modules_collection_domain.Type": "album" | "show";
         "github_com_larb26656_My-sound_backend_internal_modules_track_api.PlaylistTrack": {
             artist?: string;
+            /** @description The Track's own cover. */
             cover_url?: string | null;
+            /** @description The cover to show: the Track's own, else its Collection's. */
+            display_cover_url?: string | null;
             duration_seconds?: number;
             id?: string;
             state?: string;
@@ -2196,6 +2366,11 @@ export interface components {
         };
         "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionTrackResponse": {
             data?: components["schemas"]["internal_modules_collection_adapter_http.collectionTrackResponse"];
+            meta?: unknown;
+            success?: boolean;
+        };
+        "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_coverUploadResponse": {
+            data?: components["schemas"]["internal_modules_collection_adapter_http.coverUploadResponse"];
             meta?: unknown;
             success?: boolean;
         };
@@ -2267,6 +2442,7 @@ export interface components {
             track_id: string;
         };
         "internal_modules_collection_adapter_http.collectionDetailResponse": {
+            cover_url: string | null;
             created_at: string;
             description: string | null;
             id: string;
@@ -2276,6 +2452,7 @@ export interface components {
             updated_at: string;
         };
         "internal_modules_collection_adapter_http.collectionResponse": {
+            cover_url: string | null;
             created_at: string;
             description: string | null;
             id: string;
@@ -2287,7 +2464,10 @@ export interface components {
             /** @description AddedAt is when the Track most recently entered this Collection. */
             added_at: string;
             artist: string;
+            /** @description The Track's own cover. */
             cover_url: string | null;
+            /** @description The cover to show: the Track's own, else its Collection's. */
+            display_cover_url: string | null;
             duration_seconds: number;
             id: string;
             /** @description Position in the manual order, starting at 0. Gaps can remain after removals. */
@@ -2295,6 +2475,14 @@ export interface components {
             /** @enum {string} */
             state: "draft" | "ready";
             title: string;
+        };
+        "internal_modules_collection_adapter_http.coverUploadRequest": {
+            filename: string;
+        };
+        "internal_modules_collection_adapter_http.coverUploadResponse": {
+            expires_at: string;
+            file_id: string;
+            upload_url: string;
         };
         "internal_modules_collection_adapter_http.createCollectionRequest": {
             description?: string | null;
@@ -2400,8 +2588,11 @@ export interface components {
             audio_file_id?: string;
             audio_key?: string;
             collection?: components["schemas"]["internal_modules_track_adapter_http.trackCollectionResponse"] | null;
+            /** @description The Track's own cover. */
             cover_url?: string | null;
             created_at?: string;
+            /** @description The cover to show: the Track's own, else its Collection's. */
+            display_cover_url?: string | null;
             duration_seconds?: number;
             id?: string;
             state?: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_track_domain.State"];

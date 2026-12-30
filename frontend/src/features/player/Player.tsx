@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AlbumArt } from "#/components/AlbumArt";
 import { Button } from "#/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#/components/ui/drawer";
+import { useLiveTrack } from "#/hooks/queries";
 import { usePlayerStore } from "#/stores/player";
 import { LiveIndicator } from "./LiveIndicator";
 import { useRadioStream } from "./useRadioStream";
@@ -83,6 +84,9 @@ export function Player() {
 	const playing = usePlayerStore((state) => state.playing);
 	const currentTime = usePlayerStore((state) => state.currentTime);
 	const duration = usePlayerStore((state) => state.duration);
+	const selectTrack = usePlayerStore((state) => state.selectTrack);
+	// The store keeps a snapshot, so follow the live cover as it changes.
+	const cover = useLiveTrack(track)?.display_cover_url;
 
 	const radioStream = useRadioStream(audioRef);
 	const trackStream = useTrackStream(audioRef);
@@ -105,7 +109,7 @@ export function Player() {
 		else setExpanded(false);
 	}
 	const title = radioStation?.name || track?.title || "Untitled track";
-	const art = { url: track?.cover_url, fallbackIcon: live ? Radio : undefined };
+	const art = { url: cover, fallbackIcon: live ? Radio : undefined };
 	const subtitle = {
 		live,
 		loading: status === "loading",

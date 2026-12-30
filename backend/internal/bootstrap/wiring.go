@@ -66,7 +66,7 @@ func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
 
 	trackService := tracksvc.New(tracksqlite.NewRepository(pool)).WithFiles(files, pool)
 	playbackService := playbacksvc.New(playbacksqlite.NewRepository(pool), trackService, pool)
-	collectionService := collectionsvc.New(collectionsqlite.NewRepository(pool), trackService, pool)
+	collectionService := collectionsvc.New(collectionsqlite.NewRepository(pool), trackService, files, pool)
 	trackService.WithCollections(collectionService)
 
 	return dependencies{

@@ -7,6 +7,7 @@ import (
 
 	"github.com/larb26656/My-sound/backend/internal/modules/collection/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/collection/repository"
+	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
 	trackapi "github.com/larb26656/My-sound/backend/internal/modules/track/api"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 )
@@ -15,12 +16,13 @@ import (
 type Service struct {
 	repo   repository.Repository
 	tracks trackapi.CollectionTracks
+	files  fileapi.Files
 	tx     database.Transactor
 	now    func() time.Time
 }
 
-func New(repo repository.Repository, tracks trackapi.CollectionTracks, tx database.Transactor) *Service {
-	return &Service{repo: repo, tracks: tracks, tx: tx, now: time.Now}
+func New(repo repository.Repository, tracks trackapi.CollectionTracks, files fileapi.Files, tx database.Transactor) *Service {
+	return &Service{repo: repo, tracks: tracks, files: files, tx: tx, now: time.Now}
 }
 
 func (s *Service) Create(ctx context.Context, input CreateCollectionInput) (*domain.Collection, error) {
@@ -64,9 +66,19 @@ func (s *Service) Edit(ctx context.Context, input EditCollectionInput) (*domain.
 	return edited, nil
 }
 
-// Delete removes a Collection and detaches its Tracks, which are kept.
+// Delete removes a Collection and its cover and detaches its Tracks, which are kept.
 func (s *Service) Delete(ctx context.Context, id string) error {
-	if err := s.repo.Delete(ctx, id); err != nil {
+	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
+		collection, err := s.repo.GetByID(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := s.repo.Delete(ctx, id); err != nil {
+			return err
+		}
+		return s.deleteCoverFile(ctx, collection.CoverFileID())
+	})
+	if err != nil {
 		return fmt.Errorf("delete collection: %w", err)
 	}
 	return nil

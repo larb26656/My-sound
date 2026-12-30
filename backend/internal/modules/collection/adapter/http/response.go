@@ -12,16 +12,23 @@ type collectionResponse struct {
 	Name        string      `json:"name" binding:"required"`
 	Description *string     `json:"description" binding:"required" extensions:"x-nullable"`
 	Type        domain.Type `json:"type" binding:"required"`
+	CoverURL    *string     `json:"cover_url" binding:"required" extensions:"x-nullable"`
 	CreatedAt   time.Time   `json:"created_at" binding:"required"`
 	UpdatedAt   time.Time   `json:"updated_at" binding:"required"`
 }
 
 func toResponse(c *domain.Collection) collectionResponse {
+	var coverURL *string
+	if id := c.CoverFileID(); id != nil {
+		url := "/media/" + *id
+		coverURL = &url
+	}
 	return collectionResponse{
 		ID:          c.ID(),
 		Name:        c.Name(),
 		Description: c.Description(),
 		Type:        c.Type(),
+		CoverURL:    coverURL,
 		CreatedAt:   c.CreatedAt(),
 		UpdatedAt:   c.UpdatedAt(),
 	}
@@ -33,10 +40,13 @@ type collectionDetailResponse struct {
 }
 
 type collectionTrackResponse struct {
-	ID              string  `json:"id" binding:"required"`
-	Title           string  `json:"title" binding:"required"`
-	Artist          string  `json:"artist" binding:"required"`
-	CoverURL        *string `json:"cover_url" binding:"required" extensions:"x-nullable"`
+	ID     string `json:"id" binding:"required"`
+	Title  string `json:"title" binding:"required"`
+	Artist string `json:"artist" binding:"required"`
+	// The Track's own cover.
+	CoverURL *string `json:"cover_url" binding:"required" extensions:"x-nullable"`
+	// The cover to show: the Track's own, else its Collection's.
+	DisplayCoverURL *string `json:"display_cover_url" binding:"required" extensions:"x-nullable"`
 	DurationSeconds int     `json:"duration_seconds" binding:"required"`
 	State           string  `json:"state" binding:"required" enums:"draft,ready"`
 	// Position in the manual order, starting at 0. Gaps can remain after removals.
@@ -59,6 +69,7 @@ func toTrackResponse(t service.MemberTrack) collectionTrackResponse {
 		Title:           t.Track.Title,
 		Artist:          t.Track.Artist,
 		CoverURL:        t.Track.CoverURL,
+		DisplayCoverURL: t.Track.DisplayCoverURL,
 		DurationSeconds: t.Track.DurationSeconds,
 		State:           t.Track.State,
 		Position:        t.Membership.Position(),

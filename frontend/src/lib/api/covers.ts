@@ -3,9 +3,9 @@ import type { components } from "./schema";
 
 type Upload =
 	components["schemas"]["internal_modules_track_adapter_http.uploadResponse"];
-type Kind = "tracks" | "playlists";
+export type CoverOwner = "tracks" | "playlists" | "collections";
 
-export async function uploadCover(kind: Kind, id: string, file: File) {
+export async function uploadCover(kind: CoverOwner, id: string, file: File) {
 	const base = `/${kind}/${encodeURIComponent(id)}/cover`;
 	const upload = (
 		await api<Upload>(`${base}/uploads`, {
@@ -32,6 +32,6 @@ export async function uploadCover(kind: Kind, id: string, file: File) {
 	});
 }
 
-export async function removeCover(kind: Kind, id: string) {
+export async function removeCover(kind: CoverOwner, id: string) {
 	await api(`/${kind}/${encodeURIComponent(id)}/cover`, { method: "DELETE" });
 }

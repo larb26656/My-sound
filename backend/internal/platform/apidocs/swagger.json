@@ -18,6 +18,14 @@
                         "type": "string"
                     },
                     "cover_url": {
+                        "description": "The Track's own cover.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "display_cover_url": {
+                        "description": "The cover to show: the Track's own, else its Collection's.",
                         "type": [
                             "string",
                             "null"
@@ -188,6 +196,18 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/internal_modules_collection_adapter_http.collectionTrackResponse"
+                    },
+                    "meta": {},
+                    "success": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
+            "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_coverUploadResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/internal_modules_collection_adapter_http.coverUploadResponse"
                     },
                     "meta": {},
                     "success": {
@@ -379,6 +399,12 @@
             },
             "internal_modules_collection_adapter_http.collectionDetailResponse": {
                 "properties": {
+                    "cover_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "created_at": {
                         "type": "string"
                     },
@@ -409,6 +435,7 @@
                     }
                 },
                 "required": [
+                    "cover_url",
                     "created_at",
                     "description",
                     "id",
@@ -421,6 +448,12 @@
             },
             "internal_modules_collection_adapter_http.collectionResponse": {
                 "properties": {
+                    "cover_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "created_at": {
                         "type": "string"
                     },
@@ -444,6 +477,7 @@
                     }
                 },
                 "required": [
+                    "cover_url",
                     "created_at",
                     "description",
                     "id",
@@ -463,6 +497,14 @@
                         "type": "string"
                     },
                     "cover_url": {
+                        "description": "The Track's own cover.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "display_cover_url": {
+                        "description": "The cover to show: the Track's own, else its Collection's.",
                         "type": [
                             "string",
                             "null"
@@ -493,11 +535,42 @@
                     "added_at",
                     "artist",
                     "cover_url",
+                    "display_cover_url",
                     "duration_seconds",
                     "id",
                     "position",
                     "state",
                     "title"
+                ],
+                "type": "object"
+            },
+            "internal_modules_collection_adapter_http.coverUploadRequest": {
+                "properties": {
+                    "filename": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "filename"
+                ],
+                "type": "object"
+            },
+            "internal_modules_collection_adapter_http.coverUploadResponse": {
+                "properties": {
+                    "expires_at": {
+                        "type": "string"
+                    },
+                    "file_id": {
+                        "type": "string"
+                    },
+                    "upload_url": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "expires_at",
+                    "file_id",
+                    "upload_url"
                 ],
                 "type": "object"
             },
@@ -874,6 +947,7 @@
                         ]
                     },
                     "cover_url": {
+                        "description": "The Track's own cover.",
                         "type": [
                             "string",
                             "null"
@@ -881,6 +955,13 @@
                     },
                     "created_at": {
                         "type": "string"
+                    },
+                    "display_cover_url": {
+                        "description": "The cover to show: the Track's own, else its Collection's.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "duration_seconds": {
                         "type": "integer"
@@ -1355,6 +1436,179 @@
                     }
                 ],
                 "summary": "Edit collection",
+                "tags": [
+                    "Collections"
+                ]
+            }
+        },
+        "/api/v1/collections/{id}/cover": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Collection ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Remove a collection cover",
+                "tags": [
+                    "Collections"
+                ]
+            }
+        },
+        "/api/v1/collections/{id}/cover/uploads": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Collection ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/internal_modules_collection_adapter_http.coverUploadRequest",
+                                "summary": "request",
+                                "description": "Upload"
+                            }
+                        }
+                    },
+                    "description": "Upload",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_coverUploadResponse"
+                                }
+                            }
+                        },
+                        "description": "Created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Start a collection cover upload",
+                "tags": [
+                    "Collections"
+                ]
+            }
+        },
+        "/api/v1/collections/{id}/cover/uploads/{fileId}/confirm": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Collection ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "File ID",
+                        "in": "path",
+                        "name": "fileId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Confirm a collection cover upload",
                 "tags": [
                     "Collections"
                 ]

@@ -109,7 +109,11 @@ export function TracksPage() {
 			/>
 			<CreateTrackDialog open={createOpen} onOpenChange={setCreateOpen} />
 			<EditTrackDialog
-				track={trackToEdit}
+				track={
+					// Prefer live data so cover edits show up in the open dialog.
+					trackToEdit &&
+					(tracks.find((track) => track.id === trackToEdit.id) ?? trackToEdit)
+				}
 				open={!!trackToEdit}
 				pending={editTrack.isPending}
 				error={editTrack.isError ? editTrack.error.message : undefined}

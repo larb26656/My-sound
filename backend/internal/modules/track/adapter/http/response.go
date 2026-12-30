@@ -8,10 +8,13 @@ import (
 )
 
 type trackResponse struct {
-	ID              string                   `json:"id"`
-	Title           string                   `json:"title"`
-	Artist          string                   `json:"artist"`
-	CoverURL        *string                  `json:"cover_url" extensions:"x-nullable"`
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	Artist string `json:"artist"`
+	// The Track's own cover.
+	CoverURL *string `json:"cover_url" extensions:"x-nullable"`
+	// The cover to show: the Track's own, else its Collection's.
+	DisplayCoverURL *string                  `json:"display_cover_url" extensions:"x-nullable"`
 	AudioFileID     *string                  `json:"audio_file_id"`
 	AudioKey        string                   `json:"audio_key"`
 	DurationSeconds int                      `json:"duration_seconds"`
@@ -33,12 +36,15 @@ func toResponse(v service.TrackView) trackResponse {
 	if v.Collection != nil {
 		collection = &trackCollectionResponse{ID: v.Collection.CollectionID, Name: v.Collection.Name, Type: v.Collection.Type}
 	}
-	var coverURL *string
-	if id := t.CoverFileID(); id != nil {
-		url := "/media/" + *id
-		coverURL = &url
+	return trackResponse{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverURL: coverURL(t.CoverFileID()), DisplayCoverURL: coverURL(v.DisplayCoverFileID), AudioKey: t.AudioKey(), AudioFileID: t.AudioFileID(), DurationSeconds: t.DurationSeconds(), State: t.State(), CreatedAt: t.CreatedAt(), UpdatedAt: t.UpdatedAt(), Collection: collection}
+}
+
+func coverURL(fileID *string) *string {
+	if fileID == nil {
+		return nil
 	}
-	return trackResponse{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverURL: coverURL, AudioKey: t.AudioKey(), AudioFileID: t.AudioFileID(), DurationSeconds: t.DurationSeconds(), State: t.State(), CreatedAt: t.CreatedAt(), UpdatedAt: t.UpdatedAt(), Collection: collection}
+	url := "/media/" + *fileID
+	return &url
 }
 
 type uploadResponse struct {

@@ -17,6 +17,7 @@ const withTrack: CollectionDetail = {
 			title: "Opening",
 			artist: "Artist",
 			cover_url: null,
+			display_cover_url: null,
 			duration_seconds: 120,
 			state: "ready",
 			position: 0,

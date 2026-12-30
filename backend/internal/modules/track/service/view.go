@@ -39,9 +39,12 @@ func (s *Service) Views(ctx context.Context, tracks []*domain.Track) ([]TrackVie
 	}
 	views := make([]TrackView, 0, len(tracks))
 	for _, t := range tracks {
-		view := TrackView{Track: t}
+		view := TrackView{Track: t, DisplayCoverFileID: t.CoverFileID()}
 		if m, ok := memberships[t.ID()]; ok {
 			view.Collection = &m
+			if view.DisplayCoverFileID == nil {
+				view.DisplayCoverFileID = m.CoverFileID
+			}
 		}
 		views = append(views, view)
 	}

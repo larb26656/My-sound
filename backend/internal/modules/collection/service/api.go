@@ -18,7 +18,7 @@ func (s *Service) MembershipsForTracks(ctx context.Context, trackIDs []string) (
 	}
 	result := make(map[string]trackapi.CollectionMembership, len(collections))
 	for trackID, c := range collections {
-		result[trackID] = trackapi.CollectionMembership{CollectionID: c.ID(), Name: c.Name(), Type: string(c.Type())}
+		result[trackID] = trackapi.CollectionMembership{CollectionID: c.ID(), Name: c.Name(), Type: string(c.Type()), CoverFileID: c.CoverFileID()}
 	}
 	return result, nil
 }

@@ -19,13 +19,18 @@ import {
 	listCollections,
 	removeTrackFromCollection,
 } from "#/lib/api/collections";
-import { collectionKeys, trackKeys } from "#/lib/query-keys";
+import { uploadCover } from "#/lib/api/covers";
+import { collectionKeys, playlistKeys, trackKeys } from "#/lib/query-keys";
 
-/** Refresh every view that shows which Collection a Track belongs to. */
+/**
+ * Refresh every view that shows a Track's Collection or the cover derived
+ * from it.
+ */
 function invalidateMemberships(client: QueryClient) {
 	return Promise.all([
 		client.invalidateQueries({ queryKey: collectionKeys.all }),
 		client.invalidateQueries({ queryKey: trackKeys.all }),
+		client.invalidateQueries({ queryKey: playlistKeys.all }),
 	]);
 }
 
@@ -44,11 +49,46 @@ export function useCollection(id: string) {
 	});
 }
 
+/** The Collection exists, but uploading its cover failed. */
+export class CollectionCoverError extends Error {
+	constructor(
+		readonly collection: Collection,
+		cause: unknown,
+	) {
+		super(cause instanceof Error ? cause.message : "Could not upload cover", {
+			cause,
+		});
+	}
+}
+
+/**
+ * Creates a Collection and uploads its optional cover. Pass `created` to
+ * retry after a CollectionCoverError without creating a duplicate.
+ */
 export function useCreateCollection() {
 	const client = useQueryClient();
 	return useMutation({
-		mutationFn: (values: CreateCollectionInput) => createCollection(values),
-		onSuccess: () =>
+		mutationFn: async ({
+			values,
+			cover,
+			created,
+		}: {
+			values: CreateCollectionInput;
+			cover?: File;
+			created?: Collection;
+		}) => {
+			const collection = created
+				? await editCollection(created.id, values)
+				: await createCollection(values);
+			if (!cover) return collection;
+			try {
+				await uploadCover("collections", collection.id, cover);
+			} catch (cause) {
+				throw new CollectionCoverError(collection, cause);
+			}
+			return collection;
+		},
+		onSettled: () =>
 			client.invalidateQueries({ queryKey: collectionKeys.lists() }),
 	});
 }
@@ -81,6 +121,8 @@ export function useDeleteCollection(
 			await Promise.all([
 				client.invalidateQueries({ queryKey: collectionKeys.lists() }),
 				client.invalidateQueries({ queryKey: trackKeys.all }),
+				client.invalidateQueries({ queryKey: playlistKeys.all }),
+				client.invalidateQueries({ queryKey: playlistKeys.all }),
 			]);
 			await onDeleted();
 			client.removeQueries({ queryKey: collectionKeys.detail(collectionId) });

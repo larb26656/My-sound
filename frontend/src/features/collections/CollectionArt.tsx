@@ -1,24 +1,19 @@
-import type { CollectionType } from "#/lib/api/collections";
-import { cn } from "#/lib/utils";
+import { AlbumArt } from "#/components/AlbumArt";
+import type { Collection } from "#/lib/api/collections";
 import { collectionTypeInfo } from "./collection-types";
 
 export function CollectionArt({
-	type,
+	collection,
 	className,
 }: {
-	type: CollectionType;
+	collection: Collection;
 	className?: string;
 }) {
-	const { Icon } = collectionTypeInfo[type];
 	return (
-		<span
-			aria-hidden="true"
-			className={cn(
-				"grid shrink-0 place-items-center overflow-hidden bg-muted text-muted-foreground",
-				className,
-			)}
-		>
-			<Icon className="size-2/5" />
-		</span>
+		<AlbumArt
+			url={collection.cover_url}
+			fallbackIcon={collectionTypeInfo[collection.type].Icon}
+			className={className}
+		/>
 	);
 }

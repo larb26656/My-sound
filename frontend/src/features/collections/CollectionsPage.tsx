@@ -7,14 +7,20 @@ import { AppBar, AppBarButton } from "#/components/layout/AppBar";
 import { AppMenuButton } from "#/components/layout/AppMenuButton";
 import { PageContainer } from "#/components/layout/PageContainer";
 import { Button } from "#/components/ui/button";
-import { useCollections, useCreateCollection } from "#/hooks/queries";
-import type { CreateCollectionInput } from "#/lib/api/collections";
+import {
+	CollectionCoverError,
+	useCollections,
+	useCreateCollection,
+} from "#/hooks/queries";
+import type { Collection, CreateCollectionInput } from "#/lib/api/collections";
 import { CollectionRow } from "./CollectionRow";
 import { CreateCollectionDialog } from "./CreateCollectionDialog";
 import { collectionTypeInfo } from "./collection-types";
 
 export function CollectionsPage() {
 	const [createOpen, setCreateOpen] = useState(false);
+	// A Collection created by this dialog whose cover upload failed.
+	const [unfinished, setUnfinished] = useState<Collection>();
 	const navigate = useNavigate();
 	const notice = useRouterState({
 		select: (state) => state.location.state.collectionsNotice,
@@ -33,19 +39,33 @@ export function CollectionsPage() {
 
 	function openCreate() {
 		createCollection.reset();
+		setUnfinished(undefined);
 		setConfirmation(undefined);
 		setCreateOpen(true);
 	}
 
-	function submit(values: CreateCollectionInput) {
-		createCollection.mutate(values, {
-			onSuccess: (created) => {
-				setCreateOpen(false);
-				setConfirmation(
-					`${collectionTypeInfo[created.type].label} "${created.name}" created.`,
-				);
+	const failure = createCollection.error;
+	const createError =
+		failure instanceof CollectionCoverError
+			? `${collectionTypeInfo[failure.collection.type].label} "${failure.collection.name}" was created, but its cover could not be uploaded: ${failure.message}`
+			: failure?.message;
+
+	function submit(values: CreateCollectionInput, cover?: File) {
+		createCollection.mutate(
+			{ values, cover, created: unfinished },
+			{
+				onError: (error) => {
+					if (error instanceof CollectionCoverError)
+						setUnfinished(error.collection);
+				},
+				onSuccess: (created) => {
+					setCreateOpen(false);
+					setConfirmation(
+						`${collectionTypeInfo[created.type].label} "${created.name}" created.`,
+					);
+				},
 			},
-		});
+		);
 	}
 
 	return (
@@ -113,7 +133,8 @@ export function CollectionsPage() {
 				onOpenChange={setCreateOpen}
 				onSubmit={submit}
 				isSubmitting={createCollection.isPending}
-				error={createCollection.error?.message}
+				error={createError}
+				isRetry={!!unfinished}
 			/>
 		</>
 	);

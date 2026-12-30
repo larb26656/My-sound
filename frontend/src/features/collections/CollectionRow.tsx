@@ -12,7 +12,7 @@ export function CollectionRow({ collection }: { collection: Collection }) {
 				className="flex min-h-14 items-center gap-3 rounded-xl transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring sm:gap-4"
 			>
 				<CollectionArt
-					type={collection.type}
+					collection={collection}
 					className="size-11 rounded-[4px]"
 				/>
 				<div className="min-w-0 flex-1">

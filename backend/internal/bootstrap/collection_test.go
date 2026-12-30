@@ -17,6 +17,7 @@ type collectionData struct {
 	Name        string  `json:"name"`
 	Description *string `json:"description"`
 	Type        string  `json:"type"`
+	CoverURL    *string `json:"cover_url"`
 }
 
 // newCollectionAPI returns the assembled app and an authenticated handler for it.
