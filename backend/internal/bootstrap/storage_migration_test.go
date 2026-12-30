@@ -67,7 +67,7 @@ func TestStartupMigratesExistingFiles(t *testing.T) {
 	require.NoError(t, err)
 
 	repo := filesqlite.NewRepository(seed)
-	legacyStore, err := filelocal.New(storageRoot, filelocal.LookupFromRepository(repo, map[string]bool{"public": true, "private": false}))
+	legacyStore, err := filelocal.NewWithLookups(storageRoot, filelocal.LookupFromRepository(repo, map[string]bool{"public": true, "private": false}), nil, "")
 	require.NoError(t, err)
 	signedAudio, err := legacyStore.CreateReadURL(context.Background(), repository.ReadURLInput{
 		File:      repository.FileLocation{FileID: audioID, Bucket: "track-audio", ObjectKey: audioKey},

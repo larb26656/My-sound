@@ -68,37 +68,99 @@ func TestFileMarkReady(t *testing.T) {
 
 func TestFileAssignVerifiedObjectKey(t *testing.T) {
 	t.Run("should record the verified key while the file is pending", func(t *testing.T) {
+		// Arrange
 		file, err := NewFile(validInput())
 		require.NoError(t, err)
-		require.NoError(t, file.AssignVerifiedObjectKey("tracks/song.mp3"))
+
+		// Act
+		err = file.AssignVerifiedObjectKey("tracks/song.mp3")
+
+		// Assert
+		require.NoError(t, err)
 		require.Equal(t, "tracks/song.mp3", file.ObjectKey())
 		require.Equal(t, Pending, file.State())
 	})
-	t.Run("should reject an unsafe key and a non-pending file", func(t *testing.T) {
+	t.Run("should reject an unsafe key", func(t *testing.T) {
+		// Arrange
 		file, err := NewFile(validInput())
 		require.NoError(t, err)
-		require.Error(t, file.AssignVerifiedObjectKey("a/../b"))
+
+		// Act
+		err = file.AssignVerifiedObjectKey("a/../b")
+
+		// Assert
+		require.Error(t, err)
 		require.Equal(t, "tracks/song.mp3", file.ObjectKey())
+	})
+	t.Run("should reject a non-pending file", func(t *testing.T) {
+		// Arrange
+		file, err := NewFile(validInput())
+		require.NoError(t, err)
 		require.NoError(t, file.MarkReady("audio/mpeg", 80))
-		require.Error(t, file.AssignVerifiedObjectKey("tracks/other.mp3"))
+
+		// Act
+		err = file.AssignVerifiedObjectKey("tracks/other.mp3")
+
+		// Assert
+		require.Error(t, err)
 		require.Equal(t, "tracks/song.mp3", file.ObjectKey())
 	})
 }
 
 func TestFileRelocate(t *testing.T) {
 	t.Run("should move a ready file to another bucket and key", func(t *testing.T) {
+		// Arrange
 		file, err := NewFile(validInput())
 		require.NoError(t, err)
 		require.NoError(t, file.MarkReady("audio/mpeg", 80))
-		require.NoError(t, file.Relocate("private", "tracks/song.mp3"))
+
+		// Act
+		err = file.Relocate("private", "tracks/song.mp3")
+
+		// Assert
+		require.NoError(t, err)
 		require.Equal(t, "private", file.Bucket())
 		require.Equal(t, "tracks/song.mp3", file.ObjectKey())
 		require.Equal(t, Ready, file.State())
 	})
-	t.Run("should reject an unsafe location", func(t *testing.T) {
+	t.Run("should move a pending file to another bucket and key", func(t *testing.T) {
+		// Arrange
 		file, err := NewFile(validInput())
 		require.NoError(t, err)
-		require.Error(t, file.Relocate("private", "a/../b"))
+
+		// Act
+		err = file.Relocate("public", "tracks/song")
+
+		// Assert
+		require.NoError(t, err)
+		require.Equal(t, "public", file.Bucket())
+		require.Equal(t, "tracks/song", file.ObjectKey())
+		require.Equal(t, Pending, file.State())
+	})
+	t.Run("should reject an unsafe location", func(t *testing.T) {
+		// Arrange
+		file, err := NewFile(validInput())
+		require.NoError(t, err)
+
+		// Act
+		err = file.Relocate("private", "a/../b")
+
+		// Assert
+		require.Error(t, err)
+		require.Equal(t, "audio", file.Bucket())
+		require.Equal(t, "tracks/song.mp3", file.ObjectKey())
+	})
+	t.Run("should reject a file with an unknown state", func(t *testing.T) {
+		// Arrange
+		file, err := NewFile(validInput())
+		require.NoError(t, err)
+		file.state = State("unknown")
+
+		// Act
+		err = file.Relocate("private", "tracks/song.mp3")
+
+		// Assert
+		require.Error(t, err)
 		require.Equal(t, "audio", file.Bucket())
 		require.Equal(t, "tracks/song.mp3", file.ObjectKey())
 	})

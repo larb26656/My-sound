@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
 	libraryrepo "github.com/larb26656/My-sound/backend/internal/modules/library/repository"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
 	"github.com/larb26656/My-sound/backend/internal/platform/cursor"
@@ -70,10 +69,11 @@ func (s *Service) coverURL(ctx context.Context, fileID *string) (*string, error)
 	if fileID == nil {
 		return nil, nil
 	}
-	if s.files == nil {
-		return fileapi.CoverURL(fileID), nil
+	coverURL, err := s.files.CoverURL(ctx, fileID)
+	if err != nil {
+		return nil, fmt.Errorf("resolve track cover URL: %w", err)
 	}
-	return s.files.CoverURL(ctx, fileID)
+	return coverURL, nil
 }
 
 func viewFromRecord(record libraryrepo.TrackView) TrackView {

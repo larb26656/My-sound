@@ -26,24 +26,92 @@ func requireCode(t *testing.T, err error, code string) {
 	require.Equal(t, code, appErr.Code)
 }
 
-func TestCreateAndGetByID(t *testing.T) {
-	ctx := context.Background()
-	repo := NewRepository(testkit.NewDatabase(t))
-	now := time.Date(2025, 1, 1, 0, 0, 0, 123, time.UTC)
-	file := newFile(t, "เพลง/example.mp3", now)
-	require.NoError(t, repo.Create(ctx, file))
-	got, err := repo.GetByID(ctx, file.ID())
-	require.NoError(t, err)
-	require.Equal(t, file, got)
-	duplicate := newFile(t, "เพลง/example.mp3", now)
-	requireCode(t, repo.Create(ctx, duplicate), apperr.ResourceConflict.Code)
-	_, err = repo.GetByID(ctx, "missing")
-	requireCode(t, err, apperr.ResourceNotFound.Code)
-	got, err = repo.GetByLocation(ctx, file.Bucket(), file.ObjectKey())
-	require.NoError(t, err)
-	require.Equal(t, file, got)
-	_, err = repo.GetByLocation(ctx, file.Bucket(), "missing")
-	requireCode(t, err, apperr.ResourceNotFound.Code)
+func TestCreate(t *testing.T) {
+	t.Run("should persist a pending file", func(t *testing.T) {
+		// Arrange
+		ctx := context.Background()
+		repo := NewRepository(testkit.NewDatabase(t))
+		file := newFile(t, "เพลง/example.mp3", time.Date(2025, 1, 1, 0, 0, 0, 123, time.UTC))
+
+		// Act
+		err := repo.Create(ctx, file)
+
+		// Assert
+		require.NoError(t, err)
+		got, err := repo.GetByID(ctx, file.ID())
+		require.NoError(t, err)
+		require.Equal(t, file, got)
+	})
+	t.Run("should reject a duplicate location", func(t *testing.T) {
+		// Arrange
+		ctx := context.Background()
+		repo := NewRepository(testkit.NewDatabase(t))
+		now := time.Date(2025, 1, 1, 0, 0, 0, 123, time.UTC)
+		require.NoError(t, repo.Create(ctx, newFile(t, "เพลง/example.mp3", now)))
+
+		// Act
+		err := repo.Create(ctx, newFile(t, "เพลง/example.mp3", now))
+
+		// Assert
+		requireCode(t, err, apperr.ResourceConflict.Code)
+	})
+}
+
+func TestGetByID(t *testing.T) {
+	t.Run("should return a stored file", func(t *testing.T) {
+		// Arrange
+		ctx := context.Background()
+		repo := NewRepository(testkit.NewDatabase(t))
+		file := newFile(t, "เพลง/example.mp3", time.Date(2025, 1, 1, 0, 0, 0, 123, time.UTC))
+		require.NoError(t, repo.Create(ctx, file))
+
+		// Act
+		got, err := repo.GetByID(ctx, file.ID())
+
+		// Assert
+		require.NoError(t, err)
+		require.Equal(t, file, got)
+	})
+	t.Run("should reject a missing file", func(t *testing.T) {
+		// Arrange
+		repo := NewRepository(testkit.NewDatabase(t))
+
+		// Act
+		_, err := repo.GetByID(context.Background(), "missing")
+
+		// Assert
+		requireCode(t, err, apperr.ResourceNotFound.Code)
+	})
+}
+
+func TestGetByLocation(t *testing.T) {
+	t.Run("should return a stored file", func(t *testing.T) {
+		// Arrange
+		ctx := context.Background()
+		repo := NewRepository(testkit.NewDatabase(t))
+		file := newFile(t, "เพลง/example.mp3", time.Date(2025, 1, 1, 0, 0, 0, 123, time.UTC))
+		require.NoError(t, repo.Create(ctx, file))
+
+		// Act
+		got, err := repo.GetByLocation(ctx, file.Bucket(), file.ObjectKey())
+
+		// Assert
+		require.NoError(t, err)
+		require.Equal(t, file, got)
+	})
+	t.Run("should reject a missing location", func(t *testing.T) {
+		// Arrange
+		ctx := context.Background()
+		repo := NewRepository(testkit.NewDatabase(t))
+		file := newFile(t, "เพลง/example.mp3", time.Date(2025, 1, 1, 0, 0, 0, 123, time.UTC))
+		require.NoError(t, repo.Create(ctx, file))
+
+		// Act
+		_, err := repo.GetByLocation(ctx, file.Bucket(), "missing")
+
+		// Assert
+		requireCode(t, err, apperr.ResourceNotFound.Code)
+	})
 }
 
 func TestUpdateState(t *testing.T) {

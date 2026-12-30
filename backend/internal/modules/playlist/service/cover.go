@@ -66,6 +66,15 @@ func (s *Service) ConfirmCoverUpload(ctx context.Context, id, fileID string) (*d
 	return p, nil
 }
 
+// ConfirmCoverUploadView attaches a cover and resolves the Playlist cover URL.
+func (s *Service) ConfirmCoverUploadView(ctx context.Context, id, fileID string) (View, error) {
+	p, err := s.ConfirmCoverUpload(ctx, id, fileID)
+	if err != nil {
+		return View{}, err
+	}
+	return s.view(ctx, p)
+}
+
 func (s *Service) RemoveCover(ctx context.Context, id string) error {
 	return s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
 		p, err := s.repo.Get(ctx, id)

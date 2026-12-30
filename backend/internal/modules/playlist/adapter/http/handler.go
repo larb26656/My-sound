@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/larb26656/My-sound/backend/internal/modules/playlist/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/playlist/service"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
@@ -14,15 +13,6 @@ import (
 type Handler struct{ svc *service.Service }
 
 func NewHandler(s *service.Service) *Handler { return &Handler{s} }
-
-func (h *Handler) playlistResponse(c *gin.Context, p *domain.Playlist) (playlistResponse, bool) {
-	coverURL, err := h.svc.CoverURL(c.Request.Context(), p.CoverFileID)
-	if err != nil {
-		_ = c.Error(err)
-		return playlistResponse{}, false
-	}
-	return toResponse(p, coverURL), true
-}
 
 func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	r.POST("", h.create)
@@ -52,16 +42,12 @@ func (h *Handler) create(c *gin.Context) {
 	if !httpx.BindJSON(c, &req) {
 		return
 	}
-	p, err := h.svc.Create(c.Request.Context(), req.Name, req.Description)
+	view, err := h.svc.CreateView(c.Request.Context(), req.Name, req.Description)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	response, ok := h.playlistResponse(c, p)
-	if !ok {
-		return
-	}
-	c.JSON(http.StatusCreated, httpx.Success(response))
+	c.JSON(http.StatusCreated, httpx.Success(toResponse(view)))
 }
 
 // @Summary List playlists
@@ -71,18 +57,14 @@ func (h *Handler) create(c *gin.Context) {
 // @Success 200 {object} httpx.SuccessResponse[[]playlistResponse]
 // @Router /api/v1/playlists [get]
 func (h *Handler) list(c *gin.Context) {
-	ps, err := h.svc.List(c.Request.Context())
+	views, err := h.svc.ListViews(c.Request.Context())
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	out := make([]playlistResponse, 0, len(ps))
-	for _, p := range ps {
-		response, ok := h.playlistResponse(c, p)
-		if !ok {
-			return
-		}
-		out = append(out, response)
+	out := make([]playlistResponse, 0, len(views))
+	for _, view := range views {
+		out = append(out, toResponse(view))
 	}
 	c.JSON(http.StatusOK, httpx.Success(out))
 }
@@ -101,11 +83,7 @@ func (h *Handler) get(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	response, ok := h.playlistResponse(c, d.Playlist)
-	if !ok {
-		return
-	}
-	c.JSON(http.StatusOK, httpx.Success(detailResponse{response, d.Tracks}))
+	c.JSON(http.StatusOK, httpx.Success(detailResponse{toResponse(service.View{Playlist: d.Playlist, CoverURL: d.CoverURL}), d.Tracks}))
 }
 
 // @Summary Edit playlist
@@ -131,16 +109,12 @@ func (h *Handler) edit(c *gin.Context) {
 			return
 		}
 	}
-	p, err := h.svc.Edit(c.Request.Context(), c.Param("id"), req.Name, description, req.Description != nil)
+	view, err := h.svc.EditView(c.Request.Context(), c.Param("id"), req.Name, description, req.Description != nil)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	response, ok := h.playlistResponse(c, p)
-	if !ok {
-		return
-	}
-	c.JSON(http.StatusOK, httpx.Success(response))
+	c.JSON(http.StatusOK, httpx.Success(toResponse(view)))
 }
 
 // @Summary Delete playlist
@@ -175,16 +149,12 @@ func (h *Handler) add(c *gin.Context) {
 	if !httpx.BindJSON(c, &req) {
 		return
 	}
-	p, err := h.svc.Add(c.Request.Context(), c.Param("id"), req.TrackID)
+	view, err := h.svc.AddView(c.Request.Context(), c.Param("id"), req.TrackID)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	response, ok := h.playlistResponse(c, p)
-	if !ok {
-		return
-	}
-	c.JSON(http.StatusCreated, httpx.Success(response))
+	c.JSON(http.StatusCreated, httpx.Success(toResponse(view)))
 }
 
 // @Summary Remove track from playlist
@@ -197,16 +167,12 @@ func (h *Handler) add(c *gin.Context) {
 // @Failure 404 {object} httpx.ErrorResponse
 // @Router /api/v1/playlists/{id}/tracks/{trackId} [delete]
 func (h *Handler) remove(c *gin.Context) {
-	p, err := h.svc.Remove(c.Request.Context(), c.Param("id"), c.Param("trackId"))
+	view, err := h.svc.RemoveView(c.Request.Context(), c.Param("id"), c.Param("trackId"))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	response, ok := h.playlistResponse(c, p)
-	if !ok {
-		return
-	}
-	c.JSON(http.StatusOK, httpx.Success(response))
+	c.JSON(http.StatusOK, httpx.Success(toResponse(view)))
 }
 
 // @Summary Reorder playlist tracks
@@ -226,14 +192,10 @@ func (h *Handler) order(c *gin.Context) {
 	if !httpx.BindJSON(c, &req) {
 		return
 	}
-	p, err := h.svc.Reorder(c.Request.Context(), c.Param("id"), *req.TrackIDs)
+	view, err := h.svc.ReorderView(c.Request.Context(), c.Param("id"), *req.TrackIDs)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	response, ok := h.playlistResponse(c, p)
-	if !ok {
-		return
-	}
-	c.JSON(http.StatusOK, httpx.Success(response))
+	c.JSON(http.StatusOK, httpx.Success(toResponse(view)))
 }

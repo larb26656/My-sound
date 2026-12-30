@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -19,6 +20,7 @@ import (
 	"github.com/larb26656/My-sound/backend/internal/modules/file/adapter/local"
 	filesqlite "github.com/larb26656/My-sound/backend/internal/modules/file/adapter/sqlite"
 	"github.com/larb26656/My-sound/backend/internal/modules/file/api"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
@@ -150,12 +152,10 @@ func TestMigrateExisting(t *testing.T) {
 			ObjectKey:         objectKey,
 			OriginalName:      "cover.png",
 			AllowedMediaTypes: `["image/png"]`,
+			ValidatorID:       "example",
 			State:             "pending",
 			Contents:          []byte("valid"),
 		})
-		_, err := f.db.ExecContext(context.Background(), `UPDATE files SET validator_id = ?, confirmation_deadline = ? WHERE id = ?`, "example", time.Now().Add(time.Hour).UnixNano(), fileID)
-		require.NoError(t, err)
-
 		// Act
 		require.NoError(t, f.service.MigrateExisting(context.Background()))
 		confirmation, err := f.service.Confirm(context.Background(), fileID)
@@ -227,10 +227,9 @@ func TestMigrateExisting(t *testing.T) {
 			ObjectKey:         objectKey,
 			OriginalName:      "cover.png",
 			AllowedMediaTypes: `["image/png"]`,
+			ValidatorID:       "example",
 			State:             "pending",
 		})
-		_, err := f.db.ExecContext(context.Background(), `UPDATE files SET validator_id = ?, confirmation_deadline = ? WHERE id = ?`, "example", time.Now().Add(time.Hour).UnixNano(), fileID)
-		require.NoError(t, err)
 		putURL, err := f.store.CreatePutURL(context.Background(), repository.PutURLInput{
 			File:      repository.FileLocation{FileID: fileID, Bucket: "covers", ObjectKey: objectKey},
 			ExpiresAt: time.Now().Add(time.Hour),
@@ -302,9 +301,6 @@ func TestMigrateExisting(t *testing.T) {
 			OriginalName: "cover.webp", AllowedMediaTypes: `["image/webp"]`, State: "rejected",
 			Contents: []byte("bad-cover"),
 		})
-		_, err := f.db.ExecContext(context.Background(), `UPDATE files SET rejection_reason = ? WHERE id = ?`, "File content does not match the upload rule", fileID)
-		require.NoError(t, err)
-
 		// Act
 		require.NoError(t, f.service.MigrateExisting(context.Background()))
 		file, err := filesqlite.NewRepository(f.db).GetByID(context.Background(), fileID)
@@ -324,12 +320,9 @@ func TestMigrateExisting(t *testing.T) {
 		objectKey := "tracks/track-1/cover/deleted-1"
 		seedLegacyFile(t, f, legacyFile{
 			ID: fileID, Bucket: "covers", ObjectKey: objectKey,
-			OriginalName: "cover.webp", AllowedMediaTypes: `["image/webp"]`, State: "ready",
+			OriginalName: "cover.webp", AllowedMediaTypes: `["image/webp"]`, State: "deleted",
 			VerifiedMediaType: "image/webp", ActualSize: 12, Contents: []byte("legacy-cover"),
 		})
-		_, err := f.db.ExecContext(context.Background(), `UPDATE files SET state = ? WHERE id = ?`, "deleted", fileID)
-		require.NoError(t, err)
-
 		// Act
 		require.NoError(t, f.service.MigrateExisting(context.Background()))
 		rec := httptest.NewRecorder()
@@ -342,7 +335,7 @@ func TestMigrateExisting(t *testing.T) {
 		require.Equal(t, objectKey+".webp", storedKey)
 		require.Equal(t, "deleted", state)
 		require.Equal(t, http.StatusNotFound, rec.Code)
-		_, err = os.Stat(filepath.Join(f.root, "public", "tracks", "track-1", "cover", "deleted-1.webp"))
+		_, err := os.Stat(filepath.Join(f.root, "public", "tracks", "track-1", "cover", "deleted-1.webp"))
 		require.NoError(t, err)
 	})
 
@@ -437,6 +430,7 @@ func (s *failOncePublishStore) Publish(ctx context.Context, staged, published re
 type migrateFixture struct {
 	service *Service
 	store   *local.Store
+	repo    *filesqlite.Repository
 	db      *database.Pool
 	root    string
 }
@@ -447,9 +441,11 @@ type legacyFile struct {
 	ObjectKey         string
 	OriginalName      string
 	AllowedMediaTypes string
+	ValidatorID       string
 	State             string
 	VerifiedMediaType string
 	ActualSize        int64
+	RejectionReason   string
 	Contents          []byte
 }
 
@@ -463,14 +459,48 @@ func newMigrateFixture(t *testing.T) migrateFixture {
 	require.NoError(t, err)
 	svc, err := New(repo, store, Config{Buckets: buckets})
 	require.NoError(t, err)
-	return migrateFixture{service: svc, store: store, db: db, root: root}
+	return migrateFixture{service: svc, store: store, repo: repo, db: db, root: root}
 }
 
 func seedLegacyFile(t *testing.T, f migrateFixture, file legacyFile) {
 	t.Helper()
-	_, err := f.db.ExecContext(context.Background(), `INSERT INTO files(id,bucket,object_key,original_name,allowed_media_types,byte_limit,state,created_at,confirmation_deadline,verified_media_type,actual_size) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
-		file.ID, file.Bucket, file.ObjectKey, file.OriginalName, file.AllowedMediaTypes, 100, file.State, 1, 2, file.VerifiedMediaType, file.ActualSize)
+	var mediaTypes []string
+	require.NoError(t, json.Unmarshal([]byte(file.AllowedMediaTypes), &mediaTypes))
+	now := time.Unix(0, 1).UTC()
+	deadline := now.Add(time.Hour)
+	if file.State == string(domain.Pending) {
+		deadline = time.Now().UTC().Add(time.Hour)
+	}
+	pending, err := domain.RestoreFile(domain.StoredFile{
+		ID: file.ID,
+		NewFileInput: domain.NewFileInput{
+			Bucket: file.Bucket, ObjectKey: file.ObjectKey, OriginalName: file.OriginalName,
+			AllowedMediaTypes: mediaTypes, ValidatorID: file.ValidatorID, ByteLimit: 100,
+			CreatedAt: now, ConfirmationDeadline: deadline,
+		},
+		State: domain.Pending,
+	})
 	require.NoError(t, err)
+	require.NoError(t, f.repo.Create(context.Background(), pending))
+	switch domain.State(file.State) {
+	case domain.Pending:
+	case domain.Ready, domain.Deleted:
+		require.NoError(t, pending.MarkReady(file.VerifiedMediaType, file.ActualSize))
+		require.NoError(t, f.repo.UpdateState(context.Background(), pending))
+		if file.State == string(domain.Deleted) {
+			require.NoError(t, pending.MarkDeleted())
+			require.NoError(t, f.repo.UpdateState(context.Background(), pending))
+		}
+	case domain.Rejected:
+		reason := file.RejectionReason
+		if reason == "" {
+			reason = "File content does not match the upload rule"
+		}
+		require.NoError(t, pending.Reject(reason))
+		require.NoError(t, f.repo.UpdateState(context.Background(), pending))
+	default:
+		t.Fatalf("unsupported legacy file state %q", file.State)
+	}
 	if file.Contents == nil {
 		return
 	}

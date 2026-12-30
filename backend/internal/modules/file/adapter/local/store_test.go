@@ -114,20 +114,30 @@ func TestUpload(t *testing.T) {
 }
 
 func TestCreateReadURL(t *testing.T) {
-	t.Run("returns an unsigned public Bucket path URL", func(t *testing.T) {
+	t.Run("should return an unsigned public URL from Bucket policy", func(t *testing.T) {
+		// Arrange
 		s, file, _ := fixture(t)
 		expires := time.Now().Add(time.Hour)
-		read, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, Public: true, ExpiresAt: expires})
+
+		// Act
+		read, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, ExpiresAt: expires})
+
+		// Assert
 		require.NoError(t, err)
 		require.Equal(t, "/media/public/music/"+url.PathEscape("เพลง.mp3"), read.URL)
 		require.Nil(t, read.ExpiresAt)
 	})
-	t.Run("returns an expiring signed private Bucket path URL", func(t *testing.T) {
+	t.Run("should return an expiring private URL from Bucket policy", func(t *testing.T) {
+		// Arrange
 		s, file, _ := fixture(t)
 		file.Public = false
 		file.Location.Bucket = "private"
 		expires := time.Now().Add(time.Hour).UTC().Truncate(time.Second)
-		read, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, Public: false, ExpiresAt: expires})
+
+		// Act
+		read, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, ExpiresAt: expires})
+
+		// Assert
 		require.NoError(t, err)
 		require.NotNil(t, read.ExpiresAt)
 		require.True(t, expires.Equal(*read.ExpiresAt))
@@ -143,7 +153,7 @@ func TestRead(t *testing.T) {
 	s, file, root := fixture(t)
 	u := putURL(t, s, file)
 	require.Equal(t, http.StatusCreated, request(s, http.MethodPut, u, strings.NewReader("audio")).Code)
-	public, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, Public: true})
+	public, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location})
 	require.NoError(t, err)
 	require.Equal(t, http.StatusNotFound, request(s, http.MethodGet, public.URL, nil).Code)
 	file.State = domain.Ready
@@ -181,7 +191,7 @@ func mustQuery(t *testing.T, rawURL string) string {
 func TestAppURL(t *testing.T) {
 	t.Run("keeps read URLs origin-relative when APP_URL is empty", func(t *testing.T) {
 		s, file, _ := fixture(t)
-		public, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, Public: true})
+		public, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location})
 		require.NoError(t, err)
 		require.Equal(t, "/media/public/music/"+url.PathEscape("เพลง.mp3"), public.URL)
 		put, err := s.CreatePutURL(context.Background(), repository.PutURLInput{File: file.Location, ExpiresAt: time.Now().Add(time.Hour), ByteLimit: file.ByteLimit})
@@ -194,7 +204,7 @@ func TestAppURL(t *testing.T) {
 		store, err := NewWithLookups(root, lookupFile(file), lookupLocation(file), "https://music.example.com/sound")
 		require.NoError(t, err)
 
-		public, err := store.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, Public: true})
+		public, err := store.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location})
 		require.NoError(t, err)
 		require.Equal(t, "https://music.example.com/sound/media/public/music/"+url.PathEscape("เพลง.mp3"), public.URL)
 
@@ -208,9 +218,9 @@ func TestAppURL(t *testing.T) {
 		require.NotEmpty(t, parsed.Query().Get("signature"))
 	})
 	t.Run("rejects an invalid APP_URL", func(t *testing.T) {
-		_, err := NewWithAppURL(t.TempDir(), func(context.Context, string) (File, error) {
+		_, err := NewWithLookups(t.TempDir(), func(context.Context, string) (File, error) {
 			return File{}, errors.New("not found")
-		}, "https://music.example.com/sound?x=1")
+		}, nil, "https://music.example.com/sound?x=1")
 		require.Error(t, err)
 	})
 }
@@ -282,7 +292,7 @@ func TestReadableLayout(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(root, "objects", hex.EncodeToString(sum[:])), []byte("legacy"), 0o600))
 		_, err := s.Open(context.Background(), file.Location)
 		require.ErrorIs(t, err, repository.ErrObjectNotFound)
-		public, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, Public: true})
+		public, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location})
 		require.NoError(t, err)
 		require.Equal(t, http.StatusNotFound, request(s, http.MethodGet, public.URL, nil).Code)
 	})

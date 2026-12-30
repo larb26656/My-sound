@@ -64,26 +64,34 @@ func TestNewUploadsUsePublicAndPrivateBuckets(t *testing.T) {
 	}
 
 	t.Run("should store new track audio in the private bucket", func(t *testing.T) {
+		// Arrange
 		trackID := start("/api/v1/tracks", `{"title":"Song","artist":"Artist"}`)
+
+		// Act
 		bucket, objectKey := uploadBucket("/api/v1/tracks/"+trackID+"/audio/uploads", `{"filename":"song.wav"}`)
+
+		// Assert
 		require.Equal(t, "private", bucket)
 		require.Regexp(t, `^tracks/`+trackID+`/audio/[^/]+$`, objectKey)
 	})
 	t.Run("should store new covers in the public bucket", func(t *testing.T) {
+		// Arrange
 		trackID := start("/api/v1/tracks", `{"title":"Song","artist":"Artist"}`)
-		bucket, objectKey := uploadBucket("/api/v1/tracks/"+trackID+"/cover/uploads", `{"filename":"cover.webp"}`)
-		require.Equal(t, "public", bucket)
-		require.Regexp(t, `^tracks/`+trackID+`/cover/[^/]+$`, objectKey)
-
 		playlistID := start("/api/v1/playlists", `{"name":"Mix"}`)
-		bucket, objectKey = uploadBucket("/api/v1/playlists/"+playlistID+"/cover/uploads", `{"filename":"cover.webp"}`)
-		require.Equal(t, "public", bucket)
-		require.Regexp(t, `^playlists/`+playlistID+`/cover/[^/]+$`, objectKey)
-
 		collectionID := start("/api/v1/collections", `{"name":"Album","type":"album"}`)
-		bucket, objectKey = uploadBucket("/api/v1/collections/"+collectionID+"/cover/uploads", `{"filename":"cover.webp"}`)
-		require.Equal(t, "public", bucket)
-		require.Regexp(t, `^collections/`+collectionID+`/cover/[^/]+$`, objectKey)
+
+		// Act
+		trackBucket, trackKey := uploadBucket("/api/v1/tracks/"+trackID+"/cover/uploads", `{"filename":"cover.webp"}`)
+		playlistBucket, playlistKey := uploadBucket("/api/v1/playlists/"+playlistID+"/cover/uploads", `{"filename":"cover.webp"}`)
+		collectionBucket, collectionKey := uploadBucket("/api/v1/collections/"+collectionID+"/cover/uploads", `{"filename":"cover.webp"}`)
+
+		// Assert
+		require.Equal(t, "public", trackBucket)
+		require.Regexp(t, `^tracks/`+trackID+`/cover/[^/]+$`, trackKey)
+		require.Equal(t, "public", playlistBucket)
+		require.Regexp(t, `^playlists/`+playlistID+`/cover/[^/]+$`, playlistKey)
+		require.Equal(t, "public", collectionBucket)
+		require.Regexp(t, `^collections/`+collectionID+`/cover/[^/]+$`, collectionKey)
 	})
 }
 
@@ -105,6 +113,7 @@ func TestReadyFilesPublishReadablePaths(t *testing.T) {
 	}
 
 	t.Run("should publish verified track audio under the private bucket", func(t *testing.T) {
+		// Arrange
 		created := request(http.MethodPost, "/api/v1/tracks", []byte(`{"title":"Song","artist":"Artist"}`), true)
 		require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
 		var track struct {
@@ -113,7 +122,6 @@ func TestReadyFilesPublishReadablePaths(t *testing.T) {
 			} `json:"data"`
 		}
 		require.NoError(t, json.Unmarshal(created.Body.Bytes(), &track))
-
 		started := request(http.MethodPost, "/api/v1/tracks/"+track.Data.ID+"/audio/uploads", []byte(`{"filename":"song.mp3"}`), true)
 		require.Equal(t, http.StatusCreated, started.Code, started.Body.String())
 		var upload struct {
@@ -124,15 +132,16 @@ func TestReadyFilesPublishReadablePaths(t *testing.T) {
 		}
 		require.NoError(t, json.Unmarshal(started.Body.Bytes(), &upload))
 		require.Equal(t, http.StatusCreated, request(http.MethodPut, upload.Data.URL, testWAV(), false).Code)
-
 		var pendingKey string
 		require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, upload.Data.FileID).Scan(&pendingKey))
 		_, err := os.Stat(filepath.Join(storageRoot, "private", pendingKey+".wav"))
 		require.ErrorIs(t, err, os.ErrNotExist)
 
+		// Act
 		confirm := request(http.MethodPost, "/api/v1/tracks/"+track.Data.ID+"/audio/uploads/"+upload.Data.FileID+"/confirm", nil, true)
-		require.Equal(t, http.StatusOK, confirm.Code, confirm.Body.String())
 
+		// Assert
+		require.Equal(t, http.StatusOK, confirm.Code, confirm.Body.String())
 		var objectKey string
 		require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, upload.Data.FileID).Scan(&objectKey))
 		require.Equal(t, pendingKey+".wav", objectKey)
@@ -144,6 +153,7 @@ func TestReadyFilesPublishReadablePaths(t *testing.T) {
 	})
 
 	t.Run("should publish verified covers under the public bucket", func(t *testing.T) {
+		// Arrange
 		image, err := base64.StdEncoding.DecodeString(coverWebP)
 		require.NoError(t, err)
 		created := request(http.MethodPost, "/api/v1/tracks", []byte(`{"title":"Song","artist":"Artist"}`), true)
@@ -165,7 +175,10 @@ func TestReadyFilesPublishReadablePaths(t *testing.T) {
 		}
 		require.NoError(t, json.Unmarshal(started.Body.Bytes(), &upload))
 		require.Equal(t, http.StatusCreated, request(http.MethodPut, upload.Data.URL, image, false).Code)
+		// Act
 		confirm := request(http.MethodPost, "/api/v1/tracks/"+track.Data.ID+"/cover/uploads/"+upload.Data.FileID+"/confirm", nil, true)
+
+		// Assert
 		require.Equal(t, http.StatusOK, confirm.Code, confirm.Body.String())
 
 		var objectKey string
@@ -200,6 +213,7 @@ func TestReadyFilesPublishReadablePaths(t *testing.T) {
 func TestCurrentFilesUseReadableLayout(t *testing.T) {
 	app, storageRoot := newTestAppWithStorage(t, "test-secret")
 	defer app.Close()
+	// Arrange
 	fileID := "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 	bucket, objectKey := "public", "tracks/legacy/cover/old.webp"
 	require.NoError(t, os.MkdirAll(filepath.Join(storageRoot, "public", "tracks", "legacy", "cover"), 0o700))
@@ -207,12 +221,15 @@ func TestCurrentFilesUseReadableLayout(t *testing.T) {
 	_, err := app.Pool.ExecContext(t.Context(), `INSERT INTO files(id,bucket,object_key,original_name,allowed_media_types,byte_limit,state,created_at,confirmation_deadline,verified_media_type,actual_size) VALUES(?,?,?,?,?,?,?,?,?,?,?)`, fileID, bucket, objectKey, "cover.webp", `["image/webp"]`, 100, "ready", 1, 2, "image/webp", 12)
 	require.NoError(t, err)
 
+	// Act
 	rec := httptest.NewRecorder()
 	app.Router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/media/"+fileID, nil))
+	pathBased := httptest.NewRecorder()
+	app.Router.ServeHTTP(pathBased, httptest.NewRequest(http.MethodGet, "/media/public/"+objectKey, nil))
+
+	// Assert
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Equal(t, "legacy-cover", rec.Body.String())
 	require.Equal(t, "public, max-age=86400", rec.Header().Get("Cache-Control"))
-	pathBased := httptest.NewRecorder()
-	app.Router.ServeHTTP(pathBased, httptest.NewRequest(http.MethodGet, "/media/public/"+objectKey, nil))
 	require.Equal(t, http.StatusOK, pathBased.Code, pathBased.Body.String())
 }

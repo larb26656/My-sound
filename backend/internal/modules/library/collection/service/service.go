@@ -25,12 +25,12 @@ func New(repo repository.Repository, tracks trackapi.CollectionTracks, files fil
 	return &Service{repo: repo, tracks: tracks, files: files, tx: tx, now: time.Now}
 }
 
-// CoverURL returns the application-controlled read URL of a Collection cover.
-func (s *Service) CoverURL(ctx context.Context, fileID *string) (*string, error) {
-	if fileID == nil {
-		return nil, nil
+func (s *Service) view(ctx context.Context, collection *domain.Collection) (View, error) {
+	coverURL, err := s.files.CoverURL(ctx, collection.CoverFileID())
+	if err != nil {
+		return View{}, fmt.Errorf("resolve collection cover URL: %w", err)
 	}
-	return s.files.CoverURL(ctx, fileID)
+	return View{Collection: collection, CoverURL: coverURL}, nil
 }
 
 func (s *Service) Create(ctx context.Context, input CreateCollectionInput) (*domain.Collection, error) {
@@ -42,6 +42,15 @@ func (s *Service) Create(ctx context.Context, input CreateCollectionInput) (*dom
 		return nil, fmt.Errorf("create collection: %w", err)
 	}
 	return collection, nil
+}
+
+// CreateView creates a Collection and resolves its cover URL.
+func (s *Service) CreateView(ctx context.Context, input CreateCollectionInput) (View, error) {
+	collection, err := s.Create(ctx, input)
+	if err != nil {
+		return View{}, err
+	}
+	return s.view(ctx, collection)
 }
 
 // Edit changes a Collection's details and leaves its Memberships untouched.
@@ -74,6 +83,15 @@ func (s *Service) Edit(ctx context.Context, input EditCollectionInput) (*domain.
 	return edited, nil
 }
 
+// EditView edits a Collection and resolves its cover URL.
+func (s *Service) EditView(ctx context.Context, input EditCollectionInput) (View, error) {
+	collection, err := s.Edit(ctx, input)
+	if err != nil {
+		return View{}, err
+	}
+	return s.view(ctx, collection)
+}
+
 // Delete removes a Collection and its cover and detaches its Tracks, which are kept.
 func (s *Service) Delete(ctx context.Context, id string) error {
 	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
@@ -99,4 +117,21 @@ func (s *Service) List(ctx context.Context) ([]*domain.Collection, error) {
 		return nil, fmt.Errorf("list collections: %w", err)
 	}
 	return collections, nil
+}
+
+// ListViews returns Collections newest first with resolved cover URLs.
+func (s *Service) ListViews(ctx context.Context) ([]View, error) {
+	collections, err := s.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	views := make([]View, 0, len(collections))
+	for _, collection := range collections {
+		view, err := s.view(ctx, collection)
+		if err != nil {
+			return nil, err
+		}
+		views = append(views, view)
+	}
+	return views, nil
 }

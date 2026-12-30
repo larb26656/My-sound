@@ -78,6 +78,15 @@ func (s *Service) ConfirmCoverUpload(ctx context.Context, id, fileID string) (*d
 	return collection, nil
 }
 
+// ConfirmCoverUploadView attaches a cover and resolves the Collection cover URL.
+func (s *Service) ConfirmCoverUploadView(ctx context.Context, id, fileID string) (View, error) {
+	collection, err := s.ConfirmCoverUpload(ctx, id, fileID)
+	if err != nil {
+		return View{}, err
+	}
+	return s.view(ctx, collection)
+}
+
 // RemoveCover detaches and deletes a Collection's cover.
 func (s *Service) RemoveCover(ctx context.Context, id string) error {
 	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {

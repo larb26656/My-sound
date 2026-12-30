@@ -15,6 +15,7 @@ import (
 )
 
 func TestAppURLMediaFlow(t *testing.T) {
+	// Arrange
 	app := newTestAppWithAppURL(t, "test-secret", "https://music.example.com/sound")
 	defer app.Close()
 	request := func(method, path string, body []byte, authenticated bool) *httptest.ResponseRecorder {
@@ -58,11 +59,13 @@ func TestAppURLMediaFlow(t *testing.T) {
 	binary.LittleEndian.PutUint32(wav[4:8], uint32(len(wav)-8))
 	binary.LittleEndian.PutUint32(wav[40:44], uint32(len(wav)-44))
 	require.Equal(t, http.StatusCreated, request(http.MethodPut, "/media/"+upload.Data.FileID+"?"+putURL.RawQuery, wav, false).Code)
-
 	confirm := request(http.MethodPost, "/api/v1/tracks/"+track.Data.ID+"/audio/uploads/"+upload.Data.FileID+"/confirm", nil, true)
 	require.Equal(t, http.StatusOK, confirm.Code, confirm.Body.String())
 
+	// Act
 	audioRec := request(http.MethodGet, "/api/v1/tracks/"+track.Data.ID+"/audio", nil, true)
+
+	// Assert
 	require.Equal(t, http.StatusOK, audioRec.Code, audioRec.Body.String())
 	var audio struct {
 		Data struct {

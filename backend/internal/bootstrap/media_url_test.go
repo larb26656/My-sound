@@ -12,6 +12,7 @@ import (
 )
 
 func TestPathBasedMediaURLs(t *testing.T) {
+	// Arrange
 	app := newTestApp(t, "test-secret")
 	defer app.Close()
 	request := func(method, path string, body []byte, authenticated bool) *httptest.ResponseRecorder {
@@ -59,7 +60,10 @@ func TestPathBasedMediaURLs(t *testing.T) {
 	require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT object_key FROM files WHERE id = ?`, firstID).Scan(&pendingKey))
 	require.Equal(t, http.StatusNotFound, request(http.MethodGet, "/media/public/"+pendingKey+".webp", nil, false).Code)
 
+	// Act
 	confirm := request(http.MethodPost, "/api/v1/tracks/"+track.Data.ID+"/cover/uploads/"+firstID+"/confirm", nil, true)
+
+	// Assert
 	require.Equal(t, http.StatusOK, confirm.Code, confirm.Body.String())
 	var confirmed struct {
 		Data struct {

@@ -356,8 +356,7 @@ func (s *Service) GetReadURL(ctx context.Context, input api.GetReadURLInput) (ap
 	if file.State() != domain.Ready {
 		return api.ReadURL{}, apperr.ResourceNotFound.New("File not found")
 	}
-	public, ok := s.config.Buckets[file.Bucket()]
-	if !ok {
+	if _, ok := s.config.Buckets[file.Bucket()]; !ok {
 		return api.ReadURL{}, fmt.Errorf("file bucket %q is not configured", file.Bucket())
 	}
 	lifetime, err := s.lifetime(input.GetLifetime)
@@ -365,7 +364,7 @@ func (s *Service) GetReadURL(ctx context.Context, input api.GetReadURLInput) (ap
 		return api.ReadURL{}, err
 	}
 	expires := s.now().UTC().Truncate(time.Second).Add(lifetime)
-	read, err := s.store.CreateReadURL(ctx, repository.ReadURLInput{File: location(file), Public: public, ExpiresAt: expires})
+	read, err := s.store.CreateReadURL(ctx, repository.ReadURLInput{File: location(file), ExpiresAt: expires})
 	if err != nil {
 		return api.ReadURL{}, fmt.Errorf("create read URL: %w", err)
 	}
@@ -379,7 +378,7 @@ func (s *Service) CoverURL(ctx context.Context, fileID *string) (*string, error)
 	}
 	read, err := s.GetReadURL(ctx, api.GetReadURLInput{FileID: *fileID})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("resolve cover URL: %w", err)
 	}
 	return &read.URL, nil
 }

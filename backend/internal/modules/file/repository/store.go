@@ -11,7 +11,7 @@ import (
 var ErrObjectNotFound = errors.New("file object not found")
 
 // Store provides access to file bytes and storage-issued URLs. File state
-// remains owned by the File service. CreateReadURL uses the Public flag to
+// remains owned by the File service. CreateReadURL uses Bucket policy to
 // return an unsigned URL or an expiring private URL.
 type Store interface {
 	// CreatePutURL grants a time-limited, create-only upload. The adapter must
@@ -19,8 +19,8 @@ type Store interface {
 	// concurrent uploads. An interrupted upload must be retryable.
 	CreatePutURL(ctx context.Context, input PutURLInput) (string, error)
 
-	// CreateReadURL returns a read URL for the file. Public buckets receive an
-	// unsigned URL; private buckets receive an expiring URL bound to GET.
+	// CreateReadURL returns a read URL for the file. The adapter uses Bucket
+	// policy to return an unsigned URL or an expiring URL bound to GET.
 	CreateReadURL(ctx context.Context, input ReadURLInput) (ReadURL, error)
 
 	// Open opens the stored bytes for verification. The caller must close the
@@ -60,11 +60,10 @@ type PutURLInput struct {
 	ByteLimit int64
 }
 
-// ReadURLInput specifies the read location, bucket policy, and expiration.
-// ExpiresAt is used only when Public is false.
+// ReadURLInput specifies the read location and expiration. The adapter uses
+// Bucket policy to decide whether ExpiresAt applies.
 type ReadURLInput struct {
 	File      FileLocation
-	Public    bool
 	ExpiresAt time.Time
 }
 

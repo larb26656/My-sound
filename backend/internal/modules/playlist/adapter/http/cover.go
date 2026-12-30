@@ -52,16 +52,12 @@ func (h *Handler) startCoverUpload(c *gin.Context) {
 // @Failure 404 {object} httpx.ErrorResponse
 // @Router /api/v1/playlists/{id}/cover/uploads/{fileId}/confirm [post]
 func (h *Handler) confirmCoverUpload(c *gin.Context) {
-	p, err := h.svc.ConfirmCoverUpload(c.Request.Context(), c.Param("id"), c.Param("fileId"))
+	view, err := h.svc.ConfirmCoverUploadView(c.Request.Context(), c.Param("id"), c.Param("fileId"))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	response, ok := h.playlistResponse(c, p)
-	if !ok {
-		return
-	}
-	c.JSON(http.StatusOK, httpx.Success(response))
+	c.JSON(http.StatusOK, httpx.Success(toResponse(view)))
 }
 
 // @Summary Remove a playlist cover
