@@ -124,7 +124,7 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
 					/>
 				}
 			/>
-			<PageContainer className="min-h-screen py-6 pb-36">
+			<PageContainer className="py-6">
 				<EditCoverDialog
 					open={coverOpen}
 					onOpenChange={setCoverOpen}

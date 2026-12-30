@@ -68,12 +68,12 @@ body {
   color-scheme: light;
   --brand: #111111;
   --background: #ffffff;
-  --foreground: #111111;
+  --foreground: #000000;
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: #111111;
+  --primary: #000000;
   --primary-foreground: #ffffff;
   --secondary: #eceef4;
   --secondary-foreground: oklch(0.205 0 0);
@@ -104,14 +104,14 @@ body {
 .dark {
   color-scheme: dark;
   --brand: #c4c9ed;
-  --background: #11131b;
-  --foreground: #f2f3f8;
+  --background: #000000;
+  --foreground: #ffffff;
   --card: #1a1d29;
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: #c4c9ed;
-  --primary-foreground: #292e46;
+  --primary: #ffffff;
+  --primary-foreground: #000000;
   --secondary: #292e46;
   --secondary-foreground: oklch(0.985 0 0);
   --muted: #252938;

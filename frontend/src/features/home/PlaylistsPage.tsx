@@ -65,7 +65,7 @@ export function PlaylistsPage() {
 					</AppBarButton>
 				}
 			/>
-			<PageContainer className="min-h-screen space-y-6 bg-background pb-36 pt-3 sm:pt-5 md:py-10">
+			<PageContainer className="space-y-6 bg-background pt-3 sm:pt-5 md:py-10">
 				{playlistsQuery.isPending ? (
 					<p className="text-sm text-muted-foreground">Loading playlists...</p>
 				) : playlistsQuery.isError ? (
