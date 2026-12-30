@@ -29,6 +29,7 @@ const renderSection = (
 		isError={isError}
 		onRetry={action}
 		onSelect={action}
+		onCreate={action}
 	/>
 );
 export const Populated: Story = { render: () => renderSection([track]) };

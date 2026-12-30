@@ -1,5 +1,6 @@
 import { ArrowUpDown, Check, CircleMinus, Play, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { SectionHeader } from "#/components/SectionHeader";
 import { Button } from "#/components/ui/button";
 import { TrackRow } from "#/features/tracks/TrackRow";
 import {
@@ -108,23 +109,25 @@ export function CollectionTracks({
 
 	return (
 		<section aria-labelledby="collection-tracks-heading" className="space-y-3">
-			<div className="flex items-center justify-between gap-3">
-				<h3 id="collection-tracks-heading" className="text-base font-semibold">
-					{itemsHeading}
-				</h3>
-				<Button
-					variant="outline"
-					disabled={reorder.isPending}
-					onClick={() => {
-						setSuccessNotice(undefined);
-						resetReorderFeedback();
-						setAdding(true);
-					}}
-				>
-					<Plus data-icon="inline-start" aria-hidden="true" />
-					Add {items}
-				</Button>
-			</div>
+			<SectionHeader
+				variant="subsection"
+				id="collection-tracks-heading"
+				title={itemsHeading}
+				action={
+					<Button
+						variant="outline"
+						disabled={reorder.isPending}
+						onClick={() => {
+							setSuccessNotice(undefined);
+							resetReorderFeedback();
+							setAdding(true);
+						}}
+					>
+						<Plus data-icon="inline-start" aria-hidden="true" />
+						Add {items}
+					</Button>
+				}
+			/>
 			{successNotice && (
 				<SuccessNotice
 					message={successNotice}

@@ -18,6 +18,7 @@ test("mobile navigation shows the active destination and opens the menu", async 
 			"aria-current",
 			"page",
 		);
+		await expect(page.getByRole("heading", { name: "Radio", level: 1 })).toBeVisible();
 		await expect(page.getByText("No radio stations yet")).toBeVisible();
 	});
 	await test.step("Open the menu and navigate to Settings", async () => {

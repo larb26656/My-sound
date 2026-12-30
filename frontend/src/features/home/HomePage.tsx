@@ -5,12 +5,15 @@ import { AppLogo } from "#/components/AppLogo";
 import { AppBar } from "#/components/layout/AppBar";
 import { AppMenuButton } from "#/components/layout/AppMenuButton";
 import { PageContainer } from "#/components/layout/PageContainer";
-import { useRadioStations, useTracks } from "#/hooks/queries";
+import { CreateRadioStationDialog } from "#/features/radio/CreateRadioStationDialog";
+import { CreateTrackDialog } from "#/features/tracks/CreateTrackDialog";
+import { useCollections, useRadioStations, useTracks } from "#/hooks/queries";
 import { useCreatePlaylist, usePlaylists } from "#/hooks/queries/usePlaylists";
 import { uploadCover } from "#/lib/api/covers";
 import type { CreatePlaylistInput } from "#/lib/api/playlists";
 import { playlistKeys } from "#/lib/query-keys";
 import { usePlayerStore } from "#/stores/player";
+import { CollectionSection } from "./CollectionSection";
 import { CreatePlaylistDialog } from "./CreatePlaylistDialog";
 import { PlaylistSection } from "./PlaylistSection";
 import { RadioSection } from "./RadioSection";
@@ -18,11 +21,14 @@ import { RecentSoundsSection } from "./RecentSoundsSection";
 
 export function HomePage() {
 	const [createOpen, setCreateOpen] = useState(false);
+	const [trackOpen, setTrackOpen] = useState(false);
+	const [radioOpen, setRadioOpen] = useState(false);
 	const [coverError, setCoverError] = useState<string>();
 	const [uploading, setUploading] = useState(false);
 	const createdID = useRef<string | undefined>(undefined);
 	const client = useQueryClient();
 	const tracksQuery = useTracks(30);
+	const collectionsQuery = useCollections();
 	const playlistsQuery = usePlaylists();
 	const radioQuery = useRadioStations(4);
 	const createPlaylist = useCreatePlaylist();
@@ -83,6 +89,7 @@ export function HomePage() {
 					isError={tracksQuery.isError && !tracksQuery.data}
 					onRetry={() => void tracksQuery.refetch()}
 					onSelect={(track) => void selectTrack(track)}
+					onCreate={() => setTrackOpen(true)}
 				/>
 				<RadioSection
 					stations={
@@ -94,6 +101,7 @@ export function HomePage() {
 					isError={radioQuery.isError && !radioQuery.data}
 					onRetry={() => void radioQuery.refetch()}
 					onPlay={selectRadioStation}
+					onCreate={() => setRadioOpen(true)}
 				/>
 				<PlaylistSection
 					playlists={playlistsQuery.data ?? []}
@@ -102,7 +110,15 @@ export function HomePage() {
 					onRetry={() => void playlistsQuery.refetch()}
 					onCreate={() => setCreateOpen(true)}
 				/>
+				<CollectionSection
+					collections={collectionsQuery.data ?? []}
+					isPending={collectionsQuery.isPending}
+					isError={collectionsQuery.isError && !collectionsQuery.data}
+					onRetry={() => void collectionsQuery.refetch()}
+				/>
 			</PageContainer>
+			<CreateTrackDialog open={trackOpen} onOpenChange={setTrackOpen} />
+			<CreateRadioStationDialog open={radioOpen} onOpenChange={setRadioOpen} />
 			<CreatePlaylistDialog
 				open={createOpen}
 				onOpenChange={(open) => {

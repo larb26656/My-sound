@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SectionHeader } from "#/components/SectionHeader";
 import { Badge } from "#/components/ui/badge";
 import type { Collection } from "#/lib/api/collections";
 import { CollectionArt } from "./CollectionArt";
@@ -32,9 +33,11 @@ export function CollectionDetail({
 				{actions}
 			</header>
 			<section aria-labelledby="collection-about-heading">
-				<h3 id="collection-about-heading" className="text-base font-semibold">
-					About this {noun}
-				</h3>
+				<SectionHeader
+					variant="subsection"
+					id="collection-about-heading"
+					title={`About this ${noun}`}
+				/>
 				<p className="mt-2 text-sm break-words whitespace-pre-wrap text-muted-foreground">
 					{collection.description || `This ${noun} has no description yet.`}
 				</p>

@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { ErrorState } from "#/components/ErrorState";
 import { AppBar, AppBarBackButton } from "#/components/layout/AppBar";
 import { PageContainer } from "#/components/layout/PageContainer";
@@ -8,8 +9,10 @@ import { isApiError } from "#/lib/api";
 import { CollectionActions } from "./CollectionActions";
 import { CollectionDetail } from "./CollectionDetail";
 import { CollectionTracks } from "./CollectionTracks";
+import { SuccessNotice } from "./SuccessNotice";
 
 export function CollectionPage({ collectionId }: { collectionId: string }) {
+	const [notice, setNotice] = useState<string>();
 	const collectionQuery = useCollection(collectionId);
 	const { data: collection, error } = collectionQuery;
 	const notFound = isApiError(error) && error.code === "NOT_FOUND";
@@ -20,8 +23,19 @@ export function CollectionPage({ collectionId }: { collectionId: string }) {
 				title="Collection"
 				persistent
 				left={<AppBarBackButton to="/collections" />}
+				right={
+					collection && (
+						<CollectionActions collection={collection} onNotice={setNotice} />
+					)
+				}
 			/>
 			<PageContainer>
+				{notice && (
+					<SuccessNotice
+						message={notice}
+						onDismiss={() => setNotice(undefined)}
+					/>
+				)}
 				{collectionQuery.isPending ? (
 					<output className="block text-sm text-muted-foreground">
 						Loading collection...
@@ -57,10 +71,7 @@ export function CollectionPage({ collectionId }: { collectionId: string }) {
 						}
 					/>
 				) : (
-					<CollectionDetail
-						collection={collection}
-						actions={<CollectionActions collection={collection} />}
-					>
+					<CollectionDetail collection={collection}>
 						<CollectionTracks
 							key={collection.id}
 							collection={collection}

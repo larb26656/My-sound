@@ -6,19 +6,22 @@ test("keeps the selected track in the player across navigation", async ({
 	page,
 }) => {
 	await page.addInitScript(() => {
-		Object.defineProperty(HTMLMediaElement.prototype, "src", {
-			configurable: true,
-			get() {
-				return "";
-			},
-			set() {},
-		});
+		// React sets the src attribute directly; prevent a real media load.
+		const setAttribute = HTMLMediaElement.prototype.setAttribute;
+		HTMLMediaElement.prototype.setAttribute = function (name, value) {
+			if (name === "src") return;
+			setAttribute.call(this, name, value);
+		};
 		HTMLMediaElement.prototype.play = function () {
 			this.dispatchEvent(new Event("playing"));
 			return Promise.resolve();
 		};
 		HTMLMediaElement.prototype.pause = () => {};
 		HTMLMediaElement.prototype.load = () => {};
+	});
+	const mediaRequests: string[] = [];
+	page.on("request", (request) => {
+		if (new URL(request.url()).pathname === "/test-audio.mp3") mediaRequests.push(request.url());
 	});
 	const library = new TracksPage(page);
 	await test.step("Select a track", async () => {
@@ -30,6 +33,7 @@ test("keeps the selected track in the player across navigation", async ({
 		await expect(
 			page.getByRole("button", { name: "Pause", exact: true }),
 		).toBeVisible();
+		expect(mediaRequests).toEqual([]);
 	});
 	await test.step("Keep the player across navigation and open it", async () => {
 		await page.getByRole("tab", { name: "Collections" }).click();

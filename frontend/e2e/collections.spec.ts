@@ -25,7 +25,11 @@ test("creates a show in collections", async ({ page }) => {
 		await expect(
 			page.getByRole("heading", { name: "Night stories" }),
 		).toBeVisible();
-		await expect(page.getByRole("heading", { name: "Episodes" })).toBeVisible();
+		await expect(page.getByRole("heading", { name: "About this show", level: 3 })).toBeVisible();
+		await expect(page.getByRole("heading", { name: "Episodes", level: 3 })).toBeVisible();
+		await page.getByRole("button", { name: "Add episodes" }).click();
+		await expect(page.getByRole("dialog")).toBeVisible();
+		await page.keyboard.press("Escape");
 	});
 });
 
@@ -89,4 +93,26 @@ test("adds, reorders and removes tracks in an album", async ({ page }) => {
 			page.getByRole("button", { name: "Play Evening Sky" }),
 		).toHaveCount(0);
 	});
+});
+
+for (const width of [390, 1024]) test(`collection actions open from the app bar menu at ${width}px`, async ({ page }) => {
+ const library = new CollectionsPage(page);
+ await page.setViewportSize({ width, height: 844 });
+ await openAuthenticated(page, "/collections");
+ await library.createShow("Night stories");
+ await page.getByRole("link", { name: /Night stories/ }).click();
+ await page.getByRole("button", { name: "Collection options" }).click();
+ await expect(page.getByRole("menuitem", { name: "Edit show" })).toBeVisible();
+ await expect(page.getByRole("menuitem", { name: "Edit cover" })).toBeVisible();
+ await expect(page.getByRole("menuitem", { name: "Delete show" })).toBeVisible();
+ await page.getByRole("menuitem", { name: "Edit show" }).click();
+ await expect(page.getByRole("dialog", { name: "Edit show" })).toBeVisible();
+ await page.getByRole("button", { name: "Cancel" }).click();
+ await page.getByRole("button", { name: "Collection options" }).click();
+ await page.getByRole("menuitem", { name: "Edit cover" }).click();
+ await expect(page.getByRole("dialog")).toBeVisible();
+ await page.keyboard.press("Escape");
+ await page.getByRole("button", { name: "Collection options" }).click();
+ await page.getByRole("menuitem", { name: "Delete show" }).click();
+ await expect(page.getByRole("dialog", { name: 'Delete "Night stories"?' })).toBeVisible();
 });

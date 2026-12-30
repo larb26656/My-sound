@@ -71,7 +71,10 @@ export function TracksPage({ libraryTabs }: { libraryTabs?: ReactNode } = {}) {
 					) : tracks.length === 0 ? (
 						<EmptyState
 							title="No tracks yet"
-							description="Tracks will appear here when they are available."
+							description="Add a track to start listening."
+							action={
+								<Button onClick={() => setCreateOpen(true)}>Add track</Button>
+							}
 						/>
 					) : (
 						<>

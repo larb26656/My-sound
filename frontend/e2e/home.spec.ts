@@ -51,3 +51,17 @@ test("home creates a playlist and opens its detail", async ({ page }) => {
 		).toBeVisible();
 	});
 });
+
+test("home shows collections and opens its creation action", async ({ page }) => {
+ await page.setViewportSize({ width: 390, height: 844 });
+ await openAuthenticated(page, "/");
+ await expect(page.getByRole("heading", { name: "Your Collections" })).toBeVisible();
+ await expect(page.getByText("No collections yet")).toBeVisible();
+ await page.getByRole("button", { name: "Add station" }).click();
+ await expect(page.getByRole("dialog", { name: "Add radio station" })).toBeVisible();
+ await page.keyboard.press("Escape");
+ await page.getByRole("button", { name: "Add album or show" }).click();
+ await page.getByLabel("Album name").fill("Home album");
+ await page.getByRole("button", { name: "Create album" }).click();
+ await expect(page.getByRole("link", { name: /Home album/ })).toBeVisible();
+});

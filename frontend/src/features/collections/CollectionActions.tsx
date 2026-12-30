@@ -1,50 +1,45 @@
 import { Image, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { AdaptiveMenu } from "#/components/AdaptiveMenu";
 import { EditCoverDialog } from "#/components/EditCoverDialog";
-import { Button } from "#/components/ui/button";
 import type { CollectionDetail } from "#/lib/api/collections";
 import { collectionTypeInfo } from "./collection-types";
 import { DeleteCollectionDialog } from "./DeleteCollectionDialog";
 import { EditCollectionDialog } from "./EditCollectionDialog";
-import { SuccessNotice } from "./SuccessNotice";
 
 export function CollectionActions({
 	collection,
+	onNotice = () => {},
 }: {
 	collection: CollectionDetail;
+	onNotice?: (message: string | undefined) => void;
 }) {
 	const { label, noun } = collectionTypeInfo[collection.type];
 	const [dialog, setDialog] = useState<"edit" | "cover" | "delete">();
-	const [successNotice, setSuccessNotice] = useState<string>();
 
 	function open(next: "edit" | "cover" | "delete") {
-		setSuccessNotice(undefined);
+		onNotice(undefined);
 		setDialog(next);
 	}
 	const close = () => setDialog(undefined);
 
 	return (
-		<div className="mt-5 w-full space-y-4 text-left">
-			<div className="flex flex-wrap justify-center gap-2">
-				<Button variant="outline" onClick={() => open("edit")}>
-					<Pencil data-icon="inline-start" aria-hidden="true" />
-					Edit {noun}
-				</Button>
-				<Button variant="outline" onClick={() => open("cover")}>
-					<Image data-icon="inline-start" aria-hidden="true" />
-					Edit cover
-				</Button>
-				<Button variant="destructive" onClick={() => open("delete")}>
-					<Trash2 data-icon="inline-start" aria-hidden="true" />
-					Delete {noun}
-				</Button>
-			</div>
-			{successNotice && (
-				<SuccessNotice
-					message={successNotice}
-					onDismiss={() => setSuccessNotice(undefined)}
-				/>
-			)}
+		<>
+			<AdaptiveMenu
+				label="Collection options"
+				title="Collection options"
+				dropdownOnly
+				actions={[
+					{ label: `Edit ${noun}`, icon: Pencil, onSelect: () => open("edit") },
+					{ label: "Edit cover", icon: Image, onSelect: () => open("cover") },
+					{
+						label: `Delete ${noun}`,
+						icon: Trash2,
+						destructive: true,
+						onSelect: () => open("delete"),
+					},
+				]}
+			/>
 			{dialog === "cover" && (
 				<EditCoverDialog
 					open
@@ -54,7 +49,7 @@ export function CollectionActions({
 					entity="collections"
 					id={collection.id}
 					url={collection.cover_url}
-					onSaved={(change) => setSuccessNotice(`${label} cover ${change}.`)}
+					onSaved={(change) => onNotice(`${label} cover ${change}.`)}
 				/>
 			)}
 			{dialog === "delete" && (
@@ -66,12 +61,12 @@ export function CollectionActions({
 					onClose={close}
 					onSaved={(saved) => {
 						close();
-						setSuccessNotice(
+						onNotice(
 							`${collectionTypeInfo[saved.type].label} "${saved.name}" updated.`,
 						);
 					}}
 				/>
 			)}
-		</div>
+		</>
 	);
 }
