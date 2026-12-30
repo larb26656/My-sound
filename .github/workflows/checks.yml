@@ -11,6 +11,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - name: Migration order check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A pull_request checkout is the merge commit; its first parent is the base tip.
+          base=HEAD^1
+          if [ "$EVENT_NAME" = push ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            git fetch --no-tags --depth=1 origin "$BEFORE"
+            base=$BEFORE
+          fi
+          make backend:check-migrations MIGRATION_BASE="$base"
       - uses: actions/setup-go@v6
         with:
           go-version-file: backend/go.mod

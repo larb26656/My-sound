@@ -50,3 +50,9 @@ Keep cross-module behavior in an orchestration service rather than bootstrap. Se
 ## Migrations
 
 Add Goose SQL migrations under `migrations/` when the module introduces or changes persisted data. Include the applicable `-- +goose Up` and `-- +goose Down` sections. Use primary keys and unique constraints to enforce identity and uniqueness, and use `CHECK` constraints for invariants such as nonnegative stock. Apply and inspect migrations with `make migrate` and `make migrate-status`.
+
+### Versioning
+
+Name every new migration `YYYYMMDDHHMMSS_<snake_case>.sql` using UTC, so parallel branches rarely pick the same version. Create one with `make backend:migrate-create NAME=add_example_table`. Keep the existing sequential files (`000001`–`000013`) unchanged, and never rename or remove a migration that is already on `main`.
+
+Goose rejects a pending migration whose version is older than the latest one applied to a database. Every new migration must therefore be later than the latest migration on `main`. Before merging, fetch `main` and run `make backend:check-migrations`; CI runs the same check. If a migration is out of order, rename it with a newer UTC timestamp and preserve the relative order of the migrations on your branch. Roll back or recreate any local database that already applied the old version. Do not enable Goose's `-allow-missing` option, so every database applies migrations in the same order.
