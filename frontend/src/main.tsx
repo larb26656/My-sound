@@ -5,6 +5,11 @@ import { Toaster } from "./components/ui/toaster";
 import { getRouter } from "./router";
 import { initializeTheme } from "./stores/theme";
 
+if (import.meta.env.VITE_MSW === "true") {
+	const { worker } = await import("./test/browser");
+	await worker.start({ onUnhandledRequest: "error" });
+}
+
 initializeTheme();
 
 const router = getRouter();

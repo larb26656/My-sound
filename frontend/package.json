@@ -18,7 +18,8 @@
     "openapi:check": "openapi-typescript ../backend/internal/platform/apidocs/swagger.json -o /tmp/my-sound-openapi-schema.d.ts && diff -u src/lib/api/schema.d.ts /tmp/my-sound-openapi-schema.d.ts",
     "typecheck": "tsc --noEmit",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -49,6 +50,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.5",
+    "@playwright/test": "^1.66.1",
     "@storybook/addon-themes": "^11.1.2",
     "@storybook/react-vite": "^11.1.2",
     "@tanstack/devtools-vite": "0.8.6",
@@ -61,10 +63,16 @@
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.1",
     "jsdom": "^31.0.1",
+    "msw": "^2.15.0",
     "openapi-typescript": "^7.13.0",
     "storybook": "^11.1.2",
     "typescript": "^6.0.2",
     "vite": "^8.0.0",
     "vitest": "^5.1.0"
+  },
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
   }
 }
