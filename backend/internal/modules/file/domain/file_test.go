@@ -85,6 +85,25 @@ func TestFileAssignVerifiedObjectKey(t *testing.T) {
 	})
 }
 
+func TestFileRelocate(t *testing.T) {
+	t.Run("should move a ready file to another bucket and key", func(t *testing.T) {
+		file, err := NewFile(validInput())
+		require.NoError(t, err)
+		require.NoError(t, file.MarkReady("audio/mpeg", 80))
+		require.NoError(t, file.Relocate("private", "tracks/song.mp3"))
+		require.Equal(t, "private", file.Bucket())
+		require.Equal(t, "tracks/song.mp3", file.ObjectKey())
+		require.Equal(t, Ready, file.State())
+	})
+	t.Run("should reject an unsafe location", func(t *testing.T) {
+		file, err := NewFile(validInput())
+		require.NoError(t, err)
+		require.Error(t, file.Relocate("private", "a/../b"))
+		require.Equal(t, "audio", file.Bucket())
+		require.Equal(t, "tracks/song.mp3", file.ObjectKey())
+	})
+}
+
 func TestFileReject(t *testing.T) {
 	t.Run("should record a reason and prevent later verification", func(t *testing.T) {
 		file, err := NewFile(validInput())

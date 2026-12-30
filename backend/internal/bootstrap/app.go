@@ -61,7 +61,7 @@ func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 		}
 	})
 
-	deps, err := wireDependencies(cfg, pool)
+	deps, err := wireDependencies(ctx, cfg, pool)
 	if err != nil {
 		_ = pool.Close()
 		return nil, err

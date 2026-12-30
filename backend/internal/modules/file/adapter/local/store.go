@@ -327,6 +327,43 @@ func (s *Store) Publish(ctx context.Context, staged, published repository.FileLo
 	return nil
 }
 
+func (s *Store) Stage(ctx context.Context, file repository.FileLocation) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	dst, err := s.stagingPath(file)
+	if err != nil {
+		return err
+	}
+	if _, err := os.Stat(dst); err == nil {
+		return nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("stat staged object: %w", err)
+	}
+	src, err := s.existingPath(file)
+	if errors.Is(err, repository.ErrObjectNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if src == dst {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := os.Link(src, dst); err != nil {
+		if errors.Is(err, os.ErrExist) {
+			return nil
+		}
+		return fmt.Errorf("stage object: %w", err)
+	}
+	return nil
+}
+
 func (s *Store) Delete(ctx context.Context, file repository.FileLocation) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -427,6 +464,18 @@ func (s *Store) sign(method string, file repository.FileLocation, exp, limit str
 }
 
 func (s *Store) authorized(r *http.Request, file repository.FileLocation) (int64, bool) {
+	limit, ok := s.authorizedLocation(r, file)
+	if ok {
+		return limit, true
+	}
+	legacy, found := legacyLocation(file)
+	if !found {
+		return 0, false
+	}
+	return s.authorizedLocation(r, legacy)
+}
+
+func (s *Store) authorizedLocation(r *http.Request, file repository.FileLocation) (int64, bool) {
 	q := r.URL.Query()
 	exp, err := strconv.ParseInt(q.Get("expires"), 10, 64)
 	if err != nil || time.Now().Unix() >= exp {
@@ -438,6 +487,30 @@ func (s *Store) authorized(r *http.Request, file repository.FileLocation) (int64
 	}
 	expected := s.sign(r.Method, file, q.Get("expires"), q.Get("limit"))
 	return limit, hmac.Equal([]byte(expected), []byte(q.Get("signature")))
+}
+
+// legacyLocation reconstructs the pre-migration bucket and object key so
+// unexpired signed URLs issued against covers or track-audio keep working.
+func legacyLocation(file repository.FileLocation) (repository.FileLocation, bool) {
+	switch file.Bucket {
+	case "public":
+		file.Bucket = "covers"
+	case "private":
+		file.Bucket = "track-audio"
+	default:
+		return repository.FileLocation{}, false
+	}
+	file.ObjectKey = stripVerifiedExtension(file.ObjectKey)
+	return file, true
+}
+
+func stripVerifiedExtension(objectKey string) string {
+	for _, extension := range []string{".webp", ".png", ".mp3", ".wav", ".flac", ".ogg", ".m4a"} {
+		if strings.HasSuffix(objectKey, extension) {
+			return strings.TrimSuffix(objectKey, extension)
+		}
+	}
+	return objectKey
 }
 
 // ServeHTTP handles /media/{fileID} PUT and GET requests and path-based

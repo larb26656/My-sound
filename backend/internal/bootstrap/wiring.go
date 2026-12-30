@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"context"
 	"path/filepath"
 
 	"github.com/gin-gonic/gin"
@@ -37,7 +38,7 @@ type dependencies struct {
 	authenticate gin.HandlerFunc
 }
 
-func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
+func wireDependencies(ctx context.Context, cfg Config, pool *database.Pool) (dependencies, error) {
 	authService := authsvc.New(authsqlite.NewRepository(pool), pool, authsvc.Config{
 		Username:   cfg.Auth.Username,
 		Password:   cfg.Auth.Password,
@@ -48,7 +49,7 @@ func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
 
 	fileRepo := filesqlite.NewRepository(pool)
 	// New uploads use public and private. Old bucket names stay registered so
-	// previously stored files remain readable until they are migrated.
+	// in-flight signed URLs and any leftover hashed objects remain usable.
 	buckets := map[string]bool{"public": true, "private": false, "covers": true, "track-audio": false}
 	root := cfg.FileStorageRoot
 	if root == "" {
@@ -65,6 +66,9 @@ func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
 		MaxLifetime:  cfg.FileMaxLifetime,
 	})
 	if err != nil {
+		return dependencies{}, err
+	}
+	if err := files.MigrateExisting(ctx); err != nil {
 		return dependencies{}, err
 	}
 

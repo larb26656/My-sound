@@ -14,9 +14,13 @@ type Repository interface {
 	Create(ctx context.Context, file *domain.File) error
 	GetByID(ctx context.Context, id string) (*domain.File, error)
 	GetByLocation(ctx context.Context, bucket, objectKey string) (*domain.File, error)
+	// ListByBuckets returns Files stored in any of the given buckets, ordered by ID.
+	ListByBuckets(ctx context.Context, buckets []string) ([]*domain.File, error)
 	// UpdateState changes a pending File to ready or rejected, or a ready File
 	// to deleted. A stale transition fails instead of overwriting another one.
 	UpdateState(ctx context.Context, file *domain.File) error
+	// UpdateLocation persists a migrated bucket and object key for an existing File.
+	UpdateLocation(ctx context.Context, file *domain.File) error
 	// ListCleanupCandidates returns rejected Files and pending Files whose
 	// confirmation deadline is at or before pendingBefore, ordered by ID.
 	// Pass the last ID as afterID to continue a scan, or an empty string to start.

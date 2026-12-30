@@ -31,6 +31,11 @@ type Store interface {
 	// the same File again succeeds. A different object at the destination fails.
 	Publish(ctx context.Context, staged, published FileLocation) error
 
+	// Stage copies existing bytes into the File ID staging area so a later
+	// metadata change can still open them. Staging an already staged or absent
+	// object succeeds.
+	Stage(ctx context.Context, file FileLocation) error
+
 	// Delete removes stored bytes. Deleting an absent object succeeds. The caller
 	// must coordinate cleanup with URL expiry and active uploads.
 	Delete(ctx context.Context, file FileLocation) error

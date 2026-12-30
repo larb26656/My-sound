@@ -110,6 +110,39 @@ func TestCleanup(t *testing.T) {
 	requireCode(t, err, apperr.ResourceNotFound.Code)
 }
 
+func TestListByBuckets(t *testing.T) {
+	t.Run("should return files in the requested buckets ordered by ID", func(t *testing.T) {
+		ctx := context.Background()
+		repo := NewRepository(testkit.NewDatabase(t))
+		now := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+		legacy, err := domain.RestoreFile(domain.StoredFile{ID: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", NewFileInput: domain.NewFileInput{Bucket: "covers", ObjectKey: "legacy", OriginalName: "cover.webp", AllowedMediaTypes: []string{"image/webp"}, ByteLimit: 100, CreatedAt: now, ConfirmationDeadline: now.Add(time.Hour)}, State: domain.Pending})
+		require.NoError(t, err)
+		current := newFile(t, "current", now)
+		require.NoError(t, repo.Create(ctx, current))
+		require.NoError(t, repo.Create(ctx, legacy))
+
+		got, err := repo.ListByBuckets(ctx, []string{"covers"})
+		require.NoError(t, err)
+		require.Len(t, got, 1)
+		require.Equal(t, legacy.ID(), got[0].ID())
+	})
+}
+
+func TestUpdateLocation(t *testing.T) {
+	t.Run("should persist a migrated bucket and object key", func(t *testing.T) {
+		ctx := context.Background()
+		repo := NewRepository(testkit.NewDatabase(t))
+		file := newFile(t, "audio", time.Now().UTC())
+		require.NoError(t, repo.Create(ctx, file))
+		require.NoError(t, file.Relocate("private", "tracks/song.mp3"))
+		require.NoError(t, repo.UpdateLocation(ctx, file))
+		got, err := repo.GetByID(ctx, file.ID())
+		require.NoError(t, err)
+		require.Equal(t, "private", got.Bucket())
+		require.Equal(t, "tracks/song.mp3", got.ObjectKey())
+	})
+}
+
 func TestRepositoryTransaction(t *testing.T) {
 	ctx := context.Background()
 	db := testkit.NewDatabase(t)

@@ -93,6 +93,61 @@ func location(file *domain.File) repository.FileLocation {
 	return repository.FileLocation{FileID: file.ID(), Bucket: file.Bucket(), ObjectKey: file.ObjectKey()}
 }
 
+var legacyBuckets = map[string]string{
+	"covers":      "public",
+	"track-audio": "private",
+}
+
+// MigrateExisting copies hashed objects onto the readable public and private
+// layout and updates File metadata. The operation is idempotent: Files already
+// on public or private buckets are left unchanged.
+func (s *Service) MigrateExisting(ctx context.Context) error {
+	files, err := s.repo.ListByBuckets(ctx, []string{"covers", "track-audio"})
+	if err != nil {
+		return fmt.Errorf("list legacy files: %w", err)
+	}
+	for _, file := range files {
+		if err := s.migrateFile(ctx, file); err != nil {
+			return fmt.Errorf("migrate file %s: %w", file.ID(), err)
+		}
+	}
+	return nil
+}
+
+func (s *Service) migrateFile(ctx context.Context, file *domain.File) error {
+	targetBucket, ok := legacyBuckets[file.Bucket()]
+	if !ok {
+		return nil
+	}
+	targetKey := file.ObjectKey()
+	from := location(file)
+	switch file.State() {
+	case domain.Ready, domain.Deleted:
+		extension, ok := extensionFor(file.VerifiedMediaType())
+		if !ok {
+			return fmt.Errorf("verified media type %q has no published extension", file.VerifiedMediaType())
+		}
+		targetKey = objectKeyWithExtension(file.ObjectKey(), extension)
+		published := repository.FileLocation{FileID: file.ID(), Bucket: targetBucket, ObjectKey: targetKey}
+		if err := s.store.Publish(ctx, from, published); err != nil {
+			return fmt.Errorf("publish migrated file: %w", err)
+		}
+	default:
+		// Pending and rejected uploads stay confirmable or cleanable after the
+		// bucket rename. Staging keeps hashed bytes reachable once metadata moves.
+		if err := s.store.Stage(ctx, from); err != nil {
+			return fmt.Errorf("stage migrated file: %w", err)
+		}
+	}
+	if err := file.Relocate(targetBucket, targetKey); err != nil {
+		return err
+	}
+	if err := s.repo.UpdateLocation(ctx, file); err != nil {
+		return fmt.Errorf("save migrated location: %w", err)
+	}
+	return nil
+}
+
 func result(file *domain.File) api.File {
 	return api.File{ID: file.ID(), OriginalName: file.OriginalName(), MediaType: file.VerifiedMediaType(), Size: file.ActualSize()}
 }
