@@ -27,8 +27,8 @@ type Service struct {
 	views libraryrepo.TrackViews
 }
 
-func New(repo repository.Repository) *Service {
-	return &Service{repo: repo, now: time.Now}
+func New(repo repository.Repository, views libraryrepo.TrackViews) *Service {
+	return &Service{repo: repo, views: views, now: time.Now}
 }
 
 func (s *Service) Create(ctx context.Context, input CreateTrackInput) (*domain.Track, error) {

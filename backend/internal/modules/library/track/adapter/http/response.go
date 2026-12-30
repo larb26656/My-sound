@@ -35,7 +35,7 @@ func toResponse(v service.TrackView) trackResponse {
 	t := v.Track
 	var collection *trackCollectionResponse
 	if v.Collection != nil {
-		collection = &trackCollectionResponse{ID: v.Collection.CollectionID, Name: v.Collection.Name, Type: v.Collection.Type}
+		collection = &trackCollectionResponse{ID: v.Collection.ID, Name: v.Collection.Name, Type: v.Collection.Type}
 	}
 	return trackResponse{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverURL: fileapi.CoverURL(t.CoverFileID()), DisplayCoverURL: fileapi.CoverURL(v.DisplayCoverFileID), AudioKey: t.AudioKey(), AudioFileID: t.AudioFileID(), DurationSeconds: t.DurationSeconds(), State: t.State(), CreatedAt: t.CreatedAt(), UpdatedAt: t.UpdatedAt(), Collection: collection}
 }

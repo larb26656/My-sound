@@ -6,11 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/larb26656/My-sound/backend/internal/modules/library/repository"
-	"github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
-	trackrepo "github.com/larb26656/My-sound/backend/internal/modules/library/track/repository"
+	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/sqlite"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 )
@@ -43,7 +41,7 @@ func (r *TrackViews) GetByID(ctx context.Context, id string) (repository.TrackVi
 	return view, nil
 }
 
-func (r *TrackViews) List(ctx context.Context, position *trackrepo.TrackListCursor, limit int) ([]repository.TrackView, error) {
+func (r *TrackViews) List(ctx context.Context, position *repository.TrackViewListCursor, limit int) ([]repository.TrackView, error) {
 	query := `SELECT ` + trackViewColumns + trackViewFrom
 	args := []any{}
 	if position != nil {
@@ -89,33 +87,15 @@ func (r *TrackViews) queryViews(ctx context.Context, query string, args ...any) 
 type rowScanner interface{ Scan(dest ...any) error }
 
 func scanTrackView(row rowScanner) (repository.TrackView, error) {
-	var stored domain.StoredTrack
-	var state domain.State
-	var cover, audioFile, coverFile sql.NullString
-	var createdAt, updatedAt int64
-	var duration int
+	var scanned tracksqlite.TrackScan
 	var collectionID, collectionName, collectionType, collectionCover sql.NullString
-	if err := row.Scan(&stored.ID, &stored.Title, &stored.Artist, &cover, &stored.AudioKey,
-		&duration, &state, &createdAt, &updatedAt, &audioFile, &coverFile,
-		&collectionID, &collectionName, &collectionType, &collectionCover); err != nil {
+	dest := append(scanned.Dest(), &collectionID, &collectionName, &collectionType, &collectionCover)
+	if err := row.Scan(dest...); err != nil {
 		return repository.TrackView{}, err
 	}
-	var fileID *string
-	if audioFile.Valid {
-		fileID = &audioFile.String
-	}
-	stored.State, stored.AudioFileID, stored.DurationSeconds = state, fileID, duration
-	if cover.Valid {
-		stored.CoverKey = &cover.String
-	}
-	if coverFile.Valid {
-		stored.CoverFileID = &coverFile.String
-	}
-	stored.CreatedAt = time.Unix(0, createdAt).UTC()
-	stored.UpdatedAt = time.Unix(0, updatedAt).UTC()
-	track, err := domain.RestoreTrack(stored)
+	track, err := scanned.RestoreTrack()
 	if err != nil {
-		return repository.TrackView{}, fmt.Errorf("restore track: %w", err)
+		return repository.TrackView{}, err
 	}
 	view := repository.TrackView{Track: track}
 	if collectionID.Valid {

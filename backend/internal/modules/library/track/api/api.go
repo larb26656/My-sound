@@ -1,3 +1,4 @@
+// Package api is Library's internal Track contract for Collection operations.
 package api
 
 import "context"
@@ -22,12 +23,3 @@ type CollectionTrack struct {
 
 // CollectionTrackReady is the State of a Track that can be played.
 const CollectionTrackReady = "ready"
-
-// CollectionMembership describes the Collection a Track belongs to.
-type CollectionMembership struct {
-	CollectionID string
-	Name         string
-	Type         string
-	// CoverFileID is the Collection's cover File, or nil.
-	CoverFileID *string
-}

@@ -26,23 +26,28 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
 	const selectTrack = usePlayerStore((state) => state.selectTrack);
 	const playerTrack = usePlayerStore((state) => state.track);
 	const playing = usePlayerStore((state) => state.playing);
-	const tracks: Track[] = (playlistQuery.data?.tracks ?? []).map(
-		({
-			id,
-			title,
-			artist,
-			duration_seconds,
-			cover_url,
-			display_cover_url,
-		}) => ({
-			id,
-			title,
-			artist,
-			duration_seconds,
-			cover_url,
-			display_cover_url,
-		}),
-	);
+	const tracks: Track[] = (playlistQuery.data?.tracks ?? []).map((track) => ({
+		id: track.id,
+		title: track.title,
+		artist: track.artist,
+		duration_seconds: track.duration_seconds,
+		cover_url: track.cover_url,
+		display_cover_url: track.display_cover_url,
+		state:
+			track.state === "draft" || track.state === "ready"
+				? track.state
+				: undefined,
+		collection:
+			track.collection?.id &&
+			track.collection.name &&
+			(track.collection.type === "album" || track.collection.type === "show")
+				? {
+						id: track.collection.id,
+						name: track.collection.name,
+						type: track.collection.type,
+					}
+				: null,
+	}));
 
 	const play = () => {
 		if (playerTrack && playing) {

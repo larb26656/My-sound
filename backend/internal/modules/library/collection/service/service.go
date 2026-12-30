@@ -6,9 +6,9 @@ import (
 	"time"
 
 	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
-	trackapi "github.com/larb26656/My-sound/backend/internal/modules/library/api"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/repository"
+	trackapi "github.com/larb26656/My-sound/backend/internal/modules/library/track/api"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 )
 

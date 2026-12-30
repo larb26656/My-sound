@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	trackapi "github.com/larb26656/My-sound/backend/internal/modules/library/api"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
+	trackapi "github.com/larb26656/My-sound/backend/internal/modules/library/track/api"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
 

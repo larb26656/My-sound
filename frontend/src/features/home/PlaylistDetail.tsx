@@ -54,7 +54,15 @@ export function PlaylistDetail({
 			</div>
 			<ul className="mt-6 space-y-2 sm:space-y-1">
 				{tracks.map((track, index) => (
-					<TrackRow key={track.id ?? index} track={track}>
+					<TrackRow
+						key={track.id ?? index}
+						track={track}
+						detail={
+							track.collection
+								? `${track.collection.type === "show" ? "Show" : "Album"} · ${track.collection.name}`
+								: undefined
+						}
+					>
 						<Button
 							variant="ghost"
 							size="icon"

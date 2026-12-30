@@ -4,18 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	trackapi "github.com/larb26656/My-sound/backend/internal/modules/library/api"
 	libraryrepo "github.com/larb26656/My-sound/backend/internal/modules/library/repository"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
-	"github.com/larb26656/My-sound/backend/internal/modules/library/track/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/cursor"
 )
-
-// WithViews lets Track views read Collection membership from a combined JOIN.
-func (s *Service) WithViews(views libraryrepo.TrackViews) *Service {
-	s.views = views
-	return s
-}
 
 // View resolves the data presented with one Track.
 func (s *Service) View(ctx context.Context, track *domain.Track) (TrackView, error) {
@@ -55,28 +47,12 @@ func (s *Service) Views(ctx context.Context, tracks []*domain.Track) ([]TrackVie
 	return views, nil
 }
 
-func trackView(t *domain.Track, membership trackapi.CollectionMembership) TrackView {
-	view := TrackView{Track: t, DisplayCoverFileID: t.CoverFileID()}
-	if membership.CollectionID == "" {
-		return view
-	}
-	view.Collection = &membership
-	if view.DisplayCoverFileID == nil {
-		view.DisplayCoverFileID = membership.CoverFileID
+func viewFromRecord(record libraryrepo.TrackView) TrackView {
+	view := TrackView{Track: record.Track, Collection: record.Collection, DisplayCoverFileID: record.Track.CoverFileID()}
+	if view.DisplayCoverFileID == nil && record.Collection != nil {
+		view.DisplayCoverFileID = record.Collection.CoverFileID
 	}
 	return view
-}
-
-func viewFromRecord(record libraryrepo.TrackView) TrackView {
-	if record.Collection == nil {
-		return trackView(record.Track, trackapi.CollectionMembership{})
-	}
-	return trackView(record.Track, trackapi.CollectionMembership{
-		CollectionID: record.Collection.ID,
-		Name:         record.Collection.Name,
-		Type:         record.Collection.Type,
-		CoverFileID:  record.Collection.CoverFileID,
-	})
 }
 
 // The *View methods perform an operation and resolve its TrackView together.
@@ -119,11 +95,11 @@ func (s *Service) GetByIDView(ctx context.Context, id string) (TrackView, error)
 
 func (s *Service) ListViews(ctx context.Context, token string, pageSize int) ([]TrackView, string, error) {
 	records, next, err := cursor.Paginate(token, pageSize,
-		func(position *repository.TrackListCursor, limit int) ([]libraryrepo.TrackView, error) {
+		func(position *libraryrepo.TrackViewListCursor, limit int) ([]libraryrepo.TrackView, error) {
 			return s.views.List(ctx, position, limit)
 		},
-		func(view libraryrepo.TrackView) repository.TrackListCursor {
-			return repository.TrackListCursor{CreatedAt: view.Track.CreatedAt().UnixNano(), ID: view.Track.ID()}
+		func(view libraryrepo.TrackView) libraryrepo.TrackViewListCursor {
+			return libraryrepo.TrackViewListCursor{CreatedAt: view.Track.CreatedAt().UnixNano(), ID: view.Track.ID()}
 		},
 	)
 	if err != nil {
