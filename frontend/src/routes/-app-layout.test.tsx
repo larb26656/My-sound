@@ -78,11 +78,7 @@ function mainNavigation() {
 test("shows the shell on the home page", async () => {
 	const router = renderAt("/");
 
-	expect(
-		await screen.findByText(
-			"No playlists yet. Create one to start collecting tracks.",
-		),
-	).toBeTruthy();
+	expect(await screen.findByText("No playlists yet")).toBeTruthy();
 	await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 
 	setViewport("mobile");
