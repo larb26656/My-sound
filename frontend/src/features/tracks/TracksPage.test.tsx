@@ -8,6 +8,9 @@ import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import { TracksPage } from "./TracksPage";
 
 const server = setupServer(
+	http.get("*/api/v1/playlists", () =>
+		HttpResponse.json({ success: true, data: [] }),
+	),
 	http.get("*/api/v1/tracks", () =>
 		HttpResponse.json({ success: true, data: [], meta: { pageSize: 50 } }),
 	),
