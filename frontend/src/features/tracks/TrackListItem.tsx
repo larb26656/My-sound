@@ -99,7 +99,10 @@ export function TrackListItem({
 				<DrawerContent className="rounded-t-3xl pb-[env(safe-area-inset-bottom)]">
 					<div className="mx-auto mt-3 h-1 w-12 rounded-full bg-muted-foreground/40" />
 					<div className="flex items-center gap-3 border-b px-5 py-4">
-						<AlbumArt url={track.cover_url} className="size-12 rounded-lg" />
+						<AlbumArt
+							url={track.display_cover_url}
+							className="size-12 rounded-lg"
+						/>
 						<div className="min-w-0">
 							<DrawerTitle className="truncate text-left">
 								{track.title || "Untitled track"}

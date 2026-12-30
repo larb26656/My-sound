@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
+	trackapi "github.com/larb26656/My-sound/backend/internal/modules/track/api"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 
 	"github.com/larb26656/My-sound/backend/internal/modules/track/domain"
@@ -22,6 +23,8 @@ type Service struct {
 	now   func() time.Time
 	files fileapi.Files
 	tx    database.Transactor
+
+	collections trackapi.CollectionMemberships
 }
 
 func New(repo repository.Repository) *Service {
@@ -127,6 +130,12 @@ func (s *Service) GetAudioURL(ctx context.Context, id string) (fileapi.ReadURL, 
 }
 
 func (s *Service) ConfirmAudioUpload(ctx context.Context, id, fileID string) (*domain.Track, error) {
+	return confirmed(s.confirmAudioUpload(ctx, id, fileID))
+}
+
+// confirmAudioUpload returns a rejection reason separately so that an enclosing
+// transaction can commit the rejection.
+func (s *Service) confirmAudioUpload(ctx context.Context, id, fileID string) (*domain.Track, string, error) {
 	var track *domain.Track
 	var rejection string
 	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
@@ -169,12 +178,9 @@ func (s *Service) ConfirmAudioUpload(ctx context.Context, id, fileID string) (*d
 		return s.repo.UpdateState(ctx, track)
 	})
 	if err != nil {
-		return nil, fmt.Errorf("confirm track audio: %w", err)
+		return nil, "", fmt.Errorf("confirm track audio: %w", err)
 	}
-	if rejection != "" {
-		return nil, apperr.InvalidInput.New(rejection)
-	}
-	return track, nil
+	return track, rejection, nil
 }
 
 // List returns tracks newest first, using ID to break creation-time ties.
@@ -187,4 +193,15 @@ func (s *Service) List(ctx context.Context, token string, pageSize int) ([]*doma
 			return repository.TrackListCursor{CreatedAt: track.CreatedAt().UnixNano(), ID: track.ID()}
 		},
 	)
+}
+
+// confirmed reports a committed File rejection as invalid input.
+func confirmed(track *domain.Track, rejection string, err error) (*domain.Track, error) {
+	if err != nil {
+		return nil, err
+	}
+	if rejection != "" {
+		return nil, apperr.InvalidInput.New(rejection)
+	}
+	return track, nil
 }

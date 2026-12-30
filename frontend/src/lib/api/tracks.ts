@@ -4,6 +4,8 @@ import type { components, paths } from "./schema";
 type Schemas = components["schemas"];
 export type Track =
 	Schemas["internal_modules_track_adapter_http.trackResponse"];
+export type TrackCollection =
+	Schemas["internal_modules_track_adapter_http.trackCollectionResponse"];
 export type CreateTrackInput =
 	Schemas["internal_modules_track_adapter_http.createRequest"];
 export type EditTrackInput =

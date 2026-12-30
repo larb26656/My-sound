@@ -4,7 +4,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { failJson, okJson } from "#/lib/api/test-helpers";
-import { trackKeys } from "#/lib/query-keys";
+import { collectionKeys, trackKeys } from "#/lib/query-keys";
 import {
 	useConfirmTrackUpload,
 	useEditTrack,
@@ -45,12 +45,13 @@ test("loads the next page using the cursor from the API", async () => {
 	expect(next.hasNextPage).toBe(false);
 });
 
-test("editing invalidates list and detail and sends metadata", async () => {
+test("editing invalidates list, detail and collections and sends metadata", async () => {
 	const fetchMock = vi.fn(async () => okJson({ id: "one" }));
 	vi.stubGlobal("fetch", fetchMock);
 	const { client, wrapper } = setup();
 	client.setQueryData(trackKeys.list(), { pages: [], pageParams: [] });
 	client.setQueryData(trackKeys.detail("one"), { id: "one" });
+	client.setQueryData(collectionKeys.detail("album"), { tracks: [] });
 	const { result } = renderHook(() => useEditTrack(), { wrapper });
 	await act(async () => {
 		await result.current.mutateAsync({
@@ -66,6 +67,9 @@ test("editing invalidates list and detail and sends metadata", async () => {
 		}),
 	);
 	expect(client.getQueryState(trackKeys.list())?.isInvalidated).toBe(true);
+	expect(
+		client.getQueryState(collectionKeys.detail("album"))?.isInvalidated,
+	).toBe(true);
 	expect(client.getQueryState(trackKeys.detail("one"))?.isInvalidated).toBe(
 		true,
 	);

@@ -27,12 +27,20 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
 	const playerTrack = usePlayerStore((state) => state.track);
 	const playing = usePlayerStore((state) => state.playing);
 	const tracks: Track[] = (playlistQuery.data?.tracks ?? []).map(
-		({ id, title, artist, duration_seconds, cover_url }) => ({
+		({
 			id,
 			title,
 			artist,
 			duration_seconds,
 			cover_url,
+			display_cover_url,
+		}) => ({
+			id,
+			title,
+			artist,
+			duration_seconds,
+			cover_url,
+			display_cover_url,
 		}),
 	);
 

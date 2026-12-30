@@ -17,3 +17,11 @@ export const radioStationKeys = {
 	list: (pageSize?: number) =>
 		[...radioStationKeys.lists(), { pageSize }] as const,
 };
+
+export const collectionKeys = {
+	all: ["collections"] as const,
+	lists: () => [...collectionKeys.all, "list"] as const,
+	detail: (id: string) => [...collectionKeys.all, "detail", id] as const,
+	sortedDetail: (id: string, sort: object) =>
+		[...collectionKeys.detail(id), sort] as const,
+};

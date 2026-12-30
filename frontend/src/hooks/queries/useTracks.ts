@@ -4,7 +4,7 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
-import type { CreateTrackInput, EditTrackInput } from "#/lib/api/tracks";
+import type { CreateTrackInput, EditTrackInput, Track } from "#/lib/api/tracks";
 import {
 	confirmTrackUpload,
 	createTrack,
@@ -16,7 +16,8 @@ import {
 	putTrackAudio,
 	startTrackUpload,
 } from "#/lib/api/tracks";
-import { playlistKeys, trackKeys } from "#/lib/query-keys";
+import { trackKeys } from "#/lib/query-keys";
+import { invalidateLibrary } from "./invalidate-library";
 
 export function useTracks(pageSize?: number) {
 	return useInfiniteQuery({
@@ -33,6 +34,18 @@ export function useTrack(id: string) {
 		enabled: !!id,
 	});
 }
+/** The live version of a Track held elsewhere, such as in the player. */
+export function useLiveTrack(snapshot: Track | null) {
+	const id = snapshot?.id ?? "";
+	const { data } = useQuery({
+		queryKey: trackKeys.detail(id),
+		queryFn: () => getTrack(id),
+		enabled: !!id,
+		// Drop unused data so an earlier visit never overrides a newer snapshot.
+		gcTime: 0,
+	});
+	return data ?? snapshot;
+}
 export function useCreateTrack() {
 	const client = useQueryClient();
 	return useMutation({
@@ -46,10 +59,9 @@ export function useEditTrack() {
 		mutationFn: ({ id, values }: { id: string; values: EditTrackInput }) =>
 			editTrack(id, values),
 		onSuccess: async (_track, { id }) => {
-			await Promise.all([
-				client.invalidateQueries({ queryKey: trackKeys.lists() }),
-				client.invalidateQueries({ queryKey: trackKeys.detail(id) }),
-			]);
+			await invalidateLibrary(client, {
+				tracks: [trackKeys.lists(), trackKeys.detail(id)],
+			});
 		},
 	});
 }
@@ -58,10 +70,7 @@ export function useDeleteTrack() {
 	return useMutation({
 		mutationFn: deleteTrack,
 		onSuccess: async () => {
-			await Promise.all([
-				client.invalidateQueries({ queryKey: trackKeys.lists() }),
-				client.invalidateQueries({ queryKey: playlistKeys.all }),
-			]);
+			await invalidateLibrary(client, { tracks: [trackKeys.lists()] });
 		},
 	});
 }
@@ -83,10 +92,9 @@ export function useConfirmTrackUpload() {
 		mutationFn: ({ id, fileId }: { id: string; fileId: string }) =>
 			confirmTrackUpload(id, fileId),
 		onSuccess: async (_track, { id }) => {
-			await Promise.all([
-				client.invalidateQueries({ queryKey: trackKeys.lists() }),
-				client.invalidateQueries({ queryKey: trackKeys.detail(id) }),
-			]);
+			await invalidateLibrary(client, {
+				tracks: [trackKeys.lists(), trackKeys.detail(id)],
+			});
 		},
 	});
 }

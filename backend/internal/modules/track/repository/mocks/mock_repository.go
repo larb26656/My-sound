@@ -100,6 +100,21 @@ func (mr *MockRepositoryMockRecorder) List(ctx, position, limit any) *gomock.Cal
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockRepository)(nil).List), ctx, position, limit)
 }
 
+// ListByIDs mocks base method.
+func (m *MockRepository) ListByIDs(ctx context.Context, ids []string) ([]*domain.Track, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListByIDs", ctx, ids)
+	ret0, _ := ret[0].([]*domain.Track)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListByIDs indicates an expected call of ListByIDs.
+func (mr *MockRepositoryMockRecorder) ListByIDs(ctx, ids any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListByIDs", reflect.TypeOf((*MockRepository)(nil).ListByIDs), ctx, ids)
+}
+
 // UpdateCover mocks base method.
 func (m *MockRepository) UpdateCover(ctx context.Context, track *domain.Track) error {
 	m.ctrl.T.Helper()

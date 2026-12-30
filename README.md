@@ -103,7 +103,7 @@ My-sound/
 └── docs/              # Architecture decisions, patterns, and agent guidance
 ```
 
-The backend uses Gin, SQLite, and Goose. API resources include `/api/v1/auth`, `/api/v1/tracks`, and `/api/v1/playlists`; see `backend/internal/platform/apidocs/swagger.json`.
+The backend uses Gin, SQLite, and Goose. API resources include `/api/v1/auth`, `/api/v1/tracks`, `/api/v1/playlists`, and `/api/v1/collections`; see `backend/internal/platform/apidocs/swagger.json`.
 
 To add a module, follow [docs/patterns/module-scaffold.md](docs/patterns/module-scaffold.md).
 

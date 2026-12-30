@@ -47,7 +47,7 @@ test("uses accessible names without visible labels and updates active destinatio
 	expect(
 		screen.getByRole("link", { name: "Home" }).getAttribute("aria-current"),
 	).toBe("page");
-	expect(screen.getAllByRole("link")).toHaveLength(4);
+	expect(screen.getAllByRole("link")).toHaveLength(5);
 	expect(
 		screen.getByRole("link", { name: "Tracks" }).getAttribute("href"),
 	).toBe("/tracks");
@@ -62,6 +62,16 @@ test("uses accessible names without visible labels and updates active destinatio
 	expect(
 		screen
 			.getByRole("link", { name: "Playlists" })
+			.getAttribute("aria-current"),
+	).toBe("page");
+	expect(
+		screen.getByRole("link", { name: "Collections" }).getAttribute("href"),
+	).toBe("/collections");
+	location.pathname = "/collections/one";
+	rerender(<MobileNavigation />);
+	expect(
+		screen
+			.getByRole("link", { name: "Collections" })
 			.getAttribute("aria-current"),
 	).toBe("page");
 	location.pathname = "/settings";

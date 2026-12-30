@@ -1,0 +1,45 @@
+import type { ReactNode } from "react";
+import { Badge } from "#/components/ui/badge";
+import type { Collection } from "#/lib/api/collections";
+import { CollectionArt } from "./CollectionArt";
+import { collectionTypeInfo } from "./collection-types";
+
+export function CollectionDetail({
+	collection,
+	actions,
+	children,
+}: {
+	collection: Collection;
+	actions?: ReactNode;
+	children?: ReactNode;
+}) {
+	const { label, noun, Icon } = collectionTypeInfo[collection.type];
+
+	return (
+		<div className="mx-auto max-w-md space-y-8">
+			<header className="flex flex-col items-center text-center">
+				<CollectionArt
+					collection={collection}
+					className="aspect-square w-52 rounded-[1.75rem] shadow-xl sm:w-60"
+				/>
+				<Badge variant="secondary" className="mt-5">
+					<Icon data-icon="inline-start" aria-hidden="true" />
+					{label}
+				</Badge>
+				<h2 className="mt-2 max-w-full text-2xl font-bold break-words">
+					{collection.name}
+				</h2>
+				{actions}
+			</header>
+			<section aria-labelledby="collection-about-heading">
+				<h3 id="collection-about-heading" className="text-base font-semibold">
+					About this {noun}
+				</h3>
+				<p className="mt-2 text-sm break-words whitespace-pre-wrap text-muted-foreground">
+					{collection.description || `This ${noun} has no description yet.`}
+				</p>
+			</section>
+			{children}
+		</div>
+	);
+}

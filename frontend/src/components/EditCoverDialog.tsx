@@ -10,8 +10,8 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "#/components/ui/dialog";
-import { removeCover, uploadCover } from "#/lib/api/covers";
-import { playlistKeys, trackKeys } from "#/lib/query-keys";
+import { invalidateLibrary } from "#/hooks/queries";
+import { type CoverOwner, removeCover, uploadCover } from "#/lib/api/covers";
 
 export function EditCoverDialog({
 	open,
@@ -19,12 +19,18 @@ export function EditCoverDialog({
 	entity,
 	id,
 	url,
+	hint,
+	onSaved,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	entity: "tracks" | "playlists";
+	entity: CoverOwner;
 	id: string;
+	/** The cover this entity owns. */
 	url?: string | null;
+	/** Explains what is shown while the entity has no cover. */
+	hint?: string;
+	onSaved?: (change: "updated" | "removed") => void;
 }) {
 	const client = useQueryClient();
 	const [file, setFile] = useState<File>();
@@ -57,11 +63,9 @@ export function EditCoverDialog({
 		try {
 			if (file) await uploadCover(entity, id, file);
 			else if (removed) await removeCover(entity, id);
-			await Promise.all([
-				client.invalidateQueries({ queryKey: playlistKeys.all }),
-				client.invalidateQueries({ queryKey: trackKeys.all }),
-			]);
+			await invalidateLibrary(client);
 			onOpenChange(false);
+			onSaved?.(file ? "updated" : "removed");
 		} catch (caught) {
 			setError(
 				caught instanceof Error ? caught.message : "Could not update cover",
@@ -87,6 +91,11 @@ export function EditCoverDialog({
 						url={removed ? undefined : preview || url}
 						className="mx-auto size-44 rounded-2xl"
 					/>
+					{hint && !file && (
+						<p className="text-center text-sm break-words text-muted-foreground">
+							{hint}
+						</p>
+					)}
 					<ImagePicker
 						compact
 						label="Cover image"

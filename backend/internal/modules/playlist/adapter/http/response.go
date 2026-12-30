@@ -3,6 +3,7 @@ package http
 import (
 	"time"
 
+	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
 	"github.com/larb26656/My-sound/backend/internal/modules/playlist/domain"
 	trackapi "github.com/larb26656/My-sound/backend/internal/modules/track/api"
 )
@@ -21,10 +22,5 @@ type detailResponse struct {
 }
 
 func toResponse(p *domain.Playlist) playlistResponse {
-	var coverURL *string
-	if p.CoverFileID != nil {
-		url := "/media/" + *p.CoverFileID
-		coverURL = &url
-	}
-	return playlistResponse{ID: p.ID, Name: p.Name, Description: p.Description, CoverURL: coverURL, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
+	return playlistResponse{ID: p.ID, Name: p.Name, Description: p.Description, CoverURL: fileapi.CoverURL(p.CoverFileID), CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
 }

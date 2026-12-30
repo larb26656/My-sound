@@ -11,8 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const coverWebP = "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA="
+
 func TestCoverUpload(t *testing.T) {
-	for _, kind := range []string{"tracks", "playlists"} {
+	for _, kind := range []string{"tracks", "playlists", "collections"} {
 		t.Run(kind, func(t *testing.T) {
 			app := newTestApp(t, "test-secret")
 			defer app.Close()
@@ -29,6 +31,9 @@ func TestCoverUpload(t *testing.T) {
 			if kind == "playlists" {
 				payload = []byte(`{"name":"Mix"}`)
 			}
+			if kind == "collections" {
+				payload = []byte(`{"name":"Album","type":"album"}`)
+			}
 			created := request(http.MethodPost, "/api/v1/"+kind, payload)
 			require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
 			var entity struct {
@@ -38,7 +43,7 @@ func TestCoverUpload(t *testing.T) {
 			}
 			require.NoError(t, json.Unmarshal(created.Body.Bytes(), &entity))
 			base := "/api/v1/" + kind + "/" + entity.Data.ID
-			image, err := base64.StdEncoding.DecodeString("UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA=")
+			image, err := base64.StdEncoding.DecodeString(coverWebP)
 			require.NoError(t, err)
 			upload := func(content []byte) string {
 				t.Helper()

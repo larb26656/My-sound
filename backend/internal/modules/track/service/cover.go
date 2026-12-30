@@ -21,6 +21,12 @@ func (s *Service) StartCoverUpload(ctx context.Context, id, name string) (fileap
 }
 
 func (s *Service) ConfirmCoverUpload(ctx context.Context, id, fileID string) (*domain.Track, error) {
+	return confirmed(s.confirmCoverUpload(ctx, id, fileID))
+}
+
+// confirmCoverUpload returns a rejection reason separately so that an enclosing
+// transaction can commit the rejection.
+func (s *Service) confirmCoverUpload(ctx context.Context, id, fileID string) (*domain.Track, string, error) {
 	var track *domain.Track
 	var rejection string
 	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
@@ -59,12 +65,9 @@ func (s *Service) ConfirmCoverUpload(ctx context.Context, id, fileID string) (*d
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("confirm track cover: %w", err)
+		return nil, "", fmt.Errorf("confirm track cover: %w", err)
 	}
-	if rejection != "" {
-		return nil, apperr.InvalidInput.New(rejection)
-	}
-	return track, nil
+	return track, rejection, nil
 }
 
 func (s *Service) RemoveCover(ctx context.Context, id string) error {
