@@ -6,22 +6,35 @@ test("keeps the selected track in the player across navigation", async ({
 	page,
 }) => {
 	await page.addInitScript(() => {
+		Object.defineProperty(HTMLMediaElement.prototype, "src", {
+			configurable: true,
+			get() {
+				return "";
+			},
+			set() {},
+		});
 		HTMLMediaElement.prototype.play = function () {
 			this.dispatchEvent(new Event("playing"));
 			return Promise.resolve();
 		};
+		HTMLMediaElement.prototype.pause = () => {};
+		HTMLMediaElement.prototype.load = () => {};
 	});
 	const library = new TracksPage(page);
 	await test.step("Select a track", async () => {
-		await openAuthenticated(page, "/tracks");
+		await openAuthenticated(page, "/library");
 		await library.playTrack("First Light");
 		await expect(
 			page.getByRole("button", { name: "Open player for First Light" }),
 		).toBeVisible();
+		await expect(
+			page.getByRole("button", { name: "Pause", exact: true }),
+		).toBeVisible();
 	});
 	await test.step("Keep the player across navigation and open it", async () => {
-		await page.getByRole("link", { name: "Collections" }).first().click();
-		await expect(page).toHaveURL(/\/collections$/);
+		await page.getByRole("tab", { name: "Collections" }).click();
+		await expect(page).toHaveURL(/\/library\?tab=collections$/);
+		await expect(page.getByRole("heading", { name: "Collections" })).toBeVisible();
 		await expect(
 			page.getByRole("button", { name: "Open player for First Light" }),
 		).toBeVisible();

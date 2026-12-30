@@ -91,8 +91,11 @@ test("recovers radio playback and keeps the station across navigation", async ({
 		).toBeVisible();
 	});
 	await test.step("Keep the station across navigation", async () => {
-		await page.getByRole("link", { name: "Collections" }).first().click();
-		await expect(page).toHaveURL(/\/collections$/);
+		const nav = page.getByRole("navigation", { name: "Main navigation" });
+		await nav.getByRole("link", { name: "Library" }).click();
+		await page.getByRole("tab", { name: "Collections" }).click();
+		await expect(page).toHaveURL(/\/library\?tab=collections$/);
+		await expect(page.getByRole("heading", { name: "Collections" })).toBeVisible();
 		await expect(
 			page.getByRole("button", { name: "Open player for Jazz FM" }),
 		).toBeVisible();

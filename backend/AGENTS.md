@@ -23,4 +23,12 @@
 
 ## Verification
 
-Run commands from the repository root. For Go changes, use `make backend:fmt-check`, `make backend:lint`, `make backend:check-arch`, and `make backend:test-unit`. For test changes, also run `make backend:check-test-conventions`. Use `make backend:test-integration` when changing integration paths. `make backend:test` runs the OpenAPI check and both Go test suites. See the [CI workflow](../.github/workflows/checks.yml) for the full set of checks.
+Run commands from the repository root:
+
+- For Go changes: `make backend:fmt-check`, `make backend:lint`, `make backend:check-arch`, and `make backend:test-unit`.
+- For test changes: also run `make backend:check-test-conventions`.
+- For integration path changes: also run `make backend:test-integration`.
+
+`make backend:test` runs the OpenAPI check and both Go test suites. See the [CI workflow](../.github/workflows/checks.yml) for the full set of checks.
+
+For backend implementation changes, report the test evidence in the final response: identify the changed behavior and the new or existing tests that verify it, plus the commands run and their results. If no test was added or changed, explain why and identify the existing coverage when applicable. State any checks that were not run and any remaining coverage gaps.

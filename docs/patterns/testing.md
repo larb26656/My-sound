@@ -25,6 +25,8 @@ Add a case at another layer when it proves a different outcome. For example, tes
 - Use fresh fixtures in each test. Put setup, action, and assertions in `// Arrange`, `// Act`, and `// Assert` sections. Use table-driven subtests for variations of one rule.
 - Prefer fixed timestamps and explicit synchronization for concurrent scenarios. Keep important actions and assertions visible in the test body.
 - When a test needs a mock for a Go interface, generate it with `gomock`; do not hand-write interface mocks or embed an interface to stub only selected methods. Use real implementations when they suit the test boundary.
+- `make backend:check-test-conventions` detects handwritten test types passed to interface parameters, assignments, struct fields, and return values. For a necessary test double, annotate its type with `// testdouble:allow - <reason>`. The check only detects direct uses in test files; reviewers must still check other cases.
+- Run `make backend:check-generated-mocks` to verify mockgen output in a temporary copy without changing the working tree.
 - Put a `//go:generate` directive next to the interface declaration, using the project's pinned `mockgen` version and a `mocks` package alongside the interface. For example:
 
   ```go

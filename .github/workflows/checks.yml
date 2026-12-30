@@ -51,6 +51,8 @@ jobs:
         run: make backend:lint
       - name: Backend test conventions
         run: make backend:check-test-conventions
+      - name: Check generated mocks
+        run: make backend:check-generated-mocks
       - name: Backend architecture check
         run: make backend:check-arch
       - name: Frontend tests

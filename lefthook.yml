@@ -14,8 +14,11 @@ pre-commit:
       glob: "backend/**/*.{go,mod,sum}"
       run: make backend:check-arch
     - name: backend-test-conventions
-      glob: "backend/**/*.{go,mod,sum}"
+      glob: "backend/**/*.{go,mod,sum,sh}"
       run: make backend:check-test-conventions
+    - name: backend-check-generated-mocks
+      glob: "backend/**/*.{go,mod,sum,py}"
+      run: make backend:check-generated-mocks
     - name: backend-check-openapi
       glob: "{backend/**/*.{go,mod,sum},backend/Makefile,backend/scripts/openapi-nullable.py,backend/internal/platform/apidocs/swagger.json}"
       root: backend/
