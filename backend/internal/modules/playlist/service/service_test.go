@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	librarysqlite "github.com/larb26656/My-sound/backend/internal/modules/library/adapter/sqlite"
 	collectionsqlite "github.com/larb26656/My-sound/backend/internal/modules/library/collection/adapter/sqlite"
 	librarysvc "github.com/larb26656/My-sound/backend/internal/modules/library/service"
 	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/sqlite"
@@ -18,7 +19,7 @@ func TestGet(t *testing.T) {
 		// Arrange
 		ctx := context.Background()
 		pool := testkit.NewDatabase(t)
-		library := librarysvc.New(tracksqlite.NewRepository(pool), collectionsqlite.NewRepository(pool), nil, pool)
+		library := librarysvc.New(tracksqlite.NewRepository(pool), collectionsqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool), nil, pool)
 		svc := service.New(playlistsqlite.NewRepository(pool), library, pool)
 		playlist, err := svc.Create(ctx, "Mix", nil)
 		require.NoError(t, err)
