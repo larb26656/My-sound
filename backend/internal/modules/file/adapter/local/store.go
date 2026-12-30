@@ -70,6 +70,9 @@ func NewWithAppURL(root string, lookup Lookup, appURL string) (*Store, error) {
 	if err := os.MkdirAll(filepath.Join(root, "objects"), 0o700); err != nil {
 		return nil, fmt.Errorf("create storage directory: %w", err)
 	}
+	if err := os.MkdirAll(filepath.Join(root, "staging"), 0o700); err != nil {
+		return nil, fmt.Errorf("create staging directory: %w", err)
+	}
 	key, err := loadKey(root)
 	if err != nil {
 		return nil, err
@@ -153,7 +156,7 @@ func loadKey(root string) ([]byte, error) {
 }
 
 func validLocation(file repository.FileLocation) bool {
-	if _, err := uuid.Parse(file.FileID); err != nil || strings.TrimSpace(file.Bucket) == "" || file.ObjectKey == "" || strings.Contains(file.ObjectKey, `\`) {
+	if _, err := uuid.Parse(file.FileID); err != nil || !validBucket(file.Bucket) || file.ObjectKey == "" || strings.Contains(file.ObjectKey, `\`) {
 		return false
 	}
 	for _, part := range strings.Split(file.ObjectKey, "/") {
@@ -164,7 +167,14 @@ func validLocation(file repository.FileLocation) bool {
 	return true
 }
 
-func (s *Store) objectPath(file repository.FileLocation) (string, error) {
+func validBucket(bucket string) bool {
+	if strings.TrimSpace(bucket) == "" || strings.ContainsAny(bucket, `/\`) {
+		return false
+	}
+	return bucket != "." && bucket != ".."
+}
+
+func (s *Store) hashedPath(file repository.FileLocation) (string, error) {
 	if !validLocation(file) {
 		return "", errors.New("invalid file location")
 	}
@@ -173,11 +183,56 @@ func (s *Store) objectPath(file repository.FileLocation) (string, error) {
 	return filepath.Join(s.root, "objects", hex.EncodeToString(sum[:])), nil
 }
 
+func (s *Store) stagingPath(file repository.FileLocation) (string, error) {
+	if !validLocation(file) {
+		return "", errors.New("invalid file location")
+	}
+	return filepath.Join(s.root, "staging", file.FileID), nil
+}
+
+func (s *Store) readablePath(file repository.FileLocation) (string, error) {
+	if !validLocation(file) {
+		return "", errors.New("invalid file location")
+	}
+	full := filepath.Join(s.root, file.Bucket, filepath.FromSlash(file.ObjectKey))
+	rel, err := filepath.Rel(s.root, full)
+	if err != nil || strings.HasPrefix(rel, "..") {
+		return "", errors.New("invalid file location")
+	}
+	return full, nil
+}
+
+func (s *Store) existingPath(file repository.FileLocation) (string, error) {
+	candidates := make([]string, 0, 3)
+	if path, err := s.readablePath(file); err == nil {
+		candidates = append(candidates, path)
+	}
+	if path, err := s.stagingPath(file); err == nil {
+		candidates = append(candidates, path)
+	}
+	if path, err := s.hashedPath(file); err == nil {
+		candidates = append(candidates, path)
+	} else {
+		return "", err
+	}
+	for _, path := range candidates {
+		if _, err := os.Stat(path); err == nil {
+			return path, nil
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return "", fmt.Errorf("stat object: %w", err)
+		}
+	}
+	return "", repository.ErrObjectNotFound
+}
+
 func (s *Store) Open(ctx context.Context, file repository.FileLocation) (io.ReadCloser, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	path, err := s.objectPath(file)
+	path, err := s.existingPath(file)
+	if errors.Is(err, repository.ErrObjectNotFound) {
+		return nil, fmt.Errorf("open object: %w", repository.ErrObjectNotFound)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -191,11 +246,35 @@ func (s *Store) Open(ctx context.Context, file repository.FileLocation) (io.Read
 	return f, nil
 }
 
-func (s *Store) Delete(ctx context.Context, file repository.FileLocation) error {
+func (s *Store) Publish(ctx context.Context, staged, published repository.FileLocation) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	path, err := s.objectPath(file)
+	if staged.FileID != published.FileID {
+		return errors.New("invalid file location")
+	}
+	src, err := s.stagingPath(staged)
+	if err != nil {
+		return err
+	}
+	if _, err := os.Stat(src); errors.Is(err, os.ErrNotExist) {
+		// A retry after a previous publish may already have the readable object.
+		if path, findErr := s.existingPath(published); findErr == nil && path != src {
+			return nil
+		}
+		if hashed, hashErr := s.hashedPath(staged); hashErr == nil {
+			if _, statErr := os.Stat(hashed); statErr == nil {
+				src = hashed
+			} else {
+				return fmt.Errorf("publish object: %w", repository.ErrObjectNotFound)
+			}
+		} else {
+			return hashErr
+		}
+	} else if err != nil {
+		return fmt.Errorf("stat staged object: %w", err)
+	}
+	dst, err := s.readablePath(published)
 	if err != nil {
 		return err
 	}
@@ -204,8 +283,58 @@ func (s *Store) Delete(ctx context.Context, file repository.FileLocation) error 
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("delete object: %w", err)
+	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
+		return fmt.Errorf("create object directory: %w", err)
+	}
+	if err := os.Link(src, dst); err != nil {
+		if errors.Is(err, os.ErrExist) {
+			srcInfo, srcErr := os.Stat(src)
+			dstInfo, dstErr := os.Stat(dst)
+			if srcErr == nil && dstErr == nil && os.SameFile(srcInfo, dstInfo) {
+				return nil
+			}
+			return errors.New("object already exists")
+		}
+		return fmt.Errorf("publish object: %w", err)
+	}
+	return nil
+}
+
+func (s *Store) Delete(ctx context.Context, file repository.FileLocation) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if !validLocation(file) {
+		return errors.New("invalid file location")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	paths := []string{}
+	if path, err := s.readablePath(file); err == nil {
+		paths = append(paths, path)
+		// A rolled-back confirmation can leave the verified extension on disk
+		// while metadata still has the reserved key without that extension.
+		if filepath.Ext(path) == "" {
+			matches, globErr := filepath.Glob(path + ".*")
+			if globErr != nil {
+				return fmt.Errorf("delete object: %w", globErr)
+			}
+			paths = append(paths, matches...)
+		}
+	}
+	if path, err := s.stagingPath(file); err == nil {
+		paths = append(paths, path)
+	}
+	if path, err := s.hashedPath(file); err == nil {
+		paths = append(paths, path)
+	}
+	for _, path := range paths {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("delete object: %w", err)
+		}
 	}
 	return nil
 }
@@ -320,12 +449,12 @@ func (s *Store) put(w http.ResponseWriter, r *http.Request, file repository.File
 		http.Error(w, "upload too large", http.StatusRequestEntityTooLarge)
 		return
 	}
-	path, err := s.objectPath(file)
+	path, err := s.stagingPath(file)
 	if err != nil {
 		http.Error(w, "invalid location", http.StatusBadRequest)
 		return
 	}
-	tmp, err := os.CreateTemp(filepath.Join(s.root, "objects"), ".upload-*")
+	tmp, err := os.CreateTemp(filepath.Join(s.root, "staging"), ".upload-*")
 	if err != nil {
 		http.Error(w, "storage error", http.StatusInternalServerError)
 		return
@@ -353,9 +482,13 @@ func (s *Store) put(w http.ResponseWriter, r *http.Request, file repository.File
 }
 
 func (s *Store) serve(w http.ResponseWriter, r *http.Request, file File) {
-	path, err := s.objectPath(file.Location)
-	if err != nil {
+	path, err := s.existingPath(file.Location)
+	if errors.Is(err, repository.ErrObjectNotFound) {
 		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "storage error", http.StatusInternalServerError)
 		return
 	}
 	f, err := os.Open(path)
@@ -374,7 +507,7 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request, file File) {
 		return
 	}
 	w.Header().Set("Content-Type", file.MediaType)
-	if file.Public && file.Location.Bucket == "covers" {
+	if file.Public && (file.Location.Bucket == "public" || file.Location.Bucket == "covers") {
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 	}
 	http.ServeContent(w, r, "", info.ModTime(), f)

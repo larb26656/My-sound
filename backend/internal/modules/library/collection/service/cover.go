@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	coverBucket    = "covers"
+	coverBucket    = "public"
 	coverByteLimit = 5 << 20
 )
 
@@ -52,7 +52,7 @@ func (s *Service) ConfirmCoverUpload(ctx context.Context, id, fileID string) (*d
 			return err
 		}
 		key, owned := strings.CutPrefix(location.ObjectKey, coverKeyPrefix(id))
-		if location.Bucket != coverBucket || !owned || strings.Contains(key, "/") {
+		if (location.Bucket != coverBucket && location.Bucket != "covers") || !owned || strings.Contains(key, "/") {
 			return apperr.InvalidInput.New("File does not belong to collection")
 		}
 		result, err := s.files.Confirm(ctx, fileID)

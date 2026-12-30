@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -25,6 +27,7 @@ type fixture struct {
 	service *Service
 	store   *local.Store
 	db      *database.Pool
+	root    string
 }
 
 func TestMarkDeleted(t *testing.T) {
@@ -57,7 +60,8 @@ func newFixture(t *testing.T) fixture {
 	t.Helper()
 	db := testkit.NewDatabase(t)
 	repo := filesqlite.NewRepository(db)
-	store, err := local.New(t.TempDir(), func(ctx context.Context, id string) (local.File, error) {
+	root := t.TempDir()
+	store, err := local.New(root, func(ctx context.Context, id string) (local.File, error) {
 		file, err := repo.GetByID(ctx, id)
 		if err != nil {
 			return local.File{}, err
@@ -73,15 +77,15 @@ func newFixture(t *testing.T) fixture {
 		if string(b) != "valid" {
 			return "", ErrInvalidContent
 		}
-		return "application/example", nil
+		return "image/png", nil
 	}}})
 	require.NoError(t, err)
-	return fixture{service: svc, store: store, db: db}
+	return fixture{service: svc, store: store, db: db, root: root}
 }
 
 func start(t *testing.T, f fixture, bucket, key string) api.Upload {
 	t.Helper()
-	u, err := f.service.StartUpload(context.Background(), api.StartUploadInput{Bucket: bucket, ObjectKey: key, OriginalName: "track", AllowedMediaTypes: []string{"application/example"}, ValidatorID: "example", ByteLimit: 10})
+	u, err := f.service.StartUpload(context.Background(), api.StartUploadInput{Bucket: bucket, ObjectKey: key, OriginalName: "track", AllowedMediaTypes: []string{"image/png"}, ValidatorID: "example", ByteLimit: 10})
 	require.NoError(t, err)
 	return u
 }
@@ -172,7 +176,7 @@ func TestConfirm(t *testing.T) {
 		err := f.db.WithinTransaction(context.Background(), func(ctx context.Context) error {
 			confirmation, err := f.service.Confirm(ctx, u.FileID)
 			require.NoError(t, err)
-			require.Equal(t, "application/example", confirmation.File.MediaType)
+			require.Equal(t, "image/png", confirmation.File.MediaType)
 			return rollback
 		})
 		require.ErrorIs(t, err, rollback)
@@ -188,6 +192,11 @@ func TestConfirm(t *testing.T) {
 		f.store.ServeHTTP(w, httptest.NewRequest(http.MethodGet, read.URL, nil))
 		require.Equal(t, http.StatusOK, w.Code)
 		require.Equal(t, "valid", w.Body.String())
+		var objectKey string
+		require.NoError(t, f.db.QueryRowContext(context.Background(), `SELECT object_key FROM files WHERE id = ?`, u.FileID).Scan(&objectKey))
+		require.Equal(t, "track/rollback.png", objectKey)
+		_, err = os.Stat(filepath.Join(f.root, "private", "track", "rollback.png"))
+		require.NoError(t, err)
 	})
 	t.Run("commits a rejection as a result and repeats it", func(t *testing.T) {
 		f := newFixture(t)
@@ -227,5 +236,38 @@ func TestConfirm(t *testing.T) {
 		read, err := f.service.GetReadURL(context.Background(), api.GetReadURLInput{FileID: u.FileID})
 		require.NoError(t, err)
 		require.Nil(t, read.ExpiresAt)
+	})
+	t.Run("publishes verified extensions rather than the original filename", func(t *testing.T) {
+		cases := []struct {
+			mediaType string
+			extension string
+		}{
+			{"image/webp", ".webp"},
+			{"image/png", ".png"},
+			{"audio/mpeg", ".mp3"},
+			{"audio/wav", ".wav"},
+			{"audio/x-wav", ".wav"},
+			{"audio/flac", ".flac"},
+			{"audio/ogg", ".ogg"},
+			{"audio/mp4", ".m4a"},
+		}
+		for _, tc := range cases {
+			t.Run(tc.mediaType, func(t *testing.T) {
+				f := newFixture(t)
+				f.service.config.Validators["example"] = func(context.Context, io.Reader) (string, error) {
+					return tc.mediaType, nil
+				}
+				u, err := f.service.StartUpload(context.Background(), api.StartUploadInput{Bucket: "private", ObjectKey: "tracks/one/audio/file", OriginalName: "song.bin", AllowedMediaTypes: []string{tc.mediaType}, ValidatorID: "example", ByteLimit: 10})
+				require.NoError(t, err)
+				require.Equal(t, http.StatusCreated, upload(f, u, "valid"))
+				_, err = f.service.Confirm(context.Background(), u.FileID)
+				require.NoError(t, err)
+				var objectKey string
+				require.NoError(t, f.db.QueryRowContext(context.Background(), `SELECT object_key FROM files WHERE id = ?`, u.FileID).Scan(&objectKey))
+				require.Equal(t, "tracks/one/audio/file"+tc.extension, objectKey)
+				_, err = os.Stat(filepath.Join(f.root, "private", "tracks", "one", "audio", "file"+tc.extension))
+				require.NoError(t, err)
+			})
+		}
 	})
 }

@@ -47,7 +47,9 @@ func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
 	})
 
 	fileRepo := filesqlite.NewRepository(pool)
-	buckets := map[string]bool{"track-audio": false, "covers": true}
+	// New uploads use public and private. Old bucket names stay registered so
+	// previously stored files remain readable until they are migrated.
+	buckets := map[string]bool{"public": true, "private": false, "covers": true, "track-audio": false}
 	root := cfg.FileStorageRoot
 	if root == "" {
 		root = filepath.Join(filepath.Dir(cfg.DatabasePath), "files")

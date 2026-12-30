@@ -81,7 +81,10 @@ func (r *Repository) UpdateState(ctx context.Context, file *domain.File) error {
 	if file.State() == domain.Deleted {
 		previous = domain.Ready
 	}
-	result, err := r.q.ExecContext(ctx, `UPDATE files SET state = ?, verified_media_type = ?, actual_size = ?, rejection_reason = ? WHERE id = ? AND state = ?`, file.State(), file.VerifiedMediaType(), file.ActualSize(), file.RejectionReason(), file.ID(), previous)
+	result, err := r.q.ExecContext(ctx, `UPDATE files SET state = ?, object_key = ?, verified_media_type = ?, actual_size = ?, rejection_reason = ? WHERE id = ? AND state = ?`, file.State(), file.ObjectKey(), file.VerifiedMediaType(), file.ActualSize(), file.RejectionReason(), file.ID(), previous)
+	if database.IsUniqueConstraintViolation(err, "files.bucket", "files.object_key") {
+		return apperr.ResourceConflict.Wrap(err, "File location is already reserved")
+	}
 	n, err := database.AffectedRows(result, err, "update file state")
 	if err != nil {
 		return err

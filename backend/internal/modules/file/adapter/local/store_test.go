@@ -3,11 +3,15 @@ package local
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -189,6 +193,52 @@ func TestAppURL(t *testing.T) {
 			return File{}, errors.New("not found")
 		}, "https://music.example.com/sound?x=1")
 		require.Error(t, err)
+	})
+}
+
+func TestReadableLayout(t *testing.T) {
+	t.Run("keeps interrupted uploads out of the published hierarchy", func(t *testing.T) {
+		s, file, root := fixture(t)
+		u := putURL(t, s, file)
+		req := httptest.NewRequest(http.MethodPut, u, strings.NewReader("short"))
+		req.ContentLength = 8
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, req)
+		require.Equal(t, http.StatusBadRequest, w.Code)
+		_, err := os.Stat(filepath.Join(root, "staging", file.Location.FileID))
+		require.ErrorIs(t, err, os.ErrNotExist)
+		_, err = os.Stat(filepath.Join(root, file.Location.Bucket, "music", "เพลง.mp3"))
+		require.ErrorIs(t, err, os.ErrNotExist)
+	})
+	t.Run("rejects unsafe buckets and colliding publishes", func(t *testing.T) {
+		s, file, root := fixture(t)
+		u := putURL(t, s, file)
+		require.Equal(t, http.StatusCreated, request(s, http.MethodPut, u, strings.NewReader("audio")).Code)
+		unsafe := file.Location
+		unsafe.Bucket = "../escape"
+		_, err := s.CreatePutURL(context.Background(), repository.PutURLInput{File: unsafe, ExpiresAt: time.Now().Add(time.Hour), ByteLimit: file.ByteLimit})
+		require.Error(t, err)
+		published := file.Location
+		published.ObjectKey = "music/published.mp3"
+		require.NoError(t, os.MkdirAll(filepath.Join(root, "public", "music"), 0o700))
+		require.NoError(t, os.WriteFile(filepath.Join(root, "public", "music", "published.mp3"), []byte("other"), 0o600))
+		err = s.Publish(context.Background(), file.Location, published)
+		require.Error(t, err)
+	})
+	t.Run("opens previously stored hashed objects", func(t *testing.T) {
+		s, file, root := fixture(t)
+		file.State = domain.Ready
+		sum := sha256.Sum256([]byte(strconv.Itoa(len(file.Location.Bucket)) + ":" + file.Location.Bucket + file.Location.ObjectKey))
+		require.NoError(t, os.WriteFile(filepath.Join(root, "objects", hex.EncodeToString(sum[:])), []byte("legacy"), 0o600))
+		opened, err := s.Open(context.Background(), file.Location)
+		require.NoError(t, err)
+		defer func() { _ = opened.Close() }()
+		data, err := io.ReadAll(opened)
+		require.NoError(t, err)
+		require.Equal(t, "legacy", string(data))
+		public, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, Public: true})
+		require.NoError(t, err)
+		require.Equal(t, "legacy", request(s, http.MethodGet, public.URL, nil).Body.String())
 	})
 }
 

@@ -104,7 +104,7 @@ func (s *Service) WithFiles(files fileapi.Files, tx database.Transactor) *Servic
 	return s
 }
 
-const audioBucket = "track-audio"
+const audioBucket = "private"
 
 func (s *Service) StartAudioUpload(ctx context.Context, id, name string) (fileapi.Upload, error) {
 	if _, err := s.repo.GetByID(ctx, id); err != nil {
@@ -149,7 +149,7 @@ func (s *Service) confirmAudioUpload(ctx context.Context, id, fileID string) (*d
 			return err
 		}
 		prefix := "tracks/" + id + "/audio/"
-		if loc.Bucket != audioBucket || !strings.HasPrefix(loc.ObjectKey, prefix) || strings.Contains(strings.TrimPrefix(loc.ObjectKey, prefix), "/") {
+		if (loc.Bucket != audioBucket && loc.Bucket != "track-audio") || !strings.HasPrefix(loc.ObjectKey, prefix) || strings.Contains(strings.TrimPrefix(loc.ObjectKey, prefix), "/") {
 			return apperr.InvalidInput.New("File does not belong to track")
 		}
 		result, err := s.files.Confirm(ctx, fileID)

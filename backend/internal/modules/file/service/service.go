@@ -200,6 +200,18 @@ func (s *Service) Confirm(ctx context.Context, id string) (api.Confirmation, err
 		}
 		return api.Confirmation{RejectionReason: reason}, nil
 	}
+	extension, ok := extensionFor(mediaType)
+	if !ok {
+		return api.Confirmation{}, fmt.Errorf("verified media type %q has no published extension", mediaType)
+	}
+	published := location(file)
+	published.ObjectKey = objectKeyWithExtension(file.ObjectKey(), extension)
+	if err := s.store.Publish(ctx, location(file), published); err != nil {
+		return api.Confirmation{}, fmt.Errorf("publish verified file: %w", err)
+	}
+	if err := file.AssignVerifiedObjectKey(published.ObjectKey); err != nil {
+		return api.Confirmation{}, fmt.Errorf("assign verified object key: %w", err)
+	}
 	if err := file.MarkReady(mediaType, size); err != nil {
 		return api.Confirmation{}, fmt.Errorf("mark file ready: %w", err)
 	}

@@ -11,7 +11,7 @@ import (
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
 
-const coverBucket = "covers"
+const coverBucket = "public"
 
 func (s *Service) StartCoverUpload(ctx context.Context, id, name string) (fileapi.Upload, error) {
 	if _, err := s.repo.GetByID(ctx, id); err != nil {
@@ -40,7 +40,7 @@ func (s *Service) confirmCoverUpload(ctx context.Context, id, fileID string) (*d
 			return err
 		}
 		prefix := "tracks/" + id + "/cover/"
-		if loc.Bucket != coverBucket || !strings.HasPrefix(loc.ObjectKey, prefix) || strings.Contains(strings.TrimPrefix(loc.ObjectKey, prefix), "/") {
+		if (loc.Bucket != coverBucket && loc.Bucket != "covers") || !strings.HasPrefix(loc.ObjectKey, prefix) || strings.Contains(strings.TrimPrefix(loc.ObjectKey, prefix), "/") {
 			return apperr.InvalidInput.New("File does not belong to track")
 		}
 		result, err := s.files.Confirm(ctx, fileID)

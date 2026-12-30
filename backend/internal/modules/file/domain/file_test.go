@@ -66,6 +66,25 @@ func TestFileMarkReady(t *testing.T) {
 	})
 }
 
+func TestFileAssignVerifiedObjectKey(t *testing.T) {
+	t.Run("should record the verified key while the file is pending", func(t *testing.T) {
+		file, err := NewFile(validInput())
+		require.NoError(t, err)
+		require.NoError(t, file.AssignVerifiedObjectKey("tracks/song.mp3"))
+		require.Equal(t, "tracks/song.mp3", file.ObjectKey())
+		require.Equal(t, Pending, file.State())
+	})
+	t.Run("should reject an unsafe key and a non-pending file", func(t *testing.T) {
+		file, err := NewFile(validInput())
+		require.NoError(t, err)
+		require.Error(t, file.AssignVerifiedObjectKey("a/../b"))
+		require.Equal(t, "tracks/song.mp3", file.ObjectKey())
+		require.NoError(t, file.MarkReady("audio/mpeg", 80))
+		require.Error(t, file.AssignVerifiedObjectKey("tracks/other.mp3"))
+		require.Equal(t, "tracks/song.mp3", file.ObjectKey())
+	})
+}
+
 func TestFileReject(t *testing.T) {
 	t.Run("should record a reason and prevent later verification", func(t *testing.T) {
 		file, err := NewFile(validInput())

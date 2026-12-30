@@ -16,7 +16,7 @@ func (s *Service) StartCoverUpload(ctx context.Context, id, name string) (fileap
 	if _, err := s.repo.Get(ctx, id); err != nil {
 		return fileapi.Upload{}, err
 	}
-	return s.files.StartUpload(ctx, fileapi.StartUploadInput{Bucket: "covers", ObjectKey: "playlists/" + id + "/cover/" + uuid.NewString(), OriginalName: name, AllowedMediaTypes: []string{"image/webp"}, ValidatorID: "cover-webp", ByteLimit: 5 << 20})
+	return s.files.StartUpload(ctx, fileapi.StartUploadInput{Bucket: "public", ObjectKey: "playlists/" + id + "/cover/" + uuid.NewString(), OriginalName: name, AllowedMediaTypes: []string{"image/webp"}, ValidatorID: "cover-webp", ByteLimit: 5 << 20})
 }
 
 func (s *Service) ConfirmCoverUpload(ctx context.Context, id, fileID string) (*domain.Playlist, error) {
@@ -33,7 +33,7 @@ func (s *Service) ConfirmCoverUpload(ctx context.Context, id, fileID string) (*d
 			return err
 		}
 		prefix := "playlists/" + id + "/cover/"
-		if loc.Bucket != "covers" || !strings.HasPrefix(loc.ObjectKey, prefix) || strings.Contains(strings.TrimPrefix(loc.ObjectKey, prefix), "/") {
+		if (loc.Bucket != "public" && loc.Bucket != "covers") || !strings.HasPrefix(loc.ObjectKey, prefix) || strings.Contains(strings.TrimPrefix(loc.ObjectKey, prefix), "/") {
 			return apperr.InvalidInput.New("File does not belong to playlist")
 		}
 		result, err := s.files.Confirm(ctx, fileID)

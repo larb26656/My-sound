@@ -27,6 +27,10 @@ type Store interface {
 	// returned stream. An absent object returns an error wrapping ErrObjectNotFound.
 	Open(ctx context.Context, file FileLocation) (io.ReadCloser, error)
 
+	// Publish copies verified staged bytes to the readable object path. Publishing
+	// the same File again succeeds. A different object at the destination fails.
+	Publish(ctx context.Context, staged, published FileLocation) error
+
 	// Delete removes stored bytes. Deleting an absent object succeeds. The caller
 	// must coordinate cleanup with URL expiry and active uploads.
 	Delete(ctx context.Context, file FileLocation) error

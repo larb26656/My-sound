@@ -95,8 +95,21 @@ func (f *File) ByteLimit() int64                { return f.byteLimit }
 func (f *File) CreatedAt() time.Time            { return f.createdAt }
 func (f *File) ConfirmationDeadline() time.Time { return f.confirmationDeadline }
 
-func (f *File) Bucket() string              { return f.bucket }
-func (f *File) ObjectKey() string           { return f.objectKey }
+func (f *File) Bucket() string    { return f.bucket }
+func (f *File) ObjectKey() string { return f.objectKey }
+
+// AssignVerifiedObjectKey records the extension-bearing key after content
+// verification. The reserved pending key stays in place until confirmation.
+func (f *File) AssignVerifiedObjectKey(objectKey string) error {
+	if f.state != Pending {
+		return ErrFileNotPending.New("Only a pending file can receive a verified object key")
+	}
+	if !validObjectKey(objectKey) {
+		return apperr.InvalidInput.New("Invalid file upload details")
+	}
+	f.objectKey = objectKey
+	return nil
+}
 func (f *File) AllowedMediaTypes() []string { return append([]string(nil), f.allowedMediaTypes...) }
 func (f *File) State() State                { return f.state }
 func (f *File) VerifiedMediaType() string   { return f.verifiedMediaType }
