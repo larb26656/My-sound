@@ -1,0 +1,239 @@
+package mcp_test
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"testing"
+
+	filelocal "github.com/larb26656/My-sound/backend/internal/modules/file/adapter/local"
+	filesqlite "github.com/larb26656/My-sound/backend/internal/modules/file/adapter/sqlite"
+	filesvc "github.com/larb26656/My-sound/backend/internal/modules/file/service"
+	librarysqlite "github.com/larb26656/My-sound/backend/internal/modules/library/adapter/sqlite"
+	trackmcp "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/mcp"
+	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/sqlite"
+	tracksvc "github.com/larb26656/My-sound/backend/internal/modules/library/track/service"
+	"github.com/larb26656/My-sound/backend/internal/platform/database"
+	"github.com/larb26656/My-sound/backend/internal/testkit"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/stretchr/testify/require"
+)
+
+type trackMCPFixture struct {
+	t       *testing.T
+	pool    *database.Pool
+	store   *filelocal.Store
+	session *mcp.ClientSession
+	svc     *tracksvc.Service
+}
+
+func newTrackMCP(t *testing.T) trackMCPFixture {
+	t.Helper()
+	pool := testkit.NewDatabase(t)
+	fileRepo := filesqlite.NewRepository(pool)
+	buckets := map[string]bool{"public": true, "private": false}
+	store, err := filelocal.NewWithLookups(t.TempDir(), filelocal.LookupFromRepository(fileRepo, buckets), filelocal.LocationLookupFromRepository(fileRepo, buckets), "")
+	require.NoError(t, err)
+	files, err := filesvc.New(fileRepo, store, filesvc.Config{Buckets: buckets})
+	require.NoError(t, err)
+	svc := tracksvc.New(tracksqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool)).WithFiles(files, pool)
+
+	server := mcp.NewServer(&mcp.Implementation{Name: "track-test", Version: "v1"}, nil)
+	trackmcp.NewHandler(svc).RegisterTools(server)
+	client := mcp.NewClient(&mcp.Implementation{Name: "track-client", Version: "v1"}, nil)
+	serverTransport, clientTransport := mcp.NewInMemoryTransports()
+	ctx := context.Background()
+	serverSession, err := server.Connect(ctx, serverTransport, nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, serverSession.Close()) })
+	session, err := client.Connect(ctx, clientTransport, nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, session.Close()) })
+	return trackMCPFixture{t: t, pool: pool, store: store, session: session, svc: svc}
+}
+
+func (f trackMCPFixture) call(name string, args map[string]string) *mcp.CallToolResult {
+	f.t.Helper()
+	result, err := f.session.CallTool(context.Background(), &mcp.CallToolParams{Name: name, Arguments: args})
+	require.NoError(f.t, err)
+	return result
+}
+
+func (f trackMCPFixture) put(rawURL string, body []byte) {
+	f.t.Helper()
+	parsed, err := url.Parse(rawURL)
+	require.NoError(f.t, err)
+	path := parsed.RequestURI()
+	rec := httptest.NewRecorder()
+	f.store.ServeHTTP(rec, httptest.NewRequest(http.MethodPut, path, bytes.NewReader(body)))
+	require.Equal(f.t, http.StatusCreated, rec.Code, rec.Body.String())
+}
+
+func TestRegisterTools(t *testing.T) {
+	t.Run("should register the track tools", func(t *testing.T) {
+		// Arrange
+		f := newTrackMCP(t)
+
+		// Act
+		listed, err := f.session.ListTools(context.Background(), nil)
+
+		// Assert
+		require.NoError(t, err)
+		names := make([]string, 0, len(listed.Tools))
+		required := map[string][]any{}
+		for _, tool := range listed.Tools {
+			names = append(names, tool.Name)
+			schema, ok := tool.InputSchema.(map[string]any)
+			require.True(t, ok)
+			if schema["required"] != nil {
+				required[tool.Name] = schema["required"].([]any)
+			}
+		}
+		require.ElementsMatch(t, []string{"create_track", "start_track_audio_upload", "confirm_track_audio_upload"}, names)
+		require.ElementsMatch(t, []any{"title", "artist"}, required["create_track"])
+		require.ElementsMatch(t, []any{"track_id", "filename"}, required["start_track_audio_upload"])
+		require.ElementsMatch(t, []any{"track_id", "file_id"}, required["confirm_track_audio_upload"])
+	})
+}
+
+func TestCreateTrack(t *testing.T) {
+	t.Run("should create a draft track", func(t *testing.T) {
+		// Arrange
+		f := newTrackMCP(t)
+
+		// Act
+		result := f.call("create_track", map[string]string{"title": "Song", "artist": "Artist"})
+
+		// Assert
+		require.False(t, result.IsError)
+		content := result.StructuredContent.(map[string]any)
+		require.NotEmpty(t, content["track_id"])
+		require.Equal(t, "Song", content["title"])
+		require.Equal(t, "Artist", content["artist"])
+		require.Equal(t, "draft", content["state"])
+		got, err := f.svc.GetByID(context.Background(), content["track_id"].(string))
+		require.NoError(t, err)
+		require.Equal(t, "Song", got.Title())
+	})
+
+	t.Run("should reject missing required arguments", func(t *testing.T) {
+		// Arrange
+		f := newTrackMCP(t)
+
+		// Act
+		result := f.call("create_track", map[string]string{"title": "Song"})
+
+		// Assert
+		require.True(t, result.IsError)
+		require.NotEmpty(t, result.Content)
+	})
+
+	t.Run("should reject a blank title", func(t *testing.T) {
+		// Arrange
+		f := newTrackMCP(t)
+
+		// Act
+		result := f.call("create_track", map[string]string{"title": " ", "artist": "Artist"})
+
+		// Assert
+		require.True(t, result.IsError)
+		require.NotEmpty(t, result.Content)
+	})
+}
+
+func TestStartTrackAudioUpload(t *testing.T) {
+	t.Run("should issue an upload URL for a draft track", func(t *testing.T) {
+		// Arrange
+		f := newTrackMCP(t)
+		created := f.call("create_track", map[string]string{"title": "Song", "artist": "Artist"})
+		trackID := created.StructuredContent.(map[string]any)["track_id"].(string)
+
+		// Act
+		result := f.call("start_track_audio_upload", map[string]string{"track_id": trackID, "filename": "song.wav"})
+
+		// Assert
+		require.False(t, result.IsError)
+		content := result.StructuredContent.(map[string]any)
+		require.Equal(t, trackID, content["track_id"])
+		require.NotEmpty(t, content["file_id"])
+		require.NotEmpty(t, content["upload_url"])
+		require.NotEmpty(t, content["expires_at"])
+	})
+
+	t.Run("should reject an unknown track", func(t *testing.T) {
+		// Arrange
+		f := newTrackMCP(t)
+
+		// Act
+		result := f.call("start_track_audio_upload", map[string]string{"track_id": "missing", "filename": "song.wav"})
+
+		// Assert
+		require.True(t, result.IsError)
+		require.NotEmpty(t, result.Content)
+	})
+
+	t.Run("should reject missing required arguments", func(t *testing.T) {
+		// Arrange
+		f := newTrackMCP(t)
+
+		// Act
+		result := f.call("start_track_audio_upload", map[string]string{"track_id": "track"})
+
+		// Assert
+		require.True(t, result.IsError)
+		require.NotEmpty(t, result.Content)
+	})
+}
+
+func TestConfirmTrackAudioUpload(t *testing.T) {
+	t.Run("should confirm uploaded audio and mark the track ready", func(t *testing.T) {
+		// Arrange
+		f := newTrackMCP(t)
+		created := f.call("create_track", map[string]string{"title": "Song", "artist": "Artist"})
+		trackID := created.StructuredContent.(map[string]any)["track_id"].(string)
+		started := f.call("start_track_audio_upload", map[string]string{"track_id": trackID, "filename": "song.wav"})
+		upload := started.StructuredContent.(map[string]any)
+		f.put(upload["upload_url"].(string), testkit.ValidWAV())
+
+		// Act
+		result := f.call("confirm_track_audio_upload", map[string]string{"track_id": trackID, "file_id": upload["file_id"].(string)})
+
+		// Assert
+		require.False(t, result.IsError, result.Content)
+		content := result.StructuredContent.(map[string]any)
+		require.Equal(t, trackID, content["track_id"])
+		require.Equal(t, "ready", content["state"])
+		require.Equal(t, "1", fmt.Sprint(content["duration_seconds"]))
+	})
+
+	t.Run("should reject confirmation before the file is uploaded", func(t *testing.T) {
+		// Arrange
+		f := newTrackMCP(t)
+		created := f.call("create_track", map[string]string{"title": "Song", "artist": "Artist"})
+		trackID := created.StructuredContent.(map[string]any)["track_id"].(string)
+		started := f.call("start_track_audio_upload", map[string]string{"track_id": trackID, "filename": "song.wav"})
+		fileID := started.StructuredContent.(map[string]any)["file_id"].(string)
+
+		// Act
+		result := f.call("confirm_track_audio_upload", map[string]string{"track_id": trackID, "file_id": fileID})
+
+		// Assert
+		require.True(t, result.IsError)
+		require.NotEmpty(t, result.Content)
+	})
+
+	t.Run("should reject missing required arguments", func(t *testing.T) {
+		// Arrange
+		f := newTrackMCP(t)
+
+		// Act
+		result := f.call("confirm_track_audio_upload", map[string]string{"track_id": "track"})
+
+		// Assert
+		require.True(t, result.IsError)
+		require.NotEmpty(t, result.Content)
+	})
+}

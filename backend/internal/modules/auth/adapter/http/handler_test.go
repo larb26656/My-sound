@@ -1,6 +1,6 @@
 // Module-level HTTP integration for login, refresh, and logout handler contracts.
 // These routes are public; no auth middleware is mounted here on an isolated database.
-// Protected API routes that require JWT or API key are covered in bootstrap tests (e.g. api_key_test.go).
+// Assembled-app coverage that login stays public lives in auth/app_test.go.
 package http_test
 
 import (

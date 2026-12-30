@@ -1,13 +1,19 @@
-package bootstrap_test
+package http_test
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/larb26656/My-sound/backend/internal/bootstrap"
+	"github.com/gin-gonic/gin"
+	radiohttp "github.com/larb26656/My-sound/backend/internal/modules/radio/adapter/http"
+	radiosqlite "github.com/larb26656/My-sound/backend/internal/modules/radio/adapter/sqlite"
+	"github.com/larb26656/My-sound/backend/internal/modules/radio/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/radio/service"
+	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
@@ -21,24 +27,18 @@ type radioStationData struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
-func withBearer(app *bootstrap.App, token string) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r.Header.Set("Authorization", "Bearer "+token)
-		app.Router.ServeHTTP(w, r)
-	})
+type radioHTTPFixture struct {
+	router *gin.Engine
+	repo   *radiosqlite.Repository
 }
 
-func newRadioApp(t *testing.T) (*bootstrap.App, http.Handler) {
+func newRadioRouter(t *testing.T) radioHTTPFixture {
 	t.Helper()
-	app := newTestApp(t, "test-secret")
-	t.Cleanup(app.Close)
-	return app, withBearer(app, "test-secret")
-}
-
-func newRadioClient(t *testing.T) http.Handler {
-	t.Helper()
-	_, client := newRadioApp(t)
-	return client
+	pool := testkit.NewDatabase(t)
+	repo := radiosqlite.NewRepository(pool)
+	router := httpx.NewRouter()
+	radiohttp.NewHandler(service.New(repo)).RegisterRoutes(router.Group("/api/v1/radio-stations"))
+	return radioHTTPFixture{router: router, repo: repo}
 }
 
 func radioStationIDs(stations []radioStationData) []string {
@@ -49,12 +49,12 @@ func radioStationIDs(stations []radioStationData) []string {
 	return ids
 }
 
-// pinRadioStation fixes the generated ID and creation time so ordering is deterministic.
-func pinRadioStation(t *testing.T, app *bootstrap.App, client http.Handler, id string, createdAt time.Time) {
+func persistRadioStation(t *testing.T, repo *radiosqlite.Repository, id string, createdAt time.Time) {
 	t.Helper()
-	created := createRadioStation(t, client, id, "https://radio.example.com/"+id)
-	_, err := app.Pool.Exec(`UPDATE radio_stations SET id = ?, created_at = ? WHERE id = ?`, id, createdAt.UnixNano(), created.ID)
-	require.NoError(t, err)
+	station := domain.RestoreRadioStation(domain.StoredRadioStation{
+		ID: id, Name: id, StreamURL: "https://radio.example.com/" + id, CreatedAt: createdAt,
+	})
+	require.NoError(t, repo.Create(context.Background(), station))
 }
 
 func radioStationBody(name, streamURL string) map[string]string {
@@ -114,7 +114,7 @@ var invalidRadioStationInputs = []struct {
 func TestCreateRadioStation(t *testing.T) {
 	t.Run("should save the station and return its details", func(t *testing.T) {
 		// Arrange
-		client := newRadioClient(t)
+		client := newRadioRouter(t).router
 
 		// Act
 		created := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
@@ -127,19 +127,8 @@ func TestCreateRadioStation(t *testing.T) {
 		require.Equal(t, []radioStationData{created}, listRadioStations(t, client))
 	})
 
-	t.Run("should reject the request when credentials are missing", func(t *testing.T) {
-		// Arrange
-		app, client := newRadioApp(t)
-
-		// Act
-		testkit.Request(t, app.Router, http.MethodPost, radioStationsPath, radioStationBody("Jazz FM", "https://radio.example.com/live"), http.StatusUnauthorized)
-
-		// Assert
-		require.Empty(t, listRadioStations(t, client))
-	})
-
 	t.Run("should reject invalid input", func(t *testing.T) {
-		client := newRadioClient(t)
+		client := newRadioRouter(t).router
 		for _, tc := range invalidRadioStationInputs {
 			t.Run(tc.name, func(t *testing.T) {
 				// Act
@@ -153,7 +142,7 @@ func TestCreateRadioStation(t *testing.T) {
 	})
 
 	t.Run("should accept absolute HTTP and HTTPS stream URLs", func(t *testing.T) {
-		client := newRadioClient(t)
+		client := newRadioRouter(t).router
 		for _, streamURL := range []string{
 			"http://radio.example.com/live",
 			"https://radio.example.com:8443/stream.mp3?token=a%2Fb&x=1",
@@ -182,7 +171,7 @@ func TestCreateRadioStation(t *testing.T) {
 
 	t.Run("should trim surrounding whitespace", func(t *testing.T) {
 		// Arrange
-		client := newRadioClient(t)
+		client := newRadioRouter(t).router
 
 		// Act
 		created := createRadioStation(t, client, "  Jazz FM ", " https://radio.example.com/live\n")
@@ -194,7 +183,7 @@ func TestCreateRadioStation(t *testing.T) {
 
 	t.Run("should allow duplicate names and stream URLs", func(t *testing.T) {
 		// Arrange
-		client := newRadioClient(t)
+		client := newRadioRouter(t).router
 		first := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
 
 		// Act
@@ -207,7 +196,7 @@ func TestCreateRadioStation(t *testing.T) {
 
 	t.Run("should save without contacting the stream", func(t *testing.T) {
 		// Arrange
-		client := newRadioClient(t)
+		client := newRadioRouter(t).router
 		var contacts atomic.Int32
 		stream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			contacts.Add(1)
@@ -227,7 +216,7 @@ func TestCreateRadioStation(t *testing.T) {
 func TestListRadioStations(t *testing.T) {
 	t.Run("should return an empty list when no stations exist", func(t *testing.T) {
 		// Arrange
-		client := newRadioClient(t)
+		client := newRadioRouter(t).router
 
 		// Act
 		stations := listRadioStations(t, client)
@@ -237,27 +226,16 @@ func TestListRadioStations(t *testing.T) {
 		require.Empty(t, stations)
 	})
 
-	t.Run("should reject the request when credentials are missing", func(t *testing.T) {
-		// Arrange
-		app, _ := newRadioApp(t)
-
-		// Act
-		failure := testkit.DecodeFailure(t, testkit.Request(t, app.Router, http.MethodGet, radioStationsPath, nil, http.StatusUnauthorized))
-
-		// Assert
-		require.Equal(t, "UNAUTHORIZED", failure.Code)
-	})
-
 	t.Run("should return the newest stations first", func(t *testing.T) {
 		// Arrange
-		app, client := newRadioApp(t)
+		fixture := newRadioRouter(t)
 		base := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-		pinRadioStation(t, app, client, "a", base)
-		pinRadioStation(t, app, client, "b", base.Add(2*time.Hour))
-		pinRadioStation(t, app, client, "c", base.Add(time.Hour))
+		persistRadioStation(t, fixture.repo, "a", base)
+		persistRadioStation(t, fixture.repo, "b", base.Add(2*time.Hour))
+		persistRadioStation(t, fixture.repo, "c", base.Add(time.Hour))
 
 		// Act
-		stations := listRadioStations(t, client)
+		stations := listRadioStations(t, fixture.router)
 
 		// Assert
 		require.Equal(t, []string{"b", "c", "a"}, radioStationIDs(stations))
@@ -265,14 +243,14 @@ func TestListRadioStations(t *testing.T) {
 
 	t.Run("should order by ID when creation times are equal", func(t *testing.T) {
 		// Arrange
-		app, client := newRadioApp(t)
+		fixture := newRadioRouter(t)
 		base := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 		for _, id := range []string{"c", "a", "b"} {
-			pinRadioStation(t, app, client, id, base)
+			persistRadioStation(t, fixture.repo, id, base)
 		}
 
 		// Act
-		stations := listRadioStations(t, client)
+		stations := listRadioStations(t, fixture.router)
 
 		// Assert
 		require.Equal(t, []string{"a", "b", "c"}, radioStationIDs(stations))
@@ -280,7 +258,7 @@ func TestListRadioStations(t *testing.T) {
 
 	t.Run("should return the next page when a cursor is supplied", func(t *testing.T) {
 		// Arrange
-		client := newRadioClient(t)
+		client := newRadioRouter(t).router
 		first := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/jazz")
 		second := createRadioStation(t, client, "Ambient FM", "https://radio.example.com/ambient")
 
@@ -299,19 +277,19 @@ func TestListRadioStations(t *testing.T) {
 
 	t.Run("should continue after stations that share a creation time", func(t *testing.T) {
 		// Arrange
-		app, client := newRadioApp(t)
+		fixture := newRadioRouter(t)
 		base := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 		for _, id := range []string{
 			"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
 			"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
 			"cccccccc-cccc-cccc-cccc-cccccccccccc",
 		} {
-			pinRadioStation(t, app, client, id, base)
+			persistRadioStation(t, fixture.repo, id, base)
 		}
 
 		// Act
-		one := testkit.Decode[radioStationPage](t, testkit.Request(t, client, http.MethodGet, radioStationsPath+"?pageSize=1", nil, http.StatusOK))
-		rest := testkit.Decode[radioStationPage](t, testkit.Request(t, client, http.MethodGet, radioStationsPath+"?pageSize=2&cursor="+one.Meta.NextCursor, nil, http.StatusOK))
+		one := testkit.Decode[radioStationPage](t, testkit.Request(t, fixture.router, http.MethodGet, radioStationsPath+"?pageSize=1", nil, http.StatusOK))
+		rest := testkit.Decode[radioStationPage](t, testkit.Request(t, fixture.router, http.MethodGet, radioStationsPath+"?pageSize=2&cursor="+one.Meta.NextCursor, nil, http.StatusOK))
 
 		// Assert
 		require.Equal(t, []string{"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"}, radioStationIDs(one.Data))
@@ -321,7 +299,7 @@ func TestListRadioStations(t *testing.T) {
 
 	t.Run("should reject an invalid cursor", func(t *testing.T) {
 		// Arrange
-		client := newRadioClient(t)
+		client := newRadioRouter(t).router
 
 		// Act
 		failure := testkit.DecodeFailure(t, testkit.Request(t, client, http.MethodGet, radioStationsPath+"?cursor=invalid", nil, http.StatusBadRequest))
@@ -332,28 +310,13 @@ func TestListRadioStations(t *testing.T) {
 
 	t.Run("should reject an invalid page size", func(t *testing.T) {
 		// Arrange
-		client := newRadioClient(t)
+		client := newRadioRouter(t).router
 
 		// Act
 		failure := testkit.DecodeFailure(t, testkit.Request(t, client, http.MethodGet, radioStationsPath+"?pageSize=0", nil, http.StatusBadRequest))
 
 		// Assert
 		require.Equal(t, "VALIDATION", failure.Code)
-	})
-
-	t.Run("should share the list across authenticated credentials", func(t *testing.T) {
-		// Arrange
-		app, apiKeyClient := newRadioApp(t)
-		login := testkit.DecodeSuccess[struct {
-			AccessToken string `json:"access_token"`
-		}](t, testkit.Request(t, app.Router, http.MethodPost, "/api/v1/auth/login", map[string]string{"username": "admin", "password": "secret"}, http.StatusOK))
-		created := createRadioStation(t, withBearer(app, login.AccessToken), "Jazz FM", "https://radio.example.com/live")
-
-		// Act
-		stations := listRadioStations(t, apiKeyClient)
-
-		// Assert
-		require.Equal(t, []radioStationData{created}, stations)
 	})
 }
 
@@ -362,7 +325,7 @@ func radioStationPath(id string) string { return radioStationsPath + "/" + id }
 func TestEditRadioStation(t *testing.T) {
 	t.Run("should save the new details and keep the ID and creation time", func(t *testing.T) {
 		// Arrange
-		client := newRadioClient(t)
+		client := newRadioRouter(t).router
 		created := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
 
 		// Act
@@ -374,20 +337,8 @@ func TestEditRadioStation(t *testing.T) {
 		require.Equal(t, []radioStationData{want}, listRadioStations(t, client))
 	})
 
-	t.Run("should reject the request when credentials are missing", func(t *testing.T) {
-		// Arrange
-		app, client := newRadioApp(t)
-		created := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
-
-		// Act
-		testkit.Request(t, app.Router, http.MethodPut, radioStationPath(created.ID), radioStationBody("Late Jazz", "https://radio.example.com/new"), http.StatusUnauthorized)
-
-		// Assert
-		require.Equal(t, []radioStationData{created}, listRadioStations(t, client))
-	})
-
 	t.Run("should reject invalid input and keep the saved station", func(t *testing.T) {
-		client := newRadioClient(t)
+		client := newRadioRouter(t).router
 		created := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
 		for _, tc := range invalidRadioStationInputs {
 			t.Run(tc.name, func(t *testing.T) {
@@ -403,7 +354,7 @@ func TestEditRadioStation(t *testing.T) {
 
 	t.Run("should allow the name and stream URL of another station", func(t *testing.T) {
 		// Arrange
-		client := newRadioClient(t)
+		client := newRadioRouter(t).router
 		first := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
 		second := createRadioStation(t, client, "Ambient FM", "https://radio.example.com/ambient")
 
@@ -418,7 +369,7 @@ func TestEditRadioStation(t *testing.T) {
 
 	t.Run("should return not found when the station does not exist", func(t *testing.T) {
 		// Arrange
-		client := newRadioClient(t)
+		client := newRadioRouter(t).router
 
 		// Act
 		failure := testkit.DecodeFailure(t, testkit.Request(t, client, http.MethodPut, radioStationPath("missing"), radioStationBody("Jazz FM", "https://radio.example.com/live"), http.StatusNotFound))
@@ -432,7 +383,7 @@ func TestEditRadioStation(t *testing.T) {
 func TestDeleteRadioStation(t *testing.T) {
 	t.Run("should remove only the given station", func(t *testing.T) {
 		// Arrange
-		client := newRadioClient(t)
+		client := newRadioRouter(t).router
 		removed := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
 		kept := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
 
@@ -443,21 +394,9 @@ func TestDeleteRadioStation(t *testing.T) {
 		require.Equal(t, []radioStationData{kept}, listRadioStations(t, client))
 	})
 
-	t.Run("should reject the request when credentials are missing", func(t *testing.T) {
-		// Arrange
-		app, client := newRadioApp(t)
-		created := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
-
-		// Act
-		testkit.Request(t, app.Router, http.MethodDelete, radioStationPath(created.ID), nil, http.StatusUnauthorized)
-
-		// Assert
-		require.Equal(t, []radioStationData{created}, listRadioStations(t, client))
-	})
-
 	t.Run("should return not found when the station does not exist", func(t *testing.T) {
 		// Arrange
-		client := newRadioClient(t)
+		client := newRadioRouter(t).router
 
 		// Act
 		failure := testkit.DecodeFailure(t, testkit.Request(t, client, http.MethodDelete, radioStationPath("missing"), nil, http.StatusNotFound))
