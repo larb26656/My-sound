@@ -1,32 +1,21 @@
 {
     "components": {
         "schemas": {
-            "github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type": {
-                "enum": [
-                    "album",
-                    "show"
-                ],
-                "type": "string",
-                "x-enum-varnames": [
-                    "Album",
-                    "Show"
-                ]
-            },
-            "github_com_larb26656_My-sound_backend_internal_modules_library_track_domain.State": {
-                "enum": [
-                    "draft",
-                    "ready"
-                ],
-                "type": "string",
-                "x-enum-varnames": [
-                    "Draft",
-                    "Ready"
-                ]
-            },
-            "github_com_larb26656_My-sound_backend_internal_modules_track_api.PlaylistTrack": {
+            "github_com_larb26656_My-sound_backend_internal_modules_library_api.PlaylistTrack": {
                 "properties": {
                     "artist": {
                         "type": "string"
+                    },
+                    "collection": {
+                        "description": "Collection is the Track's Album or Show, or null when it has none.",
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_api.PlaylistTrackCollection"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     },
                     "cover_url": {
                         "description": "The Track's own cover.",
@@ -56,6 +45,42 @@
                     }
                 },
                 "type": "object"
+            },
+            "github_com_larb26656_My-sound_backend_internal_modules_library_api.PlaylistTrackCollection": {
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type": {
+                "enum": [
+                    "album",
+                    "show"
+                ],
+                "type": "string",
+                "x-enum-varnames": [
+                    "Album",
+                    "Show"
+                ]
+            },
+            "github_com_larb26656_My-sound_backend_internal_modules_library_track_domain.State": {
+                "enum": [
+                    "draft",
+                    "ready"
+                ],
+                "type": "string",
+                "x-enum-varnames": [
+                    "Draft",
+                    "Ready"
+                ]
             },
             "github_com_larb26656_My-sound_backend_internal_platform_http.ErrorBody": {
                 "properties": {
@@ -865,7 +890,7 @@
                     },
                     "tracks": {
                         "items": {
-                            "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_track_api.PlaylistTrack"
+                            "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_api.PlaylistTrack"
                         },
                         "type": "array",
                         "uniqueItems": false

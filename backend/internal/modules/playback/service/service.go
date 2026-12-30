@@ -5,20 +5,20 @@ import (
 	"fmt"
 	"time"
 
+	libraryapi "github.com/larb26656/My-sound/backend/internal/modules/library/api"
 	"github.com/larb26656/My-sound/backend/internal/modules/playback/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/playback/repository"
-	trackapi "github.com/larb26656/My-sound/backend/internal/modules/track/api"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 )
 
 type Service struct {
 	repo   repository.Repository
-	tracks trackapi.Tracks
+	tracks libraryapi.Tracks
 	tx     database.Transactor
 }
 
-func New(repo repository.Repository, tracks trackapi.Tracks, tx database.Transactor) *Service {
+func New(repo repository.Repository, tracks libraryapi.Tracks, tx database.Transactor) *Service {
 	return &Service{repo: repo, tracks: tracks, tx: tx}
 }
 

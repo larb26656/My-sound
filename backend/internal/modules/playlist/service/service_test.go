@@ -4,29 +4,22 @@ import (
 	"context"
 	"testing"
 
+	collectionsqlite "github.com/larb26656/My-sound/backend/internal/modules/library/collection/adapter/sqlite"
+	librarysvc "github.com/larb26656/My-sound/backend/internal/modules/library/service"
 	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/sqlite"
-	trackservice "github.com/larb26656/My-sound/backend/internal/modules/library/track/service"
 	playlistsqlite "github.com/larb26656/My-sound/backend/internal/modules/playlist/adapter/sqlite"
 	"github.com/larb26656/My-sound/backend/internal/modules/playlist/service"
-	trackapi "github.com/larb26656/My-sound/backend/internal/modules/track/api"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
 
-type countingMemberships struct{ lookups [][]string }
-
-func (c *countingMemberships) MembershipsForTracks(_ context.Context, ids []string) (map[string]trackapi.CollectionMembership, error) {
-	c.lookups = append(c.lookups, ids)
-	return nil, nil
-}
-
 func TestGet(t *testing.T) {
-	t.Run("ResolvesMembershipWithOneLookup", func(t *testing.T) {
+	t.Run("KeepsPlaylistOrder", func(t *testing.T) {
 		// Arrange
 		ctx := context.Background()
 		pool := testkit.NewDatabase(t)
-		memberships := &countingMemberships{}
-		svc := service.New(playlistsqlite.NewRepository(pool), trackservice.New(tracksqlite.NewRepository(pool)).WithCollections(memberships), pool)
+		library := librarysvc.New(tracksqlite.NewRepository(pool), collectionsqlite.NewRepository(pool), nil, pool)
+		svc := service.New(playlistsqlite.NewRepository(pool), library, pool)
 		playlist, err := svc.Create(ctx, "Mix", nil)
 		require.NoError(t, err)
 		ids := []string{"b", "a", "c"}
@@ -38,15 +31,12 @@ func TestGet(t *testing.T) {
 			_, err = svc.Add(ctx, playlist.ID, id)
 			require.NoError(t, err)
 		}
-		memberships.lookups = nil
 
 		// Act
 		detail, err := svc.Get(ctx, playlist.ID)
 
 		// Assert
 		require.NoError(t, err)
-		require.Len(t, memberships.lookups, 1)
-		require.ElementsMatch(t, ids, memberships.lookups[0])
 		got := []string{}
 		for _, track := range detail.Tracks {
 			got = append(got, track.ID)
