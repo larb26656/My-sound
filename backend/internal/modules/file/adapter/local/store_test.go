@@ -247,6 +247,7 @@ func TestReadableLayout(t *testing.T) {
 	t.Run("stages a previously stored hashed object", func(t *testing.T) {
 		s, file, root := fixture(t)
 		sum := sha256.Sum256([]byte(strconv.Itoa(len(file.Location.Bucket)) + ":" + file.Location.Bucket + file.Location.ObjectKey))
+		require.NoError(t, os.MkdirAll(filepath.Join(root, "objects"), 0o700))
 		require.NoError(t, os.WriteFile(filepath.Join(root, "objects", hex.EncodeToString(sum[:])), []byte("legacy"), 0o600))
 		require.NoError(t, s.Stage(context.Background(), file.Location))
 		got, err := os.ReadFile(filepath.Join(root, "staging", file.Location.FileID))
@@ -254,20 +255,36 @@ func TestReadableLayout(t *testing.T) {
 		require.Equal(t, "legacy", string(got))
 		require.NoError(t, s.Stage(context.Background(), file.Location))
 	})
-	t.Run("opens previously stored hashed objects", func(t *testing.T) {
+	t.Run("reads a current file from the readable layout", func(t *testing.T) {
 		s, file, root := fixture(t)
+		u := putURL(t, s, file)
+		require.Equal(t, http.StatusCreated, request(s, http.MethodPut, u, strings.NewReader("audio")).Code)
+		published := file.Location
+		published.ObjectKey = "music/published.mp3"
+		require.NoError(t, s.Publish(context.Background(), file.Location, published))
+		file.Location = published
 		file.State = domain.Ready
-		sum := sha256.Sum256([]byte(strconv.Itoa(len(file.Location.Bucket)) + ":" + file.Location.Bucket + file.Location.ObjectKey))
-		require.NoError(t, os.WriteFile(filepath.Join(root, "objects", hex.EncodeToString(sum[:])), []byte("legacy"), 0o600))
 		opened, err := s.Open(context.Background(), file.Location)
 		require.NoError(t, err)
 		defer func() { _ = opened.Close() }()
 		data, err := io.ReadAll(opened)
 		require.NoError(t, err)
-		require.Equal(t, "legacy", string(data))
+		require.Equal(t, "audio", string(data))
+		require.Equal(t, "audio", request(s, http.MethodGet, "/media/"+file.Location.FileID, nil).Body.String())
+		_, err = os.Stat(filepath.Join(root, "public", "music", "published.mp3"))
+		require.NoError(t, err)
+	})
+	t.Run("does not open a hashed object as a current file", func(t *testing.T) {
+		s, file, root := fixture(t)
+		file.State = domain.Ready
+		sum := sha256.Sum256([]byte(strconv.Itoa(len(file.Location.Bucket)) + ":" + file.Location.Bucket + file.Location.ObjectKey))
+		require.NoError(t, os.MkdirAll(filepath.Join(root, "objects"), 0o700))
+		require.NoError(t, os.WriteFile(filepath.Join(root, "objects", hex.EncodeToString(sum[:])), []byte("legacy"), 0o600))
+		_, err := s.Open(context.Background(), file.Location)
+		require.ErrorIs(t, err, repository.ErrObjectNotFound)
 		public, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, Public: true})
 		require.NoError(t, err)
-		require.Equal(t, "legacy", request(s, http.MethodGet, public.URL, nil).Body.String())
+		require.Equal(t, http.StatusNotFound, request(s, http.MethodGet, public.URL, nil).Code)
 	})
 }
 

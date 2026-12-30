@@ -48,9 +48,7 @@ func wireDependencies(ctx context.Context, cfg Config, pool *database.Pool) (dep
 	})
 
 	fileRepo := filesqlite.NewRepository(pool)
-	// New uploads use public and private. Old bucket names stay registered so
-	// in-flight signed URLs and any leftover hashed objects remain usable.
-	buckets := map[string]bool{"public": true, "private": false, "covers": true, "track-audio": false}
+	buckets := map[string]bool{"public": true, "private": false}
 	root := cfg.FileStorageRoot
 	if root == "" {
 		root = filepath.Join(filepath.Dir(cfg.DatabasePath), "files")

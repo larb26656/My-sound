@@ -188,13 +188,13 @@ func TestMigrateExisting(t *testing.T) {
 			ActualSize:        11,
 			Contents:          []byte("legacy-audio"),
 		})
-		read, err := f.service.GetReadURL(context.Background(), api.GetReadURLInput{FileID: fileID})
+		read, err := f.store.CreateReadURL(context.Background(), repository.ReadURLInput{
+			File:      repository.FileLocation{FileID: fileID, Bucket: "track-audio", ObjectKey: objectKey},
+			ExpiresAt: time.Now().Add(time.Hour),
+		})
 		require.NoError(t, err)
 		parsed, err := url.Parse(read.URL)
 		require.NoError(t, err)
-		before := httptest.NewRecorder()
-		f.store.ServeHTTP(before, httptest.NewRequest(http.MethodGet, read.URL, nil))
-		require.Equal(t, http.StatusOK, before.Code, before.Body.String())
 
 		// Act
 		require.NoError(t, f.service.MigrateExisting(context.Background()))
@@ -266,7 +266,7 @@ func TestMigrateExisting(t *testing.T) {
 			VerifiedMediaType: "image/webp", ActualSize: 6, Contents: []byte("second"),
 		})
 		failing := &failOncePublishStore{Store: f.store, failID: secondID}
-		svc, err := New(filesqlite.NewRepository(f.db), failing, Config{Buckets: map[string]bool{"public": true, "private": false, "covers": true, "track-audio": false}})
+		svc, err := New(filesqlite.NewRepository(f.db), failing, Config{Buckets: map[string]bool{"public": true, "private": false}})
 		require.NoError(t, err)
 
 		// Act
@@ -345,6 +345,79 @@ func TestMigrateExisting(t *testing.T) {
 		_, err = os.Stat(filepath.Join(f.root, "public", "tracks", "track-1", "cover", "deleted-1.webp"))
 		require.NoError(t, err)
 	})
+
+	t.Run("should keep hashed objects when migration is interrupted", func(t *testing.T) {
+		// Arrange
+		f := newMigrateFixture(t)
+		firstID := "cccccccc-cccc-cccc-cccc-cccccccccccc"
+		secondID := "dddddddd-dddd-dddd-dddd-dddddddddddd"
+		firstKey := "tracks/track-1/cover/cover-keep-a"
+		secondKey := "tracks/track-2/cover/cover-keep-b"
+		seedLegacyFile(t, f, legacyFile{
+			ID: firstID, Bucket: "covers", ObjectKey: firstKey,
+			OriginalName: "cover.webp", AllowedMediaTypes: `["image/webp"]`, State: "ready",
+			VerifiedMediaType: "image/webp", ActualSize: 5, Contents: []byte("first"),
+		})
+		seedLegacyFile(t, f, legacyFile{
+			ID: secondID, Bucket: "covers", ObjectKey: secondKey,
+			OriginalName: "cover.webp", AllowedMediaTypes: `["image/webp"]`, State: "ready",
+			VerifiedMediaType: "image/webp", ActualSize: 6, Contents: []byte("second"),
+		})
+		failing := &failOncePublishStore{Store: f.store, failID: secondID}
+		svc, err := New(filesqlite.NewRepository(f.db), failing, Config{Buckets: map[string]bool{"public": true, "private": false}})
+		require.NoError(t, err)
+
+		// Act
+		err = svc.MigrateExisting(context.Background())
+
+		// Assert
+		require.Error(t, err)
+		hashed, err := os.ReadFile(hashedObjectPath(f.root, "covers", secondKey))
+		require.NoError(t, err)
+		require.Equal(t, []byte("second"), hashed)
+
+		require.NoError(t, svc.MigrateExisting(context.Background()))
+		_, err = os.Stat(hashedObjectPath(f.root, "covers", firstKey))
+		require.ErrorIs(t, err, os.ErrNotExist)
+		_, err = os.Stat(hashedObjectPath(f.root, "covers", secondKey))
+		require.ErrorIs(t, err, os.ErrNotExist)
+		got, err := os.ReadFile(filepath.Join(f.root, "public", "tracks", "track-2", "cover", "cover-keep-b.webp"))
+		require.NoError(t, err)
+		require.Equal(t, []byte("second"), got)
+	})
+
+	t.Run("should remove leftover hashed objects after a successful migration", func(t *testing.T) {
+		// Arrange
+		f := newMigrateFixture(t)
+		fileID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+		objectKey := "tracks/track-1/cover/cover-clean"
+		seedLegacyFile(t, f, legacyFile{
+			ID: fileID, Bucket: "covers", ObjectKey: objectKey,
+			OriginalName: "cover.webp", AllowedMediaTypes: `["image/webp"]`, State: "ready",
+			VerifiedMediaType: "image/webp", ActualSize: 12, Contents: []byte("legacy-cover"),
+		})
+		hashed := hashedObjectPath(f.root, "covers", objectKey)
+		_, err := os.Stat(hashed)
+		require.NoError(t, err)
+
+		// Act
+		err = f.service.MigrateExisting(context.Background())
+
+		// Assert
+		require.NoError(t, err)
+		_, err = os.Stat(hashed)
+		require.ErrorIs(t, err, os.ErrNotExist)
+		opened, err := f.service.Open(context.Background(), fileID)
+		require.NoError(t, err)
+		defer func() { _ = opened.Close() }()
+		body, err := io.ReadAll(opened)
+		require.NoError(t, err)
+		require.Equal(t, []byte("legacy-cover"), body)
+		legacy := httptest.NewRecorder()
+		f.store.ServeHTTP(legacy, httptest.NewRequest(http.MethodGet, "/media/"+fileID, nil))
+		require.Equal(t, http.StatusOK, legacy.Code)
+		require.Equal(t, "legacy-cover", legacy.Body.String())
+	})
 }
 
 type failOncePublishStore struct {
@@ -385,7 +458,7 @@ func newMigrateFixture(t *testing.T) migrateFixture {
 	db := testkit.NewDatabase(t)
 	repo := filesqlite.NewRepository(db)
 	root := t.TempDir()
-	buckets := map[string]bool{"public": true, "private": false, "covers": true, "track-audio": false}
+	buckets := map[string]bool{"public": true, "private": false}
 	store, err := local.NewWithLookups(root, local.LookupFromRepository(repo, buckets), local.LocationLookupFromRepository(repo, buckets), "")
 	require.NoError(t, err)
 	svc, err := New(repo, store, Config{Buckets: buckets})
@@ -401,7 +474,11 @@ func seedLegacyFile(t *testing.T, f migrateFixture, file legacyFile) {
 	if file.Contents == nil {
 		return
 	}
-	sum := sha256.Sum256([]byte(strconv.Itoa(len(file.Bucket)) + ":" + file.Bucket + file.ObjectKey))
 	require.NoError(t, os.MkdirAll(filepath.Join(f.root, "objects"), 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(f.root, "objects", hex.EncodeToString(sum[:])), file.Contents, 0o600))
+	require.NoError(t, os.WriteFile(hashedObjectPath(f.root, file.Bucket, file.ObjectKey), file.Contents, 0o600))
+}
+
+func hashedObjectPath(root, bucket, objectKey string) string {
+	sum := sha256.Sum256([]byte(strconv.Itoa(len(bucket)) + ":" + bucket + objectKey))
+	return filepath.Join(root, "objects", hex.EncodeToString(sum[:]))
 }

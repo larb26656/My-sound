@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
@@ -66,11 +67,17 @@ func TestStartupMigratesExistingFiles(t *testing.T) {
 	require.NoError(t, err)
 
 	repo := filesqlite.NewRepository(seed)
-	legacyStore, err := filelocal.New(storageRoot, filelocal.LookupFromRepository(repo, map[string]bool{"covers": true, "track-audio": false, "public": true, "private": false}))
+	legacyStore, err := filelocal.New(storageRoot, filelocal.LookupFromRepository(repo, map[string]bool{"public": true, "private": false}))
 	require.NoError(t, err)
 	signedAudio, err := legacyStore.CreateReadURL(context.Background(), repository.ReadURLInput{
 		File:      repository.FileLocation{FileID: audioID, Bucket: "track-audio", ObjectKey: audioKey},
 		ExpiresAt: time.Now().Add(time.Hour),
+	})
+	require.NoError(t, err)
+	pendingPut, err := legacyStore.CreatePutURL(context.Background(), repository.PutURLInput{
+		File:      repository.FileLocation{FileID: pendingID, Bucket: "covers", ObjectKey: pendingKey},
+		ExpiresAt: time.Now().Add(time.Hour),
+		ByteLimit: 5 << 20,
 	})
 	require.NoError(t, err)
 	require.NoError(t, seed.Close())
@@ -113,6 +120,11 @@ func TestStartupMigratesExistingFiles(t *testing.T) {
 		require.NoError(t, err)
 		_, err = os.Stat(filepath.Join(storageRoot, "public", filepath.FromSlash(trackCoverKey+".webp")))
 		require.NoError(t, err)
+		entries, err := os.ReadDir(filepath.Join(storageRoot, "objects"))
+		if !os.IsNotExist(err) {
+			require.NoError(t, err)
+			require.Empty(t, entries)
+		}
 	})
 
 	t.Run("should preserve library relationships and keep files accessible", func(t *testing.T) {
@@ -171,6 +183,18 @@ func TestStartupMigratesExistingFiles(t *testing.T) {
 		require.Equal(t, "public", bucket)
 		require.Equal(t, pendingKey, objectKey)
 		require.Equal(t, "pending", state)
+
+		image, err := base64.StdEncoding.DecodeString(coverWebP)
+		require.NoError(t, err)
+		put := httptest.NewRecorder()
+		app.Router.ServeHTTP(put, httptest.NewRequest(http.MethodPut, pendingPut, bytes.NewReader(image)))
+		require.Equal(t, http.StatusCreated, put.Code, put.Body.String())
+		confirm := request(http.MethodPost, "/api/v1/tracks/"+trackID+"/cover/uploads/"+pendingID+"/confirm", true)
+		require.Equal(t, http.StatusOK, confirm.Code, confirm.Body.String())
+		require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT bucket, object_key, state FROM files WHERE id = ?`, pendingID).Scan(&bucket, &objectKey, &state))
+		require.Equal(t, "public", bucket)
+		require.Equal(t, pendingKey+".webp", objectKey)
+		require.Equal(t, "ready", state)
 	})
 }
 

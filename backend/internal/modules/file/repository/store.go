@@ -39,6 +39,11 @@ type Store interface {
 	// Delete removes stored bytes. Deleting an absent object succeeds. The caller
 	// must coordinate cleanup with URL expiry and active uploads.
 	Delete(ctx context.Context, file FileLocation) error
+
+	// DiscardHashedObjects removes leftover hashed objects after every File has
+	// moved to the readable layout. Callers must not invoke this while a File
+	// still depends on a hashed object.
+	DiscardHashedObjects(ctx context.Context) error
 }
 
 // FileLocation identifies a File and its reserved storage location.

@@ -77,9 +77,6 @@ func NewWithLookups(root string, lookup Lookup, lookupLocation LocationLookup, a
 	if err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(filepath.Join(root, "objects"), 0o700); err != nil {
-		return nil, fmt.Errorf("create storage directory: %w", err)
-	}
 	if err := os.MkdirAll(filepath.Join(root, "staging"), 0o700); err != nil {
 		return nil, fmt.Errorf("create staging directory: %w", err)
 	}
@@ -230,6 +227,17 @@ func (s *Store) readablePath(file repository.FileLocation) (string, error) {
 }
 
 func (s *Store) existingPath(file repository.FileLocation) (string, error) {
+	return s.findPath(file, false)
+}
+
+func (s *Store) migrationPath(file repository.FileLocation) (string, error) {
+	return s.findPath(file, true)
+}
+
+func (s *Store) findPath(file repository.FileLocation, includeHashed bool) (string, error) {
+	if !validLocation(file) {
+		return "", errors.New("invalid file location")
+	}
 	candidates := make([]string, 0, 3)
 	if path, err := s.readablePath(file); err == nil {
 		candidates = append(candidates, path)
@@ -237,10 +245,12 @@ func (s *Store) existingPath(file repository.FileLocation) (string, error) {
 	if path, err := s.stagingPath(file); err == nil {
 		candidates = append(candidates, path)
 	}
-	if path, err := s.hashedPath(file); err == nil {
-		candidates = append(candidates, path)
-	} else {
-		return "", err
+	if includeHashed {
+		if path, err := s.hashedPath(file); err == nil {
+			candidates = append(candidates, path)
+		} else {
+			return "", err
+		}
 	}
 	for _, path := range candidates {
 		if _, err := os.Stat(path); err == nil {
@@ -340,7 +350,7 @@ func (s *Store) Stage(ctx context.Context, file repository.FileLocation) error {
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("stat staged object: %w", err)
 	}
-	src, err := s.existingPath(file)
+	src, err := s.migrationPath(file)
 	if errors.Is(err, repository.ErrObjectNotFound) {
 		return nil
 	}
@@ -360,6 +370,34 @@ func (s *Store) Stage(ctx context.Context, file repository.FileLocation) error {
 			return nil
 		}
 		return fmt.Errorf("stage object: %w", err)
+	}
+	return nil
+}
+
+func (s *Store) DiscardHashedObjects(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	dir := filepath.Join(s.root, "objects")
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("list hashed objects: %w", err)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		if err := os.Remove(filepath.Join(dir, entry.Name())); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("discard hashed object: %w", err)
+		}
 	}
 	return nil
 }
@@ -671,7 +709,7 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request, file File) {
 		return
 	}
 	w.Header().Set("Content-Type", file.MediaType)
-	if file.Public && (file.Location.Bucket == "public" || file.Location.Bucket == "covers") {
+	if file.Public && file.Location.Bucket == "public" {
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 	}
 	http.ServeContent(w, r, "", info.ModTime(), f)

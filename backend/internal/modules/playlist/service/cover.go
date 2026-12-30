@@ -33,7 +33,7 @@ func (s *Service) ConfirmCoverUpload(ctx context.Context, id, fileID string) (*d
 			return err
 		}
 		prefix := "playlists/" + id + "/cover/"
-		if (loc.Bucket != "public" && loc.Bucket != "covers") || !strings.HasPrefix(loc.ObjectKey, prefix) || strings.Contains(strings.TrimPrefix(loc.ObjectKey, prefix), "/") {
+		if loc.Bucket != "public" || !strings.HasPrefix(loc.ObjectKey, prefix) || strings.Contains(strings.TrimPrefix(loc.ObjectKey, prefix), "/") {
 			return apperr.InvalidInput.New("File does not belong to playlist")
 		}
 		result, err := s.files.Confirm(ctx, fileID)

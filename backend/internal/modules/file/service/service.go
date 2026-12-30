@@ -100,7 +100,9 @@ var legacyBuckets = map[string]string{
 
 // MigrateExisting copies hashed objects onto the readable public and private
 // layout and updates File metadata. The operation is idempotent: Files already
-// on public or private buckets are left unchanged.
+// on public or private buckets are left unchanged. After every legacy File has
+// moved, leftover hashed objects are discarded. An interrupted run leaves those
+// hashed objects in place so a retry can finish the migration.
 func (s *Service) MigrateExisting(ctx context.Context) error {
 	files, err := s.repo.ListByBuckets(ctx, []string{"covers", "track-audio"})
 	if err != nil {
@@ -110,6 +112,9 @@ func (s *Service) MigrateExisting(ctx context.Context) error {
 		if err := s.migrateFile(ctx, file); err != nil {
 			return fmt.Errorf("migrate file %s: %w", file.ID(), err)
 		}
+	}
+	if err := s.store.DiscardHashedObjects(ctx); err != nil {
+		return fmt.Errorf("discard hashed objects: %w", err)
 	}
 	return nil
 }

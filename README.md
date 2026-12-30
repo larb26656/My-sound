@@ -68,9 +68,15 @@ The backend reads environment variables; defaults are in [backend/.env.example](
 
 Vite environment variables are applied when building the frontend; they are not container runtime settings.
 
+### Local file storage
+
+The local adapter stores files under `MY_SOUND_FILE_STORAGE_ROOT` in Buckets named `public` and `private`. Track audio is private. Track, Playlist, and Collection covers are public. Ready objects use a readable hierarchy such as `public/tracks/<track-id>/cover/<file-id>.webp` and `private/tracks/<track-id>/audio/<file-id>.mp3`. Pending uploads stay in a staging area until confirmation publishes the verified extension.
+
+At startup, My Sound migrates Files that still use the former `covers` and `track-audio` Buckets and hashed object names onto this layout. The migration is recoverable: an interrupted run keeps the hashed objects until a retry finishes, then leftover hashed objects are discarded.
+
 ### Local media URLs and `APP_URL`
 
-Leave `APP_URL` unset for local development. The backend then issues origin-relative read URLs such as `/media/public/tracks/<track-id>/cover/<file-id>.webp` for public covers and `/media/private/tracks/<track-id>/audio/<file-id>.mp3?expires=...&signature=...` for private audio. Upload URLs stay on `/media/<fileID>`. Previously issued File ID URLs, including unexpired signed URLs, continue to work. Same-origin serving and the Vite `/media` proxy both work with those URLs.
+Leave `APP_URL` unset for local development. The backend then issues origin-relative read URLs such as `/media/public/tracks/<track-id>/cover/<file-id>.webp` for public covers and `/media/private/tracks/<track-id>/audio/<file-id>.mp3?expires=...&signature=...` for private audio. The storage adapter owns those URLs. Upload URLs stay on `/media/<fileID>`. Previously issued File ID URLs, including unexpired signed URLs, continue to work. Same-origin serving and the Vite `/media` proxy both work with those URLs.
 
 Set `APP_URL` to the URL clients use to reach the app when generated links must be absolute, for example behind a reverse proxy:
 

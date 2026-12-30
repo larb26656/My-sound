@@ -26,19 +26,19 @@ A self-contained unit under `backend/internal/modules/` with `api`, `domain`, `r
 
 ## Bucket
 
-A named collection of stored files that share a read access policy.
+A named collection of stored files that share a read access policy. My Sound uses the `public` and `private` Buckets.
 
 ## Object Key
 
-The identifier chosen by the feature module for a storage location within a **Bucket**. The **Bucket** and **Object Key** together identify the location.
+The identifier chosen by the feature module for a storage location within a **Bucket**. The **Bucket** and **Object Key** together identify the location. Ready **Files** use Object Keys that include a verified extension.
 
 ## Public Bucket
 
-A **Bucket** whose files anyone can read using their public URLs.
+The `public` **Bucket**, whose files anyone can read using their public URLs.
 
 ## Private Bucket
 
-A **Bucket** whose files require a valid **Presigned Get URL** for a direct read.
+The `private` **Bucket**, whose files require a valid **Presigned Get URL** for a direct read.
 
 ## Presigned Put URL
 

@@ -2,16 +2,13 @@ package bootstrap_test
 
 import (
 	"bytes"
-	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
-	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -200,14 +197,13 @@ func TestReadyFilesPublishReadablePaths(t *testing.T) {
 	})
 }
 
-func TestHashedObjectsRemainReadable(t *testing.T) {
+func TestCurrentFilesUseReadableLayout(t *testing.T) {
 	app, storageRoot := newTestAppWithStorage(t, "test-secret")
 	defer app.Close()
 	fileID := "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
-	bucket, objectKey := "covers", "tracks/legacy/cover/old"
-	sum := sha256.Sum256([]byte(strconv.Itoa(len(bucket)) + ":" + bucket + objectKey))
-	require.NoError(t, os.MkdirAll(filepath.Join(storageRoot, "objects"), 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(storageRoot, "objects", hex.EncodeToString(sum[:])), []byte("legacy-cover"), 0o600))
+	bucket, objectKey := "public", "tracks/legacy/cover/old.webp"
+	require.NoError(t, os.MkdirAll(filepath.Join(storageRoot, "public", "tracks", "legacy", "cover"), 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(storageRoot, "public", "tracks", "legacy", "cover", "old.webp"), []byte("legacy-cover"), 0o600))
 	_, err := app.Pool.ExecContext(t.Context(), `INSERT INTO files(id,bucket,object_key,original_name,allowed_media_types,byte_limit,state,created_at,confirmation_deadline,verified_media_type,actual_size) VALUES(?,?,?,?,?,?,?,?,?,?,?)`, fileID, bucket, objectKey, "cover.webp", `["image/webp"]`, 100, "ready", 1, 2, "image/webp", 12)
 	require.NoError(t, err)
 
@@ -216,4 +212,7 @@ func TestHashedObjectsRemainReadable(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Equal(t, "legacy-cover", rec.Body.String())
 	require.Equal(t, "public, max-age=86400", rec.Header().Get("Cache-Control"))
+	pathBased := httptest.NewRecorder()
+	app.Router.ServeHTTP(pathBased, httptest.NewRequest(http.MethodGet, "/media/public/"+objectKey, nil))
+	require.Equal(t, http.StatusOK, pathBased.Code, pathBased.Body.String())
 }
