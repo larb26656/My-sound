@@ -5,6 +5,7 @@ type SectionHeaderProps = {
 	id: string;
 	className?: string;
 	action?: ReactNode;
+	variant?: "default" | "subsection";
 };
 
 export function SectionHeader({
@@ -12,14 +13,23 @@ export function SectionHeader({
 	id,
 	className,
 	action,
+	variant = "default",
 }: SectionHeaderProps) {
+	const Heading = variant === "subsection" ? "h3" : "h2";
 	return (
 		<div
-			className={`mb-3 flex items-center justify-between gap-3 ${className ?? ""}`}
+			className={`${variant === "default" ? "mb-3" : ""} flex items-center justify-between gap-3 ${className ?? ""}`}
 		>
-			<h2 id={id} className="text-lg font-bold">
+			<Heading
+				id={id}
+				className={
+					variant === "subsection"
+						? "text-base font-semibold"
+						: "text-lg font-bold"
+				}
+			>
 				{title}
-			</h2>
+			</Heading>
 			{action}
 		</div>
 	);

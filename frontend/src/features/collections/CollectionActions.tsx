@@ -1,13 +1,7 @@
-import { Image, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Image, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { AdaptiveMenu } from "#/components/AdaptiveMenu";
 import { EditCoverDialog } from "#/components/EditCoverDialog";
-import { AppBarButton } from "#/components/layout/AppBar";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "#/components/ui/dropdown-menu";
 import type { CollectionDetail } from "#/lib/api/collections";
 import { collectionTypeInfo } from "./collection-types";
 import { DeleteCollectionDialog } from "./DeleteCollectionDialog";
@@ -31,30 +25,21 @@ export function CollectionActions({
 
 	return (
 		<>
-			<DropdownMenu>
-				<DropdownMenuTrigger
-					render={<AppBarButton aria-label="Collection options" />}
-				>
-					<MoreHorizontal />
-				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end">
-					<DropdownMenuItem onClick={() => open("edit")}>
-						<Pencil />
-						Edit {noun}
-					</DropdownMenuItem>
-					<DropdownMenuItem onClick={() => open("cover")}>
-						<Image />
-						Edit cover
-					</DropdownMenuItem>
-					<DropdownMenuItem
-						variant="destructive"
-						onClick={() => open("delete")}
-					>
-						<Trash2 />
-						Delete {noun}
-					</DropdownMenuItem>
-				</DropdownMenuContent>
-			</DropdownMenu>
+			<AdaptiveMenu
+				label="Collection options"
+				title="Collection options"
+				dropdownOnly
+				actions={[
+					{ label: `Edit ${noun}`, icon: Pencil, onSelect: () => open("edit") },
+					{ label: "Edit cover", icon: Image, onSelect: () => open("cover") },
+					{
+						label: `Delete ${noun}`,
+						icon: Trash2,
+						destructive: true,
+						onSelect: () => open("delete"),
+					},
+				]}
+			/>
 			{dialog === "cover" && (
 				<EditCoverDialog
 					open
