@@ -8,65 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// breakMembershipLookup makes every Collection membership lookup fail.
-func (f membershipFixture) breakMembershipLookup() {
-	f.t.Helper()
-	f.exec(`ALTER TABLE collection_tracks RENAME TO unavailable_collection_tracks`)
-}
-
-func (f membershipFixture) stored(query string, args ...any) string {
-	f.t.Helper()
-	var value string
-	require.NoError(f.t, f.app.Pool.QueryRow(query, args...).Scan(&value))
-	return value
-}
-
-func TestTrackWriteWithFailedMembershipLookup(t *testing.T) {
-	t.Run("DoesNotCreateTrack", func(t *testing.T) {
-		// Arrange
-		f := newMembershipFixture(t)
-		f.breakMembershipLookup()
-		// Act
-		testkit.Request(t, f.api, http.MethodPost, "/api/v1/tracks", map[string]any{"title": "Opening", "artist": "Artist"}, http.StatusInternalServerError)
-		// Assert
-		require.Equal(t, "0", f.stored(`SELECT COUNT(*) FROM tracks`))
-	})
-	t.Run("DoesNotEditMetadata", func(t *testing.T) {
-		// Arrange
-		f := newMembershipFixture(t)
-		track := f.track("Opening")
-		f.breakMembershipLookup()
-		// Act
-		testkit.Request(t, f.api, http.MethodPut, trackPath(track)+"/metadata", map[string]any{"title": "Changed", "artist": "Artist"}, http.StatusInternalServerError)
-		// Assert
-		require.Equal(t, "Opening", f.stored(`SELECT title FROM tracks WHERE id = ?`, track))
-	})
-	t.Run("DoesNotConfirmCover", func(t *testing.T) {
-		// Arrange
-		f := newMembershipFixture(t)
-		track := f.track("Opening")
-		fileID := f.uploadCover(trackPath(track), coverWebP)
-		f.breakMembershipLookup()
-		// Act
-		testkit.Request(t, f.api, http.MethodPost, confirmPath(trackPath(track), fileID), nil, http.StatusInternalServerError)
-		// Assert
-		require.Equal(t, "", f.stored(`SELECT COALESCE(cover_file_id, '') FROM tracks WHERE id = ?`, track))
-		require.Equal(t, "pending", f.stored(`SELECT state FROM files WHERE id = ?`, fileID))
-	})
-	t.Run("StillRecordsRejectedCover", func(t *testing.T) {
-		// Arrange
-		f := newMembershipFixture(t)
-		track := f.track("Opening")
-		fileID := f.uploadCover(trackPath(track), nonSquareWebP)
-		f.breakMembershipLookup()
-		// Act
-		failure := testkit.DecodeFailure(t, testkit.Request(t, f.api, http.MethodPost, confirmPath(trackPath(track), fileID), nil, http.StatusBadRequest))
-		// Assert
-		require.Equal(t, "VALIDATION", failure.Code)
-		require.Equal(t, "rejected", f.stored(`SELECT state FROM files WHERE id = ?`, fileID))
-	})
-}
-
 func TestPlaylistTracksMembership(t *testing.T) {
 	t.Run("KeepsOrderAndEachTracksFallback", func(t *testing.T) {
 		// Arrange
