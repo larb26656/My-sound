@@ -32,7 +32,8 @@ export function PlaylistSection({
 				id="playlists-heading"
 				action={
 					<Link
-						to="/playlists"
+						to="/library"
+						search={{ tab: "playlists" }}
 						aria-label="View all playlists"
 						className={buttonVariants({ variant: "ghost", size: "icon" })}
 					>

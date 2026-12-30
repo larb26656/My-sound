@@ -16,6 +16,7 @@ import { Route as AppShellMainRouteImport } from './routes/_app/_shell/_main'
 import { Route as AppShellSettingsRouteImport } from './routes/_app/_shell/settings'
 import { Route as AppShellMainIndexRouteImport } from './routes/_app/_shell/_main/index'
 import { Route as AppShellMainCollectionsRouteImport } from './routes/_app/_shell/_main/collections'
+import { Route as AppShellMainLibraryRouteImport } from './routes/_app/_shell/_main/library'
 import { Route as AppShellMainPlaylistsRouteImport } from './routes/_app/_shell/_main/playlists'
 import { Route as AppShellMainRadioRouteImport } from './routes/_app/_shell/_main/radio'
 import { Route as AppShellMainTracksRouteImport } from './routes/_app/_shell/_main/tracks'
@@ -54,6 +55,11 @@ const AppShellMainCollectionsRoute = AppShellMainCollectionsRouteImport.update({
   path: '/collections',
   getParentRoute: () => AppShellMainRoute,
 } as any)
+const AppShellMainLibraryRoute = AppShellMainLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => AppShellMainRoute,
+} as any)
 const AppShellMainPlaylistsRoute = AppShellMainPlaylistsRouteImport.update({
   id: '/playlists',
   path: '/playlists',
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/settings': typeof AppShellSettingsRoute
   '/collections': typeof AppShellMainCollectionsRoute
+  '/library': typeof AppShellMainLibraryRoute
   '/playlists': typeof AppShellMainPlaylistsRoute
   '/radio': typeof AppShellMainRadioRoute
   '/tracks': typeof AppShellMainTracksRoute
@@ -98,6 +105,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/settings': typeof AppShellSettingsRoute
   '/collections': typeof AppShellMainCollectionsRoute
+  '/library': typeof AppShellMainLibraryRoute
   '/playlists': typeof AppShellMainPlaylistsRoute
   '/radio': typeof AppShellMainRadioRoute
   '/tracks': typeof AppShellMainTracksRoute
@@ -112,6 +120,7 @@ export interface FileRoutesById {
   '/_app/_shell/_main': typeof AppShellMainRouteWithChildren
   '/_app/_shell/settings': typeof AppShellSettingsRoute
   '/_app/_shell/_main/collections': typeof AppShellMainCollectionsRoute
+  '/_app/_shell/_main/library': typeof AppShellMainLibraryRoute
   '/_app/_shell/_main/playlists': typeof AppShellMainPlaylistsRoute
   '/_app/_shell/_main/radio': typeof AppShellMainRadioRoute
   '/_app/_shell/_main/tracks': typeof AppShellMainTracksRoute
@@ -126,6 +135,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/settings'
     | '/collections'
+    | '/library'
     | '/playlists'
     | '/radio'
     | '/tracks'
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/settings'
     | '/collections'
+    | '/library'
     | '/playlists'
     | '/radio'
     | '/tracks'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/_app/_shell/_main'
     | '/_app/_shell/settings'
     | '/_app/_shell/_main/collections'
+    | '/_app/_shell/_main/library'
     | '/_app/_shell/_main/playlists'
     | '/_app/_shell/_main/radio'
     | '/_app/_shell/_main/tracks'
@@ -214,6 +226,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppShellMainCollectionsRouteImport
       parentRoute: typeof AppShellMainRoute
     }
+    '/_app/_shell/_main/library': {
+      id: '/_app/_shell/_main/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof AppShellMainLibraryRouteImport
+      parentRoute: typeof AppShellMainRoute
+    }
     '/_app/_shell/_main/playlists': {
       id: '/_app/_shell/_main/playlists'
       path: '/playlists'
@@ -254,6 +273,7 @@ declare module '@tanstack/react-router' {
 
 interface AppShellMainRouteChildren {
   AppShellMainCollectionsRoute: typeof AppShellMainCollectionsRoute
+  AppShellMainLibraryRoute: typeof AppShellMainLibraryRoute
   AppShellMainPlaylistsRoute: typeof AppShellMainPlaylistsRoute
   AppShellMainRadioRoute: typeof AppShellMainRadioRoute
   AppShellMainTracksRoute: typeof AppShellMainTracksRoute
@@ -264,6 +284,7 @@ interface AppShellMainRouteChildren {
 
 const AppShellMainRouteChildren: AppShellMainRouteChildren = {
   AppShellMainCollectionsRoute: AppShellMainCollectionsRoute,
+  AppShellMainLibraryRoute: AppShellMainLibraryRoute,
   AppShellMainPlaylistsRoute: AppShellMainPlaylistsRoute,
   AppShellMainRadioRoute: AppShellMainRadioRoute,
   AppShellMainTracksRoute: AppShellMainTracksRoute,

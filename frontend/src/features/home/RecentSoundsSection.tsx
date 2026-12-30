@@ -24,12 +24,13 @@ export function RecentSoundsSection({
   return (
     <section aria-labelledby="recent-sounds-heading">
       <SectionHeader
-        title="Recent Sounds"
+        title="Recent Tracks"
         id="recent-sounds-heading"
         className="mb-4"
         action={
           <Link
-            to="/tracks"
+            to="/library"
+            search={{ tab: "tracks" }}
             aria-label="View all tracks"
             className={buttonVariants({ variant: "ghost", size: "icon" })}
           >
