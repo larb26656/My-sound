@@ -58,7 +58,7 @@ test("playlist tracks show Collection details and keep cover fallback", async ()
 		"GET /api/v1/tracks/episode": () => okJson(playlistTracks[1]),
 		"GET /api/v1/tracks/single": () => okJson(playlistTracks[2]),
 	});
-	renderAt("/playlist/mix");
+	await renderAt("/playlist/mix");
 
 	const rows = await screen.findAllByRole("listitem");
 	expect(within(rows[0]).getByText(/Night Drive/)).toBeTruthy();

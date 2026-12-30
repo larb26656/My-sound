@@ -48,7 +48,7 @@ describe("failed refresh", () => {
 	}) => {
 		let response: unknown = okJson(initial);
 		stubApi({ "GET /api/v1/collections": () => response });
-		renderAt("/collections");
+		await renderAt("/collections");
 		await screen.findByText(shown);
 
 		response = failure();
@@ -66,7 +66,7 @@ describe("failed refresh", () => {
 	test("warns on the collection page until a retry succeeds", async () => {
 		let response: unknown = okJson(album);
 		stubApi({ "GET /api/v1/collections/album-1": () => response });
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 		await screen.findByRole("heading", { name: "Night Drive" });
 
 		response = failure();
@@ -107,7 +107,7 @@ describe("failed refresh", () => {
 				return okJson(second, undefined, 201);
 			},
 		});
-		renderAt("/collections/show-1");
+		await renderAt("/collections/show-1");
 		await screen.findByRole("button", { name: "Play Pilot" });
 
 		await userEvent.click(screen.getByRole("button", { name: "Add episodes" }));

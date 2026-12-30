@@ -134,7 +134,7 @@ afterEach(cleanupRoute);
 describe("showing a collection cover", () => {
 	test("shows covers in the list and keeps the placeholder otherwise", async () => {
 		stubCovers(OLD);
-		renderAt("/collections");
+		await renderAt("/collections");
 
 		const covered = await screen.findByRole("link", { name: /Night Drive/ });
 		expect(coverIn(covered)).toBe(OLD);
@@ -156,7 +156,7 @@ describe("changing a collection cover", () => {
 		initial,
 	}) => {
 		stubCovers(initial);
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 		expect(await headerCover()).toBe(initial);
 
 		const dialog = await openDialog();
@@ -172,7 +172,7 @@ describe("changing a collection cover", () => {
 
 	test("removes the cover", async () => {
 		stubCovers(OLD);
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		const dialog = await openDialog();
 		await userEvent.click(dialog.getByRole("button", { name: "Remove cover" }));
@@ -186,7 +186,7 @@ describe("changing a collection cover", () => {
 
 	test("keeps the cover when cancelled", async () => {
 		const state = stubCovers(OLD);
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		const dialog = await openDialog();
 		await userEvent.click(dialog.getByRole("button", { name: "Remove cover" }));
@@ -199,7 +199,7 @@ describe("changing a collection cover", () => {
 
 	test("disables saving while the cover is being saved", async () => {
 		stubCovers().override = () => new Promise(() => undefined);
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		const dialog = await openDialog();
 		await userEvent.click(dialog.getByRole("button", { name: "Choose image" }));
@@ -213,7 +213,7 @@ describe("changing a collection cover", () => {
 		const state = stubCovers(OLD);
 		state.override = () =>
 			failJson(400, { code: "VALIDATION", message: "Invalid image" });
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		const dialog = await openDialog();
 		await userEvent.click(dialog.getByRole("button", { name: "Choose image" }));
@@ -261,7 +261,7 @@ describe("the playing track's cover", () => {
 		expected,
 	}) => {
 		stubCovers(OLD);
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 		const audio = await play();
 		expect(playerCover()).toBe(OLD);
 		await waitFor(() => expect(audio.getAttribute("src")).toBe("/media/audio"));
@@ -320,7 +320,7 @@ describe("creating a collection with a cover", () => {
 	}
 
 	async function fill() {
-		renderAt("/collections");
+		await renderAt("/collections");
 		const dialog = await openDialog("Create collection");
 		await userEvent.type(dialog.getByLabelText("Album name"), album.name);
 		await userEvent.click(dialog.getByRole("button", { name: "Choose image" }));

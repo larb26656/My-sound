@@ -4,8 +4,8 @@ import {
 	createRouter,
 	RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, render } from "@testing-library/react";
-import { vi } from "vitest";
+import { cleanup, render, waitFor } from "@testing-library/react";
+import { expect, vi } from "vitest";
 import type { CollectionDetail } from "#/lib/api/collections";
 import { clearTokens, setTokens } from "#/lib/auth/tokens";
 import { routeTree } from "#/routeTree.gen";
@@ -34,7 +34,7 @@ export const show: CollectionDetail = {
 };
 
 /** Render the app's real routes at `path` with a signed-in session. */
-export function renderAt(path: string) {
+export async function renderAt(path: string) {
 	setTokens("access-token", "refresh-token");
 	vi.stubGlobal("scrollTo", vi.fn());
 	const router = createRouter({
@@ -48,6 +48,16 @@ export function renderAt(path: string) {
 		<QueryClientProvider client={client}>
 			<RouterProvider router={router} />
 		</QueryClientProvider>,
+	);
+	await waitFor(
+		() => {
+			expect(router.state.isLoading).toBe(false);
+			expect(router.state.matches.length).toBeGreaterThan(0);
+			expect(
+				router.state.matches.every((match) => match.status === "success"),
+			).toBe(true);
+		},
+		{ timeout: 5000 },
 	);
 	return router;
 }

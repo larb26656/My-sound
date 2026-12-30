@@ -62,7 +62,7 @@ afterEach(cleanupRoute);
 describe("track covers", () => {
 	test("recent sounds show the display cover or the default image", async () => {
 		stubLibrary();
-		renderAt("/");
+		await renderAt("/");
 
 		const section = within(
 			await screen.findByRole("region", { name: "Recent Sounds" }),
@@ -75,7 +75,7 @@ describe("track covers", () => {
 
 	test("the tracks page shows the display cover or the default image", async () => {
 		stubLibrary();
-		renderAt("/tracks");
+		await renderAt("/tracks");
 
 		const rows = await screen.findAllByRole("listitem");
 		expect(rows.map(coverIn)).toEqual(expected);
@@ -84,7 +84,7 @@ describe("track covers", () => {
 
 	test("playlist tracks show the display cover beside the playlist's own", async () => {
 		stubLibrary();
-		renderAt("/playlist/mix");
+		await renderAt("/playlist/mix");
 
 		const rows = await screen.findAllByRole("listitem");
 		expect(rows.map(coverIn)).toEqual(expected);
@@ -94,7 +94,7 @@ describe("track covers", () => {
 
 	test("the mobile track options show the display cover", async () => {
 		stubLibrary();
-		renderAt("/tracks");
+		await renderAt("/tracks");
 
 		const [, mobile] = await screen.findAllByRole("button", {
 			name: "Options for Borrowed",
@@ -117,7 +117,7 @@ describe("track covers", () => {
 		stubLibrary(
 			live ? {} : { "GET /api/v1/tracks/fallback": () => failJson(500) },
 		);
-		renderAt(path);
+		await renderAt(path);
 
 		await userEvent.click(
 			await screen.findByRole("button", { name: "Play Borrowed" }),
@@ -156,7 +156,7 @@ describe("track covers", () => {
 				return okJson({ ...member, ...current() }, undefined, 201);
 			},
 		});
-		const router = renderAt("/tracks");
+		const router = await renderAt("/tracks");
 		await userEvent.click(
 			await screen.findByRole("button", { name: "Play Borrowed" }),
 		);
@@ -204,7 +204,7 @@ describe("editing a track cover", () => {
 
 	test("does not offer a collection fallback as the track's cover", async () => {
 		stubLibrary();
-		renderAt("/tracks");
+		await renderAt("/tracks");
 
 		const dialog = await openEditor("Borrowed");
 		expect(coverIn(dialog)).toBeNull();
@@ -226,7 +226,7 @@ describe("editing a track cover", () => {
 				return { ok: true, status: 204 };
 			},
 		});
-		renderAt("/tracks");
+		await renderAt("/tracks");
 
 		const dialog = await openEditor("Covered");
 		expect(coverIn(dialog)).toBe(OWN);

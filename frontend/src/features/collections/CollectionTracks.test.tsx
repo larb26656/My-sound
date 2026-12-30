@@ -54,7 +54,7 @@ function stubLibrary(library: Track[], initial: CollectionTrack[] = []) {
 }
 
 async function openPicker() {
-	renderAt("/collections/album-1");
+	await renderAt("/collections/album-1");
 	await userEvent.click(
 		await screen.findByRole("button", { name: "Add tracks" }),
 	);
@@ -94,7 +94,7 @@ describe("collection tracks", () => {
 					tracks: [member("b", "Zulu", 0), member("a", "Alpha", 1)],
 				}),
 		});
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		const section = within(
 			await screen.findByRole("region", { name: "Tracks" }),
@@ -113,7 +113,7 @@ describe("collection tracks", () => {
 			"GET /api/v1/tracks/one/audio": () =>
 				okJson({ url: "https://example.com/song.mp3" }),
 		});
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		await userEvent.click(
 			await screen.findByRole("button", { name: "Play Song" }),
@@ -137,7 +137,7 @@ describe("collection tracks", () => {
 		stubApi({
 			[`GET /api/v1/collections/${collection.id}`]: () => okJson(collection),
 		});
-		renderAt(`/collections/${collection.id}`);
+		await renderAt(`/collections/${collection.id}`);
 
 		const section = await screen.findByRole("region", { name: heading });
 		expect(within(section).getByText(empty)).toBeTruthy();
@@ -316,7 +316,7 @@ describe("removing a track from a collection", () => {
 				return response;
 			},
 		});
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 		await userEvent.click(
 			await screen.findByRole("button", { name: "Remove Song" }),
 		);

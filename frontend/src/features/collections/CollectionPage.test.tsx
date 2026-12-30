@@ -21,7 +21,7 @@ describe("collection detail", () => {
 		stubApi({
 			[`GET /api/v1/collections/${collection.id}`]: () => okJson(collection),
 		});
-		renderAt(`/collections/${collection.id}`);
+		await renderAt(`/collections/${collection.id}`);
 
 		expect(
 			await screen.findByRole("heading", { name: collection.name }),
@@ -38,7 +38,7 @@ describe("collection detail", () => {
 			"GET /api/v1/collections": () => okJson([album]),
 			[DETAIL]: () => okJson(album),
 		});
-		const router = renderAt("/collections");
+		const router = await renderAt("/collections");
 
 		await userEvent.click(
 			await screen.findByRole("link", { name: /Night Drive/ }),
@@ -54,7 +54,7 @@ describe("collection detail", () => {
 			"GET /api/v1/collections/show-1": () =>
 				okJson({ ...show, description: null }),
 		});
-		renderAt("/collections/show-1");
+		await renderAt("/collections/show-1");
 
 		expect(
 			await screen.findByText("This show has no description yet."),
@@ -63,14 +63,14 @@ describe("collection detail", () => {
 
 	test("shows a loading state while the collection loads", async () => {
 		stubApi({ [DETAIL]: () => new Promise(() => undefined) });
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		expect(await screen.findByText("Loading collection...")).toBeTruthy();
 	});
 
 	test("reports a collection that does not exist", async () => {
 		stubApi({ [DETAIL]: () => failJson(404, { code: "NOT_FOUND" }) });
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		expect(await screen.findByText("Collection not found")).toBeTruthy();
 		expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
@@ -82,7 +82,7 @@ describe("collection detail", () => {
 			[DETAIL]: () =>
 				fail ? failJson(500, { code: "INTERNAL_SERVER_ERROR" }) : okJson(album),
 		});
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		expect(await screen.findByText("Could not load collection")).toBeTruthy();
 		fail = false;

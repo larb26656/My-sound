@@ -75,7 +75,7 @@ afterEach(cleanupRoute);
 describe("editing a collection", () => {
 	test("saves the new details and adopts the new type's wording", async () => {
 		const state = stubCollection(withTrack);
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		const dialog = await openDialog("Edit album");
 		const name = dialog.getByLabelText("Album name") as HTMLInputElement;
@@ -106,7 +106,7 @@ describe("editing a collection", () => {
 
 	test("clears an emptied description", async () => {
 		const state = stubCollection();
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		const dialog = await openDialog("Edit album");
 		await userEvent.clear(
@@ -124,7 +124,7 @@ describe("editing a collection", () => {
 
 	test("requires a name before saving", async () => {
 		const state = stubCollection();
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		const dialog = await openDialog("Edit album");
 		await userEvent.clear(dialog.getByLabelText("Album name"));
@@ -136,7 +136,7 @@ describe("editing a collection", () => {
 
 	test("discards changes when cancelled", async () => {
 		const state = stubCollection();
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		const dialog = await openDialog("Edit album");
 		await userEvent.type(dialog.getByLabelText("Album name"), " II");
@@ -152,7 +152,7 @@ describe("editing a collection", () => {
 
 	test("disables saving while it is in progress", async () => {
 		stubCollection().override = pending;
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		const dialog = await openDialog("Edit album");
 		await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
@@ -164,7 +164,7 @@ describe("editing a collection", () => {
 	test("keeps the changes and allows a retry when saving fails", async () => {
 		const state = stubCollection();
 		state.override = failure;
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		const dialog = await openDialog("Edit album");
 		const name = dialog.getByLabelText("Album name") as HTMLInputElement;
@@ -186,7 +186,7 @@ describe("editing a collection", () => {
 describe("deleting a collection", () => {
 	test("deletes after confirmation and returns to the list", async () => {
 		const state = stubCollection(withTrack);
-		const router = renderAt("/collections");
+		const router = await renderAt("/collections");
 		await userEvent.click(
 			await screen.findByRole("link", { name: /Night Drive/ }),
 		);
@@ -211,7 +211,7 @@ describe("deleting a collection", () => {
 
 	test("does not repeat the confirmation on a later visit", async () => {
 		stubCollection();
-		const router = renderAt("/collections/album-1");
+		const router = await renderAt("/collections/album-1");
 		const dialog = await openDialog("Delete album");
 		await userEvent.click(dialog.getByRole("button", { name: "Delete album" }));
 		await screen.findByText('Album "Night Drive" deleted.');
@@ -231,7 +231,7 @@ describe("deleting a collection", () => {
 
 	test("keeps the collection when cancelled", async () => {
 		const state = stubCollection();
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		const dialog = await openDialog("Delete album");
 		await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
@@ -243,7 +243,7 @@ describe("deleting a collection", () => {
 
 	test("disables deletion while it is in progress", async () => {
 		stubCollection().override = pending;
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		const dialog = await openDialog("Delete album");
 		await userEvent.click(dialog.getByRole("button", { name: "Delete album" }));
@@ -257,7 +257,7 @@ describe("deleting a collection", () => {
 	test("shows the error and allows a retry when deletion fails", async () => {
 		const state = stubCollection();
 		state.override = failure;
-		const router = renderAt("/collections/album-1");
+		const router = await renderAt("/collections/album-1");
 
 		const dialog = await openDialog("Delete album");
 		await userEvent.click(dialog.getByRole("button", { name: "Delete album" }));

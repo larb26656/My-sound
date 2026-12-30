@@ -12,14 +12,14 @@ afterEach(cleanupRoute);
 describe("browsing collections", () => {
 	test("shows a loading state while collections load", async () => {
 		stubApi({ [LIST]: () => new Promise(() => undefined) });
-		renderAt("/collections");
+		await renderAt("/collections");
 
 		expect(await screen.findByText("Loading collections...")).toBeTruthy();
 	});
 
 	test("lists each collection with its type", async () => {
 		stubApi({ [LIST]: () => okJson([show, album]) });
-		renderAt("/collections");
+		await renderAt("/collections");
 
 		const albumLink = await screen.findByRole("link", { name: /Night Drive/ });
 		expect(within(albumLink).getByText("Album")).toBeTruthy();
@@ -29,7 +29,7 @@ describe("browsing collections", () => {
 
 	test("shows an empty state when there are no collections", async () => {
 		stubApi({ [LIST]: () => okJson([]) });
-		renderAt("/collections");
+		await renderAt("/collections");
 
 		expect(await screen.findByText("No collections yet")).toBeTruthy();
 	});
@@ -42,7 +42,7 @@ describe("browsing collections", () => {
 					? failJson(500, { code: "INTERNAL_SERVER_ERROR" })
 					: okJson([album]),
 		});
-		renderAt("/collections");
+		await renderAt("/collections");
 
 		expect(await screen.findByText("Could not load collections")).toBeTruthy();
 		fail = false;
@@ -79,7 +79,7 @@ describe("creating a collection", () => {
 				return okJson(created, undefined, 201);
 			},
 		});
-		renderAt("/collections");
+		await renderAt("/collections");
 		await screen.findByText("No collections yet");
 
 		const dialog = await openDialog();
@@ -111,7 +111,7 @@ describe("creating a collection", () => {
 
 	test("requires a name before submitting", async () => {
 		const fetcher = stubApi({ [LIST]: () => okJson([]) });
-		renderAt("/collections");
+		await renderAt("/collections");
 
 		const dialog = await openDialog();
 		await userEvent.click(dialog.getByRole("button", { name: "Create album" }));
@@ -125,7 +125,7 @@ describe("creating a collection", () => {
 			[LIST]: () => okJson([]),
 			[CREATE]: () => new Promise(() => undefined),
 		});
-		renderAt("/collections");
+		await renderAt("/collections");
 
 		const dialog = await openDialog();
 		await userEvent.type(dialog.getByLabelText("Album name"), "Night Drive");
@@ -141,7 +141,7 @@ describe("creating a collection", () => {
 			[CREATE]: () =>
 				failJson(400, { code: "VALIDATION", message: "Name was rejected" }),
 		});
-		renderAt("/collections");
+		await renderAt("/collections");
 
 		const dialog = await openDialog();
 		await userEvent.type(dialog.getByLabelText("Album name"), "Night Drive");

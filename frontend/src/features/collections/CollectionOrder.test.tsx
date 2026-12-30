@@ -104,7 +104,7 @@ afterEach(cleanupRoute);
 describe("sorting collection tracks", () => {
 	test("opens an album in manual order", async () => {
 		stubCollection(album);
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		await expectListed("Bravo", "Charlie", "Alpha");
 		expect(
@@ -114,7 +114,7 @@ describe("sorting collection tracks", () => {
 
 	test("opens a show with the most recently added episodes first", async () => {
 		stubCollection(show);
-		renderAt("/collections/show-1");
+		await renderAt("/collections/show-1");
 
 		await expectListed("Alpha", "Bravo", "Charlie");
 		expect(
@@ -144,7 +144,7 @@ describe("sorting collection tracks", () => {
 		reverse,
 	}) => {
 		stubCollection(album);
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		await chooseSort(label);
 		await expectListed(...first);
@@ -154,7 +154,7 @@ describe("sorting collection tracks", () => {
 
 	test("shows the value tracks are sorted by", async () => {
 		stubCollection(album);
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		await chooseSort("Duration");
 		expect(await screen.findByText("Artist · 5:00")).toBeTruthy();
@@ -166,7 +166,7 @@ describe("sorting collection tracks", () => {
 
 	test("keeps the manual order after sorting", async () => {
 		const state = stubCollection(album);
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		await chooseSort("Title");
 		await expectListed("Alpha", "Bravo", "Charlie");
@@ -177,7 +177,7 @@ describe("sorting collection tracks", () => {
 
 	test("restores the default sort when the page is reopened", async () => {
 		stubCollection(show);
-		const router = renderAt("/collections/show-1");
+		const router = await renderAt("/collections/show-1");
 		await chooseSort("Title");
 		await screen.findByText(/Sorted by title, A to Z/);
 
@@ -214,7 +214,7 @@ describe("sorting collection tracks", () => {
 	test("shows a loading state while sorting", async () => {
 		const state = stubCollection(album);
 		state.sortOverride = () => new Promise(() => undefined);
-		renderAt("/collections/album-1");
+		await renderAt("/collections/album-1");
 
 		await chooseSort("Title");
 		expect(await screen.findByText("Sorting tracks...")).toBeTruthy();
@@ -224,7 +224,7 @@ describe("sorting collection tracks", () => {
 	test("recovers after retrying a failed sort", async () => {
 		const state = stubCollection(show);
 		state.sortOverride = () => failJson(500, { message: "Something broke" });
-		renderAt("/collections/show-1");
+		await renderAt("/collections/show-1");
 
 		expect((await screen.findByRole("alert")).textContent).toContain(
 			"Could not sort episodes. Something broke",
@@ -243,7 +243,7 @@ function isDisabled(name: string) {
 }
 
 async function startReordering() {
-	renderAt("/collections/album-1");
+	await renderAt("/collections/album-1");
 	await userEvent.click(await screen.findByRole("button", { name: "Reorder" }));
 }
 
@@ -358,7 +358,7 @@ describe("reordering collection tracks", () => {
 
 	test("is offered only in a show's manual view", async () => {
 		stubCollection(show);
-		renderAt("/collections/show-1");
+		await renderAt("/collections/show-1");
 
 		expect(
 			await screen.findByText(/Switch to manual order to reorder episodes/),
