@@ -7,6 +7,7 @@ import (
 
 	"github.com/larb26656/My-sound/backend/internal/modules/radio/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/radio/repository"
+	"github.com/larb26656/My-sound/backend/internal/platform/cursor"
 )
 
 // Service coordinates radio station operations.
@@ -30,12 +31,15 @@ func (s *Service) Create(ctx context.Context, input CreateRadioStationInput) (*d
 }
 
 // List returns radio stations newest first, using ID to break creation-time ties.
-func (s *Service) List(ctx context.Context) ([]*domain.RadioStation, error) {
-	stations, err := s.repo.List(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list radio stations: %w", err)
-	}
-	return stations, nil
+func (s *Service) List(ctx context.Context, token string, pageSize int) ([]*domain.RadioStation, string, error) {
+	return cursor.Paginate(token, pageSize,
+		func(position *repository.RadioStationListCursor, limit int) ([]*domain.RadioStation, error) {
+			return s.repo.List(ctx, position, limit)
+		},
+		func(station *domain.RadioStation) repository.RadioStationListCursor {
+			return repository.RadioStationListCursor{CreatedAt: station.CreatedAt().UnixNano(), ID: station.ID()}
+		},
+	)
 }
 
 func (s *Service) Edit(ctx context.Context, id string, input EditRadioStationInput) (*domain.RadioStation, error) {

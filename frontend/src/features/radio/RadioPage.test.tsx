@@ -57,6 +57,20 @@ describe("RadioPage", () => {
 		]);
 	});
 
+	test("should load the next page of stations", async () => {
+		const stations = Array.from({ length: 11 }, (_, index) =>
+			station(`station-${index + 1}`, `Station ${index + 1}`),
+		);
+		stubRadioApi(stations);
+		renderPage();
+
+		expect(await screen.findByText("Station 1")).toBeTruthy();
+		expect(screen.queryByText("Station 11")).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+		expect(await screen.findByText("Station 11")).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+	});
+
 	test("should offer a retry when stations cannot be loaded", async () => {
 		const fetcher = stubRadioApi([station("a", "Jazz FM")]);
 		fetcher.mockResolvedValueOnce(

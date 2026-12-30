@@ -46,11 +46,18 @@ func (h *Handler) create(c *gin.Context) {
 // @Tags Radio
 // @Produce json
 // @Security BearerAuth
+// @Param cursor query string false "Cursor from the previous page"
+// @Param pageSize query int false "Page size (1-100, default 10)"
 // @Success 200 {object} httpx.SuccessResponse[[]radioStationResponse]
+// @Failure 400 {object} httpx.ErrorResponse
 // @Failure 401 {object} httpx.ErrorResponse
 // @Router /api/v1/radio-stations [get]
 func (h *Handler) list(c *gin.Context) {
-	stations, err := h.svc.List(c.Request.Context())
+	req := httpx.NewCursorPageOption()
+	if !httpx.BindQuery(c, &req) {
+		return
+	}
+	stations, next, err := h.svc.List(c.Request.Context(), req.Cursor, req.PageSize)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -59,7 +66,7 @@ func (h *Handler) list(c *gin.Context) {
 	for _, station := range stations {
 		result = append(result, toResponse(station))
 	}
-	c.JSON(http.StatusOK, httpx.Success(result))
+	c.JSON(http.StatusOK, httpx.Cursor(result, req.PageSize, next))
 }
 
 // @Summary Edit a radio station

@@ -19,6 +19,8 @@ See the [application error pattern](./errors.md) for shared and module-specific 
 - `Executor` — `ExecContext` / `QueryContext` / `QueryRowContext` against the ambient transaction on `ctx`, or the pool when none is active.
 - `WithinTransaction(ctx, fn)` — begins a transaction, stores it on `ctx`, runs `fn`, and commits on success. Nested calls join the outer transaction (no new begin). A deferred rollback runs if `fn` returns an error or panics (panic then continues; HTTP recovery handles request panics).
 - `AfterCommit(ctx, fn)` — registers a hook that runs after the outermost successful commit (FIFO). Returns an error when called outside a transaction. Hook failures are logged and ignored; later hooks still run.
+- `AffectedRows(result, err, operation)` — wraps a write error and returns how many rows the statement changed.
+- `CheckWrite(result, err, operation, notFound)` — uses `AffectedRows` and returns a not-found error when the statement changed no rows.
 - Cross-module use cases call `WithinTransaction` and invoke provider APIs on that context; they do not pass transaction handles. See [ADR 0011](../adr/0011-transaction-propagation.md).
 
 ## `http` (package `httpx`)

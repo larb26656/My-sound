@@ -46,8 +46,20 @@ export function stubRadioApi(
 	const fetcher = vi.fn(
 		async (url: string, init?: RequestInit): Promise<ApiResponse> => {
 			const method = init?.method ?? "GET";
-			if (url === radioStationsEndpoint && method === "GET")
-				return okJson([...stations]);
+			const parsed = new URL(url, "http://radio.test");
+			if (parsed.pathname === radioStationsEndpoint && method === "GET") {
+				const pageSize = Number(parsed.searchParams.get("pageSize") ?? "10");
+				const cursor = parsed.searchParams.get("cursor");
+				const start = cursor
+					? stations.findIndex(({ id }) => id === cursor) + 1
+					: 0;
+				const page = stations.slice(start, start + pageSize);
+				const nextCursor =
+					start + pageSize < stations.length
+						? page[page.length - 1]?.id
+						: undefined;
+				return okJson([...page], { pageSize, nextCursor });
+			}
 			if (url === radioStationsEndpoint && method === "POST") {
 				const input = JSON.parse(String(init?.body)) as CreateRadioStationInput;
 				const created = { ...station(`new-${stations.length}`, ""), ...input };

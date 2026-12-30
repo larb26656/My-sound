@@ -73,36 +73,22 @@ func (r *Repository) GetByID(ctx context.Context, id string) (*domain.Track, err
 func (r *Repository) UpdateMetadata(ctx context.Context, track *domain.Track) error {
 	result, err := r.q.ExecContext(ctx, `UPDATE tracks SET title = ?, artist = ?, updated_at = ? WHERE id = ?`,
 		track.Title(), track.Artist(), track.UpdatedAt().UTC().UnixNano(), track.ID())
-	return checkWrite(result, err, "update track metadata")
+	return database.CheckWrite(result, err, "update track metadata", "Track not found")
 }
 
 func (r *Repository) UpdateState(ctx context.Context, track *domain.Track) error {
 	result, err := r.q.ExecContext(ctx, `UPDATE tracks SET state = ?, audio_file_id = ?, duration_seconds = ?, updated_at = ? WHERE id = ?`, track.State(), track.AudioFileID(), track.DurationSeconds(), track.UpdatedAt().UTC().UnixNano(), track.ID())
-	return checkWrite(result, err, "update track state")
+	return database.CheckWrite(result, err, "update track state", "Track not found")
 }
 
 func (r *Repository) UpdateCover(ctx context.Context, track *domain.Track) error {
 	result, err := r.q.ExecContext(ctx, `UPDATE tracks SET cover_file_id = ?, cover_key = NULL, updated_at = ? WHERE id = ?`, track.CoverFileID(), track.UpdatedAt().UTC().UnixNano(), track.ID())
-	return checkWrite(result, err, "update track cover")
+	return database.CheckWrite(result, err, "update track cover", "Track not found")
 }
 
 func (r *Repository) Delete(ctx context.Context, id string) error {
 	result, err := r.q.ExecContext(ctx, `DELETE FROM tracks WHERE id = ?`, id)
-	return checkWrite(result, err, "delete track")
-}
-
-func checkWrite(result sql.Result, err error, operation string) error {
-	if err != nil {
-		return fmt.Errorf("%s: %w", operation, err)
-	}
-	count, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("%s rows: %w", operation, err)
-	}
-	if count == 0 {
-		return apperr.ResourceNotFound.New("Track not found")
-	}
-	return nil
+	return database.CheckWrite(result, err, "delete track", "Track not found")
 }
 
 func (r *Repository) List(ctx context.Context, position *repository.TrackListCursor, limit int) ([]*domain.Track, error) {

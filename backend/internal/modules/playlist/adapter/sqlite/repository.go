@@ -85,17 +85,7 @@ func (r *Repository) Save(ctx context.Context, p *domain.Playlist) error {
 
 func (r *Repository) Delete(ctx context.Context, id string) error {
 	result, err := r.db.ExecContext(ctx, `DELETE FROM playlists WHERE id=?`, id)
-	if err != nil {
-		return err
-	}
-	n, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if n == 0 {
-		return apperr.ResourceNotFound.New("Playlist not found")
-	}
-	return nil
+	return database.CheckWrite(result, err, "delete playlist", "Playlist not found")
 }
 
 func jsonIDs(ids []string) string { b, _ := json.Marshal(ids); return string(b) }

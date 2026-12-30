@@ -131,7 +131,7 @@ function stubRadioPlayback() {
 	vi.stubGlobal(
 		"fetch",
 		vi.fn(async (url: string) =>
-			okJson(url === radioStationsEndpoint ? [jazz] : []),
+			okJson(url.split("?")[0] === radioStationsEndpoint ? [jazz] : []),
 		),
 	);
 	const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();

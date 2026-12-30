@@ -14,4 +14,6 @@ export const playlistKeys = {
 export const radioStationKeys = {
 	all: ["radio-stations"] as const,
 	lists: () => [...radioStationKeys.all, "list"] as const,
+	list: (pageSize?: number) =>
+		[...radioStationKeys.lists(), { pageSize }] as const,
 };

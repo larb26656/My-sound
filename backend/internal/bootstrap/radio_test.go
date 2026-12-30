@@ -71,6 +71,14 @@ func listRadioStations(t *testing.T, client http.Handler) []radioStationData {
 	return testkit.DecodeSuccess[[]radioStationData](t, testkit.Request(t, client, http.MethodGet, radioStationsPath, nil, http.StatusOK))
 }
 
+type radioStationPage struct {
+	Data []radioStationData `json:"data"`
+	Meta struct {
+		NextCursor string `json:"nextCursor"`
+		PageSize   int    `json:"pageSize"`
+	} `json:"meta"`
+}
+
 // invalidRadioStationInputs lists bodies that both creation and editing reject.
 var invalidRadioStationInputs = []struct {
 	name string
@@ -268,6 +276,69 @@ func TestListRadioStations(t *testing.T) {
 
 		// Assert
 		require.Equal(t, []string{"a", "b", "c"}, radioStationIDs(stations))
+	})
+
+	t.Run("should return the next page when a cursor is supplied", func(t *testing.T) {
+		// Arrange
+		client := newRadioClient(t)
+		first := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/jazz")
+		second := createRadioStation(t, client, "Ambient FM", "https://radio.example.com/ambient")
+
+		// Act
+		one := testkit.Decode[radioStationPage](t, testkit.Request(t, client, http.MethodGet, radioStationsPath+"?pageSize=1", nil, http.StatusOK))
+		two := testkit.Decode[radioStationPage](t, testkit.Request(t, client, http.MethodGet, radioStationsPath+"?pageSize=1&cursor="+one.Meta.NextCursor, nil, http.StatusOK))
+
+		// Assert
+		require.Len(t, one.Data, 1)
+		require.NotEmpty(t, one.Meta.NextCursor)
+		require.Equal(t, 1, one.Meta.PageSize)
+		require.Len(t, two.Data, 1)
+		require.ElementsMatch(t, []string{first.ID, second.ID}, []string{one.Data[0].ID, two.Data[0].ID})
+		require.Empty(t, two.Meta.NextCursor)
+	})
+
+	t.Run("should continue after stations that share a creation time", func(t *testing.T) {
+		// Arrange
+		app, client := newRadioApp(t)
+		base := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+		for _, id := range []string{
+			"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+			"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+			"cccccccc-cccc-cccc-cccc-cccccccccccc",
+		} {
+			pinRadioStation(t, app, client, id, base)
+		}
+
+		// Act
+		one := testkit.Decode[radioStationPage](t, testkit.Request(t, client, http.MethodGet, radioStationsPath+"?pageSize=1", nil, http.StatusOK))
+		rest := testkit.Decode[radioStationPage](t, testkit.Request(t, client, http.MethodGet, radioStationsPath+"?pageSize=2&cursor="+one.Meta.NextCursor, nil, http.StatusOK))
+
+		// Assert
+		require.Equal(t, []string{"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"}, radioStationIDs(one.Data))
+		require.Equal(t, []string{"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "cccccccc-cccc-cccc-cccc-cccccccccccc"}, radioStationIDs(rest.Data))
+		require.Empty(t, rest.Meta.NextCursor)
+	})
+
+	t.Run("should reject an invalid cursor", func(t *testing.T) {
+		// Arrange
+		client := newRadioClient(t)
+
+		// Act
+		failure := testkit.DecodeFailure(t, testkit.Request(t, client, http.MethodGet, radioStationsPath+"?cursor=invalid", nil, http.StatusBadRequest))
+
+		// Assert
+		require.Equal(t, "VALIDATION", failure.Code)
+	})
+
+	t.Run("should reject an invalid page size", func(t *testing.T) {
+		// Arrange
+		client := newRadioClient(t)
+
+		// Act
+		failure := testkit.DecodeFailure(t, testkit.Request(t, client, http.MethodGet, radioStationsPath+"?pageSize=0", nil, http.StatusBadRequest))
+
+		// Assert
+		require.Equal(t, "VALIDATION", failure.Code)
 	})
 
 	t.Run("should share the list across authenticated credentials", func(t *testing.T) {

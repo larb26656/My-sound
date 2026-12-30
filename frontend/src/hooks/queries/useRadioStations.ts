@@ -1,7 +1,8 @@
 import {
+	type InfiniteData,
 	type QueryClient,
+	useInfiniteQuery,
 	useMutation,
-	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
 import type {
@@ -18,10 +19,15 @@ import {
 import { radioStationKeys } from "#/lib/query-keys";
 import { usePlayerStore } from "#/stores/player";
 
-export function useRadioStations() {
-	return useQuery({
-		queryKey: radioStationKeys.lists(),
-		queryFn: listRadioStations,
+type RadioStationPage = Awaited<ReturnType<typeof listRadioStations>>;
+
+export function useRadioStations(pageSize?: number) {
+	return useInfiniteQuery({
+		queryKey: radioStationKeys.list(pageSize),
+		queryFn: ({ pageParam }) =>
+			listRadioStations({ pageSize, cursor: pageParam }),
+		initialPageParam: undefined as string | undefined,
+		getNextPageParam: (page) => page.nextCursor || undefined,
 	});
 }
 
@@ -39,9 +45,16 @@ function updateCachedStations(
 	client: QueryClient,
 	update: (stations: RadioStation[]) => RadioStation[],
 ) {
-	client.setQueryData<RadioStation[]>(
-		radioStationKeys.lists(),
-		(stations) => stations && update(stations),
+	client.setQueriesData<InfiniteData<RadioStationPage>>(
+		{ queryKey: radioStationKeys.lists() },
+		(data) =>
+			data && {
+				...data,
+				pages: data.pages.map((page) => ({
+					...page,
+					stations: update(page.stations),
+				})),
+			},
 	);
 	return client.invalidateQueries({ queryKey: radioStationKeys.lists() });
 }

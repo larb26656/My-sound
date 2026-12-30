@@ -46,14 +46,22 @@ func (r *Repository) GetByID(ctx context.Context, id string) (*domain.RadioStati
 	return domain.RestoreRadioStation(stored), nil
 }
 
-func (r *Repository) List(ctx context.Context) ([]*domain.RadioStation, error) {
-	rows, err := r.q.QueryContext(ctx, `SELECT id, name, stream_url, created_at FROM radio_stations ORDER BY created_at DESC, id ASC`)
+func (r *Repository) List(ctx context.Context, position *repository.RadioStationListCursor, limit int) ([]*domain.RadioStation, error) {
+	query := `SELECT id, name, stream_url, created_at FROM radio_stations`
+	args := []any{}
+	if position != nil {
+		query += ` WHERE (created_at < ? OR (created_at = ? AND id > ?))`
+		args = append(args, position.CreatedAt, position.CreatedAt, position.ID)
+	}
+	query += ` ORDER BY created_at DESC, id ASC LIMIT ?`
+	args = append(args, limit)
+	rows, err := r.q.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("query radio stations: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 
-	var stations []*domain.RadioStation
+	stations := make([]*domain.RadioStation, 0)
 	for rows.Next() {
 		var stored domain.StoredRadioStation
 		var createdAt int64
@@ -72,24 +80,10 @@ func (r *Repository) List(ctx context.Context) ([]*domain.RadioStation, error) {
 func (r *Repository) Update(ctx context.Context, station *domain.RadioStation) error {
 	result, err := r.q.ExecContext(ctx, `UPDATE radio_stations SET name = ?, stream_url = ? WHERE id = ?`,
 		station.Name(), station.StreamURL(), station.ID())
-	return checkWrite(result, err, "update radio station")
+	return database.CheckWrite(result, err, "update radio station", "Radio station not found")
 }
 
 func (r *Repository) Delete(ctx context.Context, id string) error {
 	result, err := r.q.ExecContext(ctx, `DELETE FROM radio_stations WHERE id = ?`, id)
-	return checkWrite(result, err, "delete radio station")
-}
-
-func checkWrite(result sql.Result, err error, operation string) error {
-	if err != nil {
-		return fmt.Errorf("%s: %w", operation, err)
-	}
-	count, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("%s rows: %w", operation, err)
-	}
-	if count == 0 {
-		return apperr.ResourceNotFound.New("Radio station not found")
-	}
-	return nil
+	return database.CheckWrite(result, err, "delete radio station", "Radio station not found")
 }

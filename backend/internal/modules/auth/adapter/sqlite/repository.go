@@ -68,18 +68,9 @@ func (r *Repository) RevokeSession(ctx context.Context, session *domain.Session)
 	res, err := r.q.ExecContext(ctx,
 		`UPDATE auth_sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL`,
 		session.RevokedAt().UTC().UnixNano(), session.ID().String())
-	if err != nil {
-		return fmt.Errorf("revoke auth session: %w", err)
-	}
-	n, err := res.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("revoke auth session rows: %w", err)
-	}
-	if n == 0 {
-		// Already revoked or missing — treat as success for idempotent logout/reuse paths.
-		return nil
-	}
-	return nil
+	_, err = database.AffectedRows(res, err, "revoke auth session")
+	// Already revoked or missing — treat as success for idempotent logout/reuse paths.
+	return err
 }
 
 func (r *Repository) CreateRefreshToken(ctx context.Context, token *domain.RefreshToken) error {
@@ -144,12 +135,9 @@ func (r *Repository) MarkRefreshTokenReplaced(ctx context.Context, token *domain
 	res, err := r.q.ExecContext(ctx,
 		`UPDATE auth_refresh_tokens SET replaced_by_id = ? WHERE id = ? AND replaced_by_id IS NULL`,
 		token.ReplacedByID().String(), token.ID().String())
+	n, err := database.AffectedRows(res, err, "mark refresh token replaced")
 	if err != nil {
-		return fmt.Errorf("mark refresh token replaced: %w", err)
-	}
-	n, err := res.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("mark refresh token replaced rows: %w", err)
+		return err
 	}
 	if n == 0 {
 		return apperr.ResourceConflict.New("Refresh token already replaced")

@@ -744,7 +744,12 @@ export interface paths {
         /** List radio stations, newest first */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Cursor from the previous page */
+                    cursor?: string;
+                    /** @description Page size (1-100, default 10) */
+                    pageSize?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -758,6 +763,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-array_internal_modules_radio_adapter_http_radioStationResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
                     };
                 };
                 /** @description Unauthorized */
