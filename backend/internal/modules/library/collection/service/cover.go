@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	coverBucket    = "covers"
+	coverBucket    = "public"
 	coverByteLimit = 5 << 20
 )
 
@@ -76,6 +76,15 @@ func (s *Service) ConfirmCoverUpload(ctx context.Context, id, fileID string) (*d
 		return nil, apperr.InvalidInput.New(rejection)
 	}
 	return collection, nil
+}
+
+// ConfirmCoverUploadView attaches a cover and resolves the Collection cover URL.
+func (s *Service) ConfirmCoverUploadView(ctx context.Context, id, fileID string) (View, error) {
+	collection, err := s.ConfirmCoverUpload(ctx, id, fileID)
+	if err != nil {
+		return View{}, err
+	}
+	return s.view(ctx, collection)
 }
 
 // RemoveCover detaches and deletes a Collection's cover.

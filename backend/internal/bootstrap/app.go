@@ -61,14 +61,14 @@ func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 		}
 	})
 
-	deps, err := wireDependencies(cfg, pool)
+	deps, err := wireDependencies(ctx, cfg, pool)
 	if err != nil {
 		_ = pool.Close()
 		return nil, err
 	}
 
 	r := httpx.NewRouter()
-	r.Any("/media/:id", gin.WrapH(deps.media))
+	r.Any("/media/*path", gin.WrapH(deps.media))
 	httpx.ServeWeb(r, cfg.WebRoot)
 	apidocs.Register(r)
 

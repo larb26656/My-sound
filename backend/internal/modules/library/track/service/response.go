@@ -13,4 +13,6 @@ type TrackView struct {
 	// DisplayCoverFileID is the Track's own cover File, else its Collection's.
 	// It may belong to the Collection, so it is for display only.
 	DisplayCoverFileID *string
+	CoverURL           *string
+	DisplayCoverURL    *string
 }

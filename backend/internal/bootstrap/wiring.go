@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"context"
 	"path/filepath"
 
 	"github.com/gin-gonic/gin"
@@ -37,7 +38,7 @@ type dependencies struct {
 	authenticate gin.HandlerFunc
 }
 
-func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
+func wireDependencies(ctx context.Context, cfg Config, pool *database.Pool) (dependencies, error) {
 	authService := authsvc.New(authsqlite.NewRepository(pool), pool, authsvc.Config{
 		Username:   cfg.Auth.Username,
 		Password:   cfg.Auth.Password,
@@ -47,12 +48,12 @@ func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
 	})
 
 	fileRepo := filesqlite.NewRepository(pool)
-	buckets := map[string]bool{"track-audio": false, "covers": true}
+	buckets := map[string]bool{"public": true, "private": false}
 	root := cfg.FileStorageRoot
 	if root == "" {
 		root = filepath.Join(filepath.Dir(cfg.DatabasePath), "files")
 	}
-	store, err := filelocal.New(root, filelocal.LookupFromRepository(fileRepo, buckets))
+	store, err := filelocal.NewWithLookups(root, filelocal.LookupFromRepository(fileRepo, buckets), filelocal.LocationLookupFromRepository(fileRepo, buckets), cfg.AppURL)
 	if err != nil {
 		return dependencies{}, err
 	}
@@ -63,6 +64,9 @@ func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
 		MaxLifetime:  cfg.FileMaxLifetime,
 	})
 	if err != nil {
+		return dependencies{}, err
+	}
+	if err := files.MigrateExisting(ctx); err != nil {
 		return dependencies{}, err
 	}
 

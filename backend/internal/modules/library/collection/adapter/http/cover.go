@@ -43,12 +43,12 @@ func (h *Handler) startCoverUpload(c *gin.Context) {
 // @Failure 409 {object} httpx.ErrorResponse
 // @Router /api/v1/collections/{id}/cover/uploads/{fileId}/confirm [post]
 func (h *Handler) confirmCoverUpload(c *gin.Context) {
-	collection, err := h.svc.ConfirmCoverUpload(c.Request.Context(), c.Param("id"), c.Param("fileId"))
+	view, err := h.svc.ConfirmCoverUploadView(c.Request.Context(), c.Param("id"), c.Param("fileId"))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(toResponse(collection)))
+	c.JSON(http.StatusOK, httpx.Success(toResponse(view)))
 }
 
 // @Summary Remove a collection cover

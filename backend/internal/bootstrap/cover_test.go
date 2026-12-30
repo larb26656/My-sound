@@ -64,13 +64,29 @@ func TestCoverUpload(t *testing.T) {
 				return request(http.MethodPost, base+"/cover/uploads/"+id+"/confirm", nil)
 			}
 			require.Equal(t, http.StatusOK, confirm(first).Code)
-			w := request(http.MethodGet, "/media/"+first, nil)
+			issued := func() string {
+				t.Helper()
+				got := request(http.MethodGet, base, nil)
+				require.Equal(t, http.StatusOK, got.Code, got.Body.String())
+				var owner struct {
+					Data struct {
+						CoverURL *string `json:"cover_url"`
+					} `json:"data"`
+				}
+				require.NoError(t, json.Unmarshal(got.Body.Bytes(), &owner))
+				require.NotNil(t, owner.Data.CoverURL)
+				return *owner.Data.CoverURL
+			}
+			firstURL := issued()
+			w := request(http.MethodGet, firstURL, nil)
 			require.Equal(t, http.StatusOK, w.Code)
 			require.Equal(t, "public, max-age=86400", w.Header().Get("Cache-Control"))
+			require.Equal(t, http.StatusOK, request(http.MethodGet, "/media/"+first, nil).Code)
 			second := upload(image)
 			_, err = app.Pool.ExecContext(t.Context(), `CREATE TRIGGER reject_cover BEFORE UPDATE ON files WHEN NEW.state = 'deleted' BEGIN SELECT RAISE(ABORT, 'delete failed'); END`)
 			require.NoError(t, err)
 			require.Equal(t, http.StatusInternalServerError, confirm(second).Code)
+			require.Equal(t, http.StatusOK, request(http.MethodGet, firstURL, nil).Code)
 			require.Equal(t, http.StatusOK, request(http.MethodGet, "/media/"+first, nil).Code)
 			var state string
 			require.NoError(t, app.Pool.QueryRowContext(t.Context(), `SELECT state FROM files WHERE id = ?`, second).Scan(&state))
@@ -78,14 +94,21 @@ func TestCoverUpload(t *testing.T) {
 			_, err = app.Pool.ExecContext(t.Context(), `DROP TRIGGER reject_cover`)
 			require.NoError(t, err)
 			require.Equal(t, http.StatusOK, confirm(second).Code)
+			require.Equal(t, http.StatusNotFound, request(http.MethodGet, firstURL, nil).Code)
 			require.Equal(t, http.StatusNotFound, request(http.MethodGet, "/media/"+first, nil).Code)
+			secondURL := issued()
+			require.Equal(t, http.StatusOK, request(http.MethodGet, secondURL, nil).Code)
 			require.Equal(t, http.StatusNoContent, request(http.MethodDelete, base+"/cover", nil).Code)
+			require.Equal(t, http.StatusNotFound, request(http.MethodGet, secondURL, nil).Code)
 			require.Equal(t, http.StatusNotFound, request(http.MethodGet, "/media/"+second, nil).Code)
 			invalid := upload([]byte("bad"))
 			require.Equal(t, http.StatusBadRequest, confirm(invalid).Code)
 			third := upload(image)
 			require.Equal(t, http.StatusOK, confirm(third).Code)
+			thirdURL := issued()
+			require.Equal(t, http.StatusOK, request(http.MethodGet, thirdURL, nil).Code)
 			require.Equal(t, http.StatusNoContent, request(http.MethodDelete, base, nil).Code)
+			require.Equal(t, http.StatusNotFound, request(http.MethodGet, thirdURL, nil).Code)
 			require.Equal(t, http.StatusNotFound, request(http.MethodGet, "/media/"+third, nil).Code)
 		})
 	}

@@ -42,14 +42,14 @@ func (h *Handler) create(c *gin.Context) {
 	if !httpx.BindJSON(c, &req) {
 		return
 	}
-	collection, err := h.svc.Create(c.Request.Context(), service.CreateCollectionInput{
+	view, err := h.svc.CreateView(c.Request.Context(), service.CreateCollectionInput{
 		Name: req.Name, Description: req.Description, Type: req.Type,
 	})
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusCreated, httpx.Success(toResponse(collection)))
+	c.JSON(http.StatusCreated, httpx.Success(toResponse(view)))
 }
 
 // @Summary Edit collection
@@ -79,12 +79,12 @@ func (h *Handler) edit(c *gin.Context) {
 			return
 		}
 	}
-	collection, err := h.svc.Edit(c.Request.Context(), input)
+	view, err := h.svc.EditView(c.Request.Context(), input)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(toResponse(collection)))
+	c.JSON(http.StatusOK, httpx.Success(toResponse(view)))
 }
 
 // @Summary Delete collection without deleting its tracks
@@ -137,14 +137,14 @@ func (h *Handler) get(c *gin.Context) {
 // @Success 200 {object} httpx.SuccessResponse[[]collectionResponse]
 // @Router /api/v1/collections [get]
 func (h *Handler) list(c *gin.Context) {
-	collections, err := h.svc.List(c.Request.Context())
+	views, err := h.svc.ListViews(c.Request.Context())
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	out := make([]collectionResponse, 0, len(collections))
-	for _, collection := range collections {
-		out = append(out, toResponse(collection))
+	out := make([]collectionResponse, 0, len(views))
+	for _, view := range views {
+		out = append(out, toResponse(view))
 	}
 	c.JSON(http.StatusOK, httpx.Success(out))
 }

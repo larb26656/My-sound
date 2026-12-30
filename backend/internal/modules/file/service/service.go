@@ -93,6 +93,66 @@ func location(file *domain.File) repository.FileLocation {
 	return repository.FileLocation{FileID: file.ID(), Bucket: file.Bucket(), ObjectKey: file.ObjectKey()}
 }
 
+var legacyBuckets = map[string]string{
+	"covers":      "public",
+	"track-audio": "private",
+}
+
+// MigrateExisting copies hashed objects onto the readable public and private
+// layout and updates File metadata. The operation is idempotent: Files already
+// on public or private buckets are left unchanged. After every legacy File has
+// moved, leftover hashed objects are discarded. An interrupted run leaves those
+// hashed objects in place so a retry can finish the migration.
+func (s *Service) MigrateExisting(ctx context.Context) error {
+	files, err := s.repo.ListByBuckets(ctx, []string{"covers", "track-audio"})
+	if err != nil {
+		return fmt.Errorf("list legacy files: %w", err)
+	}
+	for _, file := range files {
+		if err := s.migrateFile(ctx, file); err != nil {
+			return fmt.Errorf("migrate file %s: %w", file.ID(), err)
+		}
+	}
+	if err := s.store.DiscardHashedObjects(ctx); err != nil {
+		return fmt.Errorf("discard hashed objects: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) migrateFile(ctx context.Context, file *domain.File) error {
+	targetBucket, ok := legacyBuckets[file.Bucket()]
+	if !ok {
+		return nil
+	}
+	targetKey := file.ObjectKey()
+	from := location(file)
+	switch file.State() {
+	case domain.Ready, domain.Deleted:
+		extension, ok := extensionFor(file.VerifiedMediaType())
+		if !ok {
+			return fmt.Errorf("verified media type %q has no published extension", file.VerifiedMediaType())
+		}
+		targetKey = objectKeyWithExtension(file.ObjectKey(), extension)
+		published := repository.FileLocation{FileID: file.ID(), Bucket: targetBucket, ObjectKey: targetKey}
+		if err := s.store.Publish(ctx, from, published); err != nil {
+			return fmt.Errorf("publish migrated file: %w", err)
+		}
+	default:
+		// Pending and rejected uploads stay confirmable or cleanable after the
+		// bucket rename. Staging keeps hashed bytes reachable once metadata moves.
+		if err := s.store.Stage(ctx, from); err != nil {
+			return fmt.Errorf("stage migrated file: %w", err)
+		}
+	}
+	if err := file.Relocate(targetBucket, targetKey); err != nil {
+		return err
+	}
+	if err := s.repo.UpdateLocation(ctx, file); err != nil {
+		return fmt.Errorf("save migrated location: %w", err)
+	}
+	return nil
+}
+
 func result(file *domain.File) api.File {
 	return api.File{ID: file.ID(), OriginalName: file.OriginalName(), MediaType: file.VerifiedMediaType(), Size: file.ActualSize()}
 }
@@ -200,6 +260,18 @@ func (s *Service) Confirm(ctx context.Context, id string) (api.Confirmation, err
 		}
 		return api.Confirmation{RejectionReason: reason}, nil
 	}
+	extension, ok := extensionFor(mediaType)
+	if !ok {
+		return api.Confirmation{}, fmt.Errorf("verified media type %q has no published extension", mediaType)
+	}
+	published := location(file)
+	published.ObjectKey = objectKeyWithExtension(file.ObjectKey(), extension)
+	if err := s.store.Publish(ctx, location(file), published); err != nil {
+		return api.Confirmation{}, fmt.Errorf("publish verified file: %w", err)
+	}
+	if err := file.AssignVerifiedObjectKey(published.ObjectKey); err != nil {
+		return api.Confirmation{}, fmt.Errorf("assign verified object key: %w", err)
+	}
 	if err := file.MarkReady(mediaType, size); err != nil {
 		return api.Confirmation{}, fmt.Errorf("mark file ready: %w", err)
 	}
@@ -284,27 +356,31 @@ func (s *Service) GetReadURL(ctx context.Context, input api.GetReadURLInput) (ap
 	if file.State() != domain.Ready {
 		return api.ReadURL{}, apperr.ResourceNotFound.New("File not found")
 	}
-	public, ok := s.config.Buckets[file.Bucket()]
-	if !ok {
+	if _, ok := s.config.Buckets[file.Bucket()]; !ok {
 		return api.ReadURL{}, fmt.Errorf("file bucket %q is not configured", file.Bucket())
-	}
-	if public {
-		u, err := s.store.PublicURL(ctx, location(file))
-		if err != nil {
-			return api.ReadURL{}, fmt.Errorf("create public URL: %w", err)
-		}
-		return api.ReadURL{URL: u}, nil
 	}
 	lifetime, err := s.lifetime(input.GetLifetime)
 	if err != nil {
 		return api.ReadURL{}, err
 	}
 	expires := s.now().UTC().Truncate(time.Second).Add(lifetime)
-	u, err := s.store.CreateGetURL(ctx, repository.GetURLInput{File: location(file), ExpiresAt: expires})
+	read, err := s.store.CreateReadURL(ctx, repository.ReadURLInput{File: location(file), ExpiresAt: expires})
 	if err != nil {
 		return api.ReadURL{}, fmt.Errorf("create read URL: %w", err)
 	}
-	return api.ReadURL{URL: u, ExpiresAt: &expires}, nil
+	return api.ReadURL{URL: read.URL, ExpiresAt: read.ExpiresAt}, nil
+}
+
+// CoverURL returns the application-controlled read URL of a cover File.
+func (s *Service) CoverURL(ctx context.Context, fileID *string) (*string, error) {
+	if fileID == nil {
+		return nil, nil
+	}
+	read, err := s.GetReadURL(ctx, api.GetReadURLInput{FileID: *fileID})
+	if err != nil {
+		return nil, fmt.Errorf("resolve cover URL: %w", err)
+	}
+	return &read.URL, nil
 }
 
 // GetLocation returns the reserved location for feature-level authorization.

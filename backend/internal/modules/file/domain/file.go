@@ -95,8 +95,37 @@ func (f *File) ByteLimit() int64                { return f.byteLimit }
 func (f *File) CreatedAt() time.Time            { return f.createdAt }
 func (f *File) ConfirmationDeadline() time.Time { return f.confirmationDeadline }
 
-func (f *File) Bucket() string              { return f.bucket }
-func (f *File) ObjectKey() string           { return f.objectKey }
+func (f *File) Bucket() string    { return f.bucket }
+func (f *File) ObjectKey() string { return f.objectKey }
+
+// AssignVerifiedObjectKey records the extension-bearing key after content
+// verification, while the File is still pending confirmation.
+func (f *File) AssignVerifiedObjectKey(objectKey string) error {
+	if f.state != Pending {
+		return ErrFileNotPending.New("Only a pending file can receive a verified object key")
+	}
+	if !validObjectKey(objectKey) {
+		return apperr.InvalidInput.New("Invalid file upload details")
+	}
+	f.objectKey = objectKey
+	return nil
+}
+
+// Relocate moves a stored File to another bucket and object key. Migration uses
+// this after the bytes have been copied to the destination.
+func (f *File) Relocate(bucket, objectKey string) error {
+	switch f.state {
+	case Pending, Ready, Rejected, Deleted:
+	default:
+		return apperr.ResourceConflict.New("File cannot be relocated")
+	}
+	if strings.TrimSpace(bucket) == "" || !validObjectKey(objectKey) {
+		return apperr.InvalidInput.New("Invalid file upload details")
+	}
+	f.bucket = bucket
+	f.objectKey = objectKey
+	return nil
+}
 func (f *File) AllowedMediaTypes() []string { return append([]string(nil), f.allowedMediaTypes...) }
 func (f *File) State() State                { return f.state }
 func (f *File) VerifiedMediaType() string   { return f.verifiedMediaType }

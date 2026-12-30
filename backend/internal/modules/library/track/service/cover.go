@@ -11,7 +11,7 @@ import (
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
 
-const coverBucket = "covers"
+const coverBucket = "public"
 
 func (s *Service) StartCoverUpload(ctx context.Context, id, name string) (fileapi.Upload, error) {
 	if _, err := s.repo.GetByID(ctx, id); err != nil {

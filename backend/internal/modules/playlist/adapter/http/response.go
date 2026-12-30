@@ -3,9 +3,8 @@ package http
 import (
 	"time"
 
-	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
 	libraryapi "github.com/larb26656/My-sound/backend/internal/modules/library/api"
-	"github.com/larb26656/My-sound/backend/internal/modules/playlist/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/playlist/service"
 )
 
 type playlistResponse struct {
@@ -21,6 +20,7 @@ type detailResponse struct {
 	Tracks []libraryapi.PlaylistTrack `json:"tracks"`
 }
 
-func toResponse(p *domain.Playlist) playlistResponse {
-	return playlistResponse{ID: p.ID, Name: p.Name, Description: p.Description, CoverURL: fileapi.CoverURL(p.CoverFileID), CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
+func toResponse(v service.View) playlistResponse {
+	p := v.Playlist
+	return playlistResponse{ID: p.ID, Name: p.Name, Description: p.Description, CoverURL: v.CoverURL, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
 }

@@ -5,6 +5,8 @@ import (
 	"os"
 	"strconv"
 	"time"
+
+	"github.com/larb26656/My-sound/backend/internal/platform/appurl"
 )
 
 const (
@@ -23,6 +25,9 @@ type Config struct {
 	FileStorageRoot string
 	FileByteLimit   int64
 	FileMaxLifetime time.Duration
+	// AppURL is the externally accessible application origin or base URL.
+	// Empty keeps local media URLs origin-relative.
+	AppURL string
 	// APIKey is an optional shared Bearer secret for /api/v1.
 	// Empty disables the API-key auth path; JWT login remains required.
 	APIKey string
@@ -48,6 +53,11 @@ func LoadConfig() (Config, error) {
 		return Config{}, fmt.Errorf("%sUSERNAME, %sPASSWORD, and %sJWT_SECRET are required", envPrefix, envPrefix, envPrefix)
 	}
 
+	appURL, err := appurl.Parse(os.Getenv("APP_URL"))
+	if err != nil {
+		return Config{}, err
+	}
+
 	return Config{
 		DatabasePath:    envString("DATABASE_PATH", defaultDatabasePath),
 		HTTPAddr:        envString("HTTP_ADDR", defaultHTTPAddr),
@@ -55,6 +65,7 @@ func LoadConfig() (Config, error) {
 		FileStorageRoot: appEnvString("FILE_STORAGE_ROOT", "data/files"),
 		FileByteLimit:   appEnvInt64("FILE_BYTE_LIMIT"),
 		FileMaxLifetime: appEnvDuration("FILE_MAX_LIFETIME", 24*time.Hour),
+		AppURL:          appURL,
 		APIKey:          appEnv("API_KEY"),
 		Auth: AuthConfig{
 			Username:   username,

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
@@ -73,6 +74,57 @@ func (r *Repository) GetByID(ctx context.Context, id string) (*domain.File, erro
 	return file, nil
 }
 
+func (r *Repository) GetByLocation(ctx context.Context, bucket, objectKey string) (*domain.File, error) {
+	file, err := scanFile(r.q.QueryRowContext(ctx, `SELECT `+columns+` FROM files WHERE bucket = ? AND object_key = ?`, bucket, objectKey))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, apperr.ResourceNotFound.Wrap(err, "File not found")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get file by location: %w", err)
+	}
+	return file, nil
+}
+
+func (r *Repository) ListByBuckets(ctx context.Context, buckets []string) ([]*domain.File, error) {
+	if len(buckets) == 0 {
+		return nil, apperr.InvalidInput.New("At least one bucket is required")
+	}
+	placeholders := make([]string, len(buckets))
+	args := make([]any, len(buckets))
+	for i, bucket := range buckets {
+		placeholders[i] = "?"
+		args[i] = bucket
+	}
+	rows, err := r.q.QueryContext(ctx, `SELECT `+columns+` FROM files WHERE bucket IN (`+strings.Join(placeholders, ",")+`) ORDER BY id`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("list files by bucket: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	files := make([]*domain.File, 0)
+	for rows.Next() {
+		file, err := scanFile(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan file: %w", err)
+		}
+		files = append(files, file)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read files by bucket: %w", err)
+	}
+	return files, nil
+}
+
+func (r *Repository) UpdateLocation(ctx context.Context, file *domain.File) error {
+	if file == nil {
+		return apperr.InvalidInput.New("A file is required")
+	}
+	result, err := r.q.ExecContext(ctx, `UPDATE files SET bucket = ?, object_key = ? WHERE id = ?`, file.Bucket(), file.ObjectKey(), file.ID())
+	if database.IsUniqueConstraintViolation(err, "files.bucket", "files.object_key") {
+		return apperr.ResourceConflict.Wrap(err, "File location is already reserved")
+	}
+	return database.CheckWrite(result, err, "update file location", "File not found")
+}
+
 func (r *Repository) UpdateState(ctx context.Context, file *domain.File) error {
 	if file == nil || (file.State() != domain.Ready && file.State() != domain.Rejected && file.State() != domain.Deleted) {
 		return apperr.InvalidInput.New("A ready, rejected or deleted file is required")
@@ -81,7 +133,10 @@ func (r *Repository) UpdateState(ctx context.Context, file *domain.File) error {
 	if file.State() == domain.Deleted {
 		previous = domain.Ready
 	}
-	result, err := r.q.ExecContext(ctx, `UPDATE files SET state = ?, verified_media_type = ?, actual_size = ?, rejection_reason = ? WHERE id = ? AND state = ?`, file.State(), file.VerifiedMediaType(), file.ActualSize(), file.RejectionReason(), file.ID(), previous)
+	result, err := r.q.ExecContext(ctx, `UPDATE files SET state = ?, object_key = ?, verified_media_type = ?, actual_size = ?, rejection_reason = ? WHERE id = ? AND state = ?`, file.State(), file.ObjectKey(), file.VerifiedMediaType(), file.ActualSize(), file.RejectionReason(), file.ID(), previous)
+	if database.IsUniqueConstraintViolation(err, "files.bucket", "files.object_key") {
+		return apperr.ResourceConflict.Wrap(err, "File location is already reserved")
+	}
 	n, err := database.AffectedRows(result, err, "update file state")
 	if err != nil {
 		return err

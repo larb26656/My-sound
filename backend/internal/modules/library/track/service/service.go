@@ -104,7 +104,7 @@ func (s *Service) WithFiles(files fileapi.Files, tx database.Transactor) *Servic
 	return s
 }
 
-const audioBucket = "track-audio"
+const audioBucket = "private"
 
 func (s *Service) StartAudioUpload(ctx context.Context, id, name string) (fileapi.Upload, error) {
 	if _, err := s.repo.GetByID(ctx, id); err != nil {

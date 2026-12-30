@@ -3,7 +3,6 @@ package http
 import (
 	"time"
 
-	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/service"
 )
@@ -18,13 +17,14 @@ type collectionResponse struct {
 	UpdatedAt   time.Time   `json:"updated_at" binding:"required"`
 }
 
-func toResponse(c *domain.Collection) collectionResponse {
+func toResponse(v service.View) collectionResponse {
+	c := v.Collection
 	return collectionResponse{
 		ID:          c.ID(),
 		Name:        c.Name(),
 		Description: c.Description(),
 		Type:        c.Type(),
-		CoverURL:    fileapi.CoverURL(c.CoverFileID()),
+		CoverURL:    v.CoverURL,
 		CreatedAt:   c.CreatedAt(),
 		UpdatedAt:   c.UpdatedAt(),
 	}
@@ -62,7 +62,7 @@ func toDetailResponse(d *service.Detail) collectionDetailResponse {
 	for _, t := range d.Tracks {
 		tracks = append(tracks, toTrackResponse(t))
 	}
-	return collectionDetailResponse{collectionResponse: toResponse(d.Collection), Tracks: tracks}
+	return collectionDetailResponse{collectionResponse: toResponse(service.View{Collection: d.Collection, CoverURL: d.CoverURL}), Tracks: tracks}
 }
 
 func toTrackResponse(t service.MemberTrack) collectionTrackResponse {

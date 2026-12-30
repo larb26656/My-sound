@@ -5,9 +5,16 @@ import (
 	trackapi "github.com/larb26656/My-sound/backend/internal/modules/library/track/api"
 )
 
+// View is a Collection with its resolved cover URL.
+type View struct {
+	Collection *domain.Collection
+	CoverURL   *string
+}
+
 // Detail is a Collection with its Tracks.
 type Detail struct {
 	Collection *domain.Collection
+	CoverURL   *string
 	Tracks     []MemberTrack
 }
 

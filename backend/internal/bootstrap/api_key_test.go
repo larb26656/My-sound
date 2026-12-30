@@ -65,6 +65,42 @@ func TestMCPRequiresAuth(t *testing.T) {
 
 func newTestApp(t *testing.T, apiKey string) *bootstrap.App {
 	t.Helper()
+	app, _ := newTestAppWithStorage(t, apiKey)
+	return app
+}
+
+func newTestAppWithStorage(t *testing.T, apiKey string) (*bootstrap.App, string) {
+	t.Helper()
+	root := t.TempDir()
+	dbPath := filepath.Join(root, "test.db")
+	storageRoot := filepath.Join(root, "files")
+	seed, err := database.NewPool(context.Background(), dbPath)
+	require.NoError(t, err)
+	testkit.Migrate(t, seed.DB)
+	require.NoError(t, seed.Close())
+
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+
+	app, err := bootstrap.NewWithConfig(ctx, bootstrap.Config{
+		DatabasePath:    dbPath,
+		HTTPAddr:        ":0",
+		APIKey:          apiKey,
+		FileStorageRoot: storageRoot,
+		Auth: bootstrap.AuthConfig{
+			Username:   "admin",
+			Password:   "secret",
+			JWTSecret:  "jwt-test-secret",
+			AccessTTL:  15 * time.Minute,
+			RefreshTTL: 7 * 24 * time.Hour,
+		},
+	})
+	require.NoError(t, err)
+	return app, storageRoot
+}
+
+func newTestAppWithAppURL(t *testing.T, apiKey, appURL string) *bootstrap.App {
+	t.Helper()
 	dbPath := filepath.Join(t.TempDir(), "test.db")
 	seed, err := database.NewPool(context.Background(), dbPath)
 	require.NoError(t, err)
@@ -78,6 +114,7 @@ func newTestApp(t *testing.T, apiKey string) *bootstrap.App {
 		DatabasePath: dbPath,
 		HTTPAddr:     ":0",
 		APIKey:       apiKey,
+		AppURL:       appURL,
 		Auth: bootstrap.AuthConfig{
 			Username:   "admin",
 			Password:   "secret",
