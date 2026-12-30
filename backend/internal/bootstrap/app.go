@@ -82,7 +82,7 @@ func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 	playlisthttp.NewHandler(deps.playlists).RegisterRoutes(api.Group("/playlists", deps.authenticate))
 	radiohttp.NewHandler(deps.radio).RegisterRoutes(api.Group("/radio-stations", deps.authenticate))
 	collectionhttp.NewHandler(deps.collections).RegisterRoutes(api.Group("/collections", deps.authenticate))
-	mcpServer := trackmcp.NewServer(deps.tracks, deps.playlists)
+	mcpServer := trackmcp.NewServer(deps.tracks, deps.playlists, deps.collections)
 	r.Any("/mcp", deps.authenticate, gin.WrapH(trackmcp.NewStreamableHandler(mcpServer)))
 
 	return &App{Pool: pool, Router: r}, nil
