@@ -36,7 +36,11 @@ func (s *Service) PlaylistTracks(ctx context.Context, ids []string) ([]trackapi.
 	byID := make(map[string]trackapi.PlaylistTrack, len(views))
 	for _, view := range views {
 		t := view.Track
-		byID[t.ID()] = trackapi.PlaylistTrack{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverURL: fileapi.CoverURL(t.CoverFileID()), DisplayCoverURL: fileapi.CoverURL(view.DisplayCoverFileID), DurationSeconds: t.DurationSeconds(), State: string(t.State())}
+		track := trackapi.PlaylistTrack{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverURL: fileapi.CoverURL(t.CoverFileID()), DisplayCoverURL: fileapi.CoverURL(view.DisplayCoverFileID), DurationSeconds: t.DurationSeconds(), State: string(t.State())}
+		if view.Collection != nil {
+			track.Collection = &trackapi.PlaylistTrackCollection{ID: view.Collection.CollectionID, Name: view.Collection.Name, Type: view.Collection.Type}
+		}
+		byID[t.ID()] = track
 	}
 	for _, id := range ids {
 		track, ok := byID[id]

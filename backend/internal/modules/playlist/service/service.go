@@ -5,25 +5,25 @@ import (
 	"time"
 
 	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
+	libraryapi "github.com/larb26656/My-sound/backend/internal/modules/library/api"
 	"github.com/larb26656/My-sound/backend/internal/modules/playlist/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/playlist/repository"
-	trackapi "github.com/larb26656/My-sound/backend/internal/modules/track/api"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 )
 
 type Service struct {
 	repo   repository.Repository
-	tracks trackapi.PlaylistTracks
+	tracks libraryapi.PlaylistTracks
 	tx     database.Transactor
 	files  fileapi.Files
 }
 type Detail struct {
 	Playlist *domain.Playlist
-	Tracks   []trackapi.PlaylistTrack
+	Tracks   []libraryapi.PlaylistTrack
 }
 
-func New(repo repository.Repository, tracks trackapi.PlaylistTracks, tx database.Transactor) *Service {
+func New(repo repository.Repository, tracks libraryapi.PlaylistTracks, tx database.Transactor) *Service {
 	return &Service{repo: repo, tracks: tracks, tx: tx}
 }
 

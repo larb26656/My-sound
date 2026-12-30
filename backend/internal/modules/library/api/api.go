@@ -24,4 +24,13 @@ type PlaylistTrack struct {
 	DisplayCoverURL *string `json:"display_cover_url" extensions:"x-nullable"`
 	DurationSeconds int     `json:"duration_seconds"`
 	State           string  `json:"state"`
+	// Collection is the Track's Album or Show, or null when it has none.
+	Collection *PlaylistTrackCollection `json:"collection" extensions:"x-nullable"`
+}
+
+// PlaylistTrackCollection is the Collection a Playlist Track belongs to.
+type PlaylistTrackCollection struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Type string `json:"type"`
 }

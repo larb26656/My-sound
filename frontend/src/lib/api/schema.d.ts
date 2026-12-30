@@ -2309,12 +2309,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @enum {string} */
-        "github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type": "album" | "show";
-        /** @enum {string} */
-        "github_com_larb26656_My-sound_backend_internal_modules_library_track_domain.State": "draft" | "ready";
-        "github_com_larb26656_My-sound_backend_internal_modules_track_api.PlaylistTrack": {
+        "github_com_larb26656_My-sound_backend_internal_modules_library_api.PlaylistTrack": {
             artist?: string;
+            /** @description Collection is the Track's Album or Show, or null when it has none. */
+            collection?: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_library_api.PlaylistTrackCollection"] | null;
             /** @description The Track's own cover. */
             cover_url?: string | null;
             /** @description The cover to show: the Track's own, else its Collection's. */
@@ -2324,6 +2322,15 @@ export interface components {
             state?: string;
             title?: string;
         };
+        "github_com_larb26656_My-sound_backend_internal_modules_library_api.PlaylistTrackCollection": {
+            id?: string;
+            name?: string;
+            type?: string;
+        };
+        /** @enum {string} */
+        "github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type": "album" | "show";
+        /** @enum {string} */
+        "github_com_larb26656_My-sound_backend_internal_modules_library_track_domain.State": "draft" | "ready";
         "github_com_larb26656_My-sound_backend_internal_platform_http.ErrorBody": {
             code?: string;
             detail?: unknown;
@@ -2577,7 +2584,7 @@ export interface components {
             description?: string;
             id?: string;
             name?: string;
-            tracks?: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_track_api.PlaylistTrack"][];
+            tracks?: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_library_api.PlaylistTrack"][];
             updated_at?: string;
         };
         "internal_modules_playlist_adapter_http.editRequest": {
