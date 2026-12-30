@@ -91,6 +91,15 @@ var invalidRadioStationInputs = []struct {
 	{"invalid port", radioStationBody("Jazz FM", "http://radio.example.com:abc/live")},
 	{"port out of range", radioStationBody("Jazz FM", "http://radio.example.com:70000/live")},
 	{"whitespace inside URL", radioStationBody("Jazz FM", "http://radio.example.com/my live")},
+	{"invalid character in host", radioStationBody("Jazz FM", "http://exa<mple.com/live")},
+	{"IPv4 octet out of range", radioStationBody("Jazz FM", "http://999.999.999.999/live")},
+	{"too many IPv4 parts", radioStationBody("Jazz FM", "http://1.2.3.4.5/live")},
+	{"numeric top-level label", radioStationBody("Jazz FM", "http://radio.123/live")},
+	{"empty host label", radioStationBody("Jazz FM", "http://radio..example.com/live")},
+	{"bracketed IPv4 address", radioStationBody("Jazz FM", "http://[192.168.1.20]/live")},
+	{"IPv6 zone identifier", radioStationBody("Jazz FM", "http://[fe80::1%25en0]/live")},
+	{"invalid internationalized host", radioStationBody("Jazz FM", "http://\u0301radio.example/live")},
+	{"text before IPv6 address", radioStationBody("Jazz FM", "http://radio[::1]/live")},
 	{"malformed escape", radioStationBody("Jazz FM", "http://radio.example.com/%zz")},
 }
 
@@ -143,6 +152,15 @@ func TestCreateRadioStation(t *testing.T) {
 			"http://192.168.1.20:8000/;",
 			"http://[::1]:8000/live",
 			"HTTPS://Radio.Example.com",
+			"http://localhost:8000/live",
+			"http://nas/live",
+			"http://my_nas.local/live",
+			"http://radio-1.home.arpa./live",
+			"http://[2001:db8::1]/live",
+			"http://listener:secret@[::1]:8000?ids[]=1",
+			"https://bücher.example/live",
+			"https://xn--bcher-kva.example/live",
+			"https://วิทยุ.example/live",
 		} {
 			t.Run(streamURL, func(t *testing.T) {
 				// Act

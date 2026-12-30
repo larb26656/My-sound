@@ -12,15 +12,14 @@ import (
 // Service coordinates radio station operations.
 type Service struct {
 	repo repository.Repository
-	now  func() time.Time
 }
 
 func New(repo repository.Repository) *Service {
-	return &Service{repo: repo, now: time.Now}
+	return &Service{repo: repo}
 }
 
 func (s *Service) Create(ctx context.Context, input CreateRadioStationInput) (*domain.RadioStation, error) {
-	station, err := domain.NewRadioStation(input.Name, input.StreamURL, s.now())
+	station, err := domain.NewRadioStation(input.Name, input.StreamURL, time.Now())
 	if err != nil {
 		return nil, fmt.Errorf("new radio station: %w", err)
 	}
