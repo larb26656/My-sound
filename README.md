@@ -97,7 +97,7 @@ My-sound/
 ├── frontend/          # React + TypeScript, Vite, TanStack Router/Query, Tailwind CSS
 ├── backend/           # Go modular monolith with hexagonal ports and adapters
 │   ├── cmd/api/       # HTTP API
-│   ├── internal/      # auth, track, playlist, and other modules plus platform code
+│   ├── internal/      # auth, library, playlist, and other modules plus platform code
 │   ├── migrations/    # Goose SQL migrations
 │   └── data/          # Persistent local SQLite database
 └── docs/              # Architecture decisions, patterns, and agent guidance

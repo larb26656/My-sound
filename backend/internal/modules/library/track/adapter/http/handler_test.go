@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	librarysqlite "github.com/larb26656/My-sound/backend/internal/modules/library/adapter/sqlite"
 	trackhttp "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/http"
 	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/sqlite"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/track/service"
@@ -26,7 +27,7 @@ func newTrackRouter(t *testing.T) *gin.Engine {
 	t.Helper()
 	pool := testkit.NewDatabase(t)
 	router := httpx.NewRouter()
-	trackhttp.NewHandler(service.New(tracksqlite.NewRepository(pool))).RegisterRoutes(router.Group("/api/v1/tracks"))
+	trackhttp.NewHandler(service.New(tracksqlite.NewRepository(pool)).WithViews(librarysqlite.NewTrackViews(pool))).RegisterRoutes(router.Group("/api/v1/tracks"))
 	return router
 }
 

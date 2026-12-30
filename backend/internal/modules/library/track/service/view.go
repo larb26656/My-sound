@@ -11,13 +11,6 @@ import (
 	"github.com/larb26656/My-sound/backend/internal/platform/cursor"
 )
 
-// WithCollections lets Track views include Collection membership when a
-// combined JOIN reader is not wired.
-func (s *Service) WithCollections(collections trackapi.CollectionMemberships) *Service {
-	s.collections = collections
-	return s
-}
-
 // WithViews lets Track views read Collection membership from a combined JOIN.
 func (s *Service) WithViews(views libraryrepo.TrackViews) *Service {
 	s.views = views
@@ -36,28 +29,6 @@ func (s *Service) View(ctx context.Context, track *domain.Track) (TrackView, err
 // Views resolves the data presented with Tracks, in the same order. Every Track
 // representation should be built from it.
 func (s *Service) Views(ctx context.Context, tracks []*domain.Track) ([]TrackView, error) {
-	if s.views != nil {
-		return s.joinedViews(ctx, tracks)
-	}
-	var memberships map[string]trackapi.CollectionMembership
-	if s.collections != nil && len(tracks) > 0 {
-		ids := make([]string, 0, len(tracks))
-		for _, t := range tracks {
-			ids = append(ids, t.ID())
-		}
-		var err error
-		if memberships, err = s.collections.MembershipsForTracks(ctx, ids); err != nil {
-			return nil, fmt.Errorf("resolve track collections: %w", err)
-		}
-	}
-	views := make([]TrackView, 0, len(tracks))
-	for _, t := range tracks {
-		views = append(views, trackView(t, memberships[t.ID()]))
-	}
-	return views, nil
-}
-
-func (s *Service) joinedViews(ctx context.Context, tracks []*domain.Track) ([]TrackView, error) {
 	views := make([]TrackView, 0, len(tracks))
 	if len(tracks) == 0 {
 		return views, nil
@@ -139,46 +110,28 @@ func (s *Service) ConfirmCoverUploadView(ctx context.Context, id, fileID string)
 }
 
 func (s *Service) GetByIDView(ctx context.Context, id string) (TrackView, error) {
-	if s.views != nil {
-		record, err := s.views.GetByID(ctx, id)
-		if err != nil {
-			return TrackView{}, fmt.Errorf("get track: %w", err)
-		}
-		return viewFromRecord(record), nil
-	}
-	track, err := s.GetByID(ctx, id)
+	record, err := s.views.GetByID(ctx, id)
 	if err != nil {
-		return TrackView{}, err
+		return TrackView{}, fmt.Errorf("get track: %w", err)
 	}
-	return s.View(ctx, track)
+	return viewFromRecord(record), nil
 }
 
 func (s *Service) ListViews(ctx context.Context, token string, pageSize int) ([]TrackView, string, error) {
-	if s.views != nil {
-		records, next, err := cursor.Paginate(token, pageSize,
-			func(position *repository.TrackListCursor, limit int) ([]libraryrepo.TrackView, error) {
-				return s.views.List(ctx, position, limit)
-			},
-			func(view libraryrepo.TrackView) repository.TrackListCursor {
-				return repository.TrackListCursor{CreatedAt: view.Track.CreatedAt().UnixNano(), ID: view.Track.ID()}
-			},
-		)
-		if err != nil {
-			return nil, "", err
-		}
-		views := make([]TrackView, 0, len(records))
-		for _, record := range records {
-			views = append(views, viewFromRecord(record))
-		}
-		return views, next, nil
-	}
-	tracks, next, err := s.List(ctx, token, pageSize)
+	records, next, err := cursor.Paginate(token, pageSize,
+		func(position *repository.TrackListCursor, limit int) ([]libraryrepo.TrackView, error) {
+			return s.views.List(ctx, position, limit)
+		},
+		func(view libraryrepo.TrackView) repository.TrackListCursor {
+			return repository.TrackListCursor{CreatedAt: view.Track.CreatedAt().UnixNano(), ID: view.Track.ID()}
+		},
+	)
 	if err != nil {
 		return nil, "", err
 	}
-	views, err := s.Views(ctx, tracks)
-	if err != nil {
-		return nil, "", err
+	views := make([]TrackView, 0, len(records))
+	for _, record := range records {
+		views = append(views, viewFromRecord(record))
 	}
 	return views, next, nil
 }

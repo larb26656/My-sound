@@ -5,7 +5,7 @@ import (
 	"github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
 )
 
-// TrackView is a Track together with data resolved from other modules.
+// TrackView is a Track together with its Collection membership and display cover.
 type TrackView struct {
 	Track *domain.Track
 	// Collection is nil when the Track belongs to no Collection.

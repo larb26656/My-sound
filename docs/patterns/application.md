@@ -4,13 +4,13 @@
 
 Place module services in `internal/modules/{module}/service`. A service loads an aggregate, invokes its domain method, and persists the resulting state.
 
-See the [Track service](../../backend/internal/modules/track/service/service.go) for the application flow.
+See the [Track service](../../backend/internal/modules/library/track/service/service.go) for the application flow.
 
 Define operation inputs such as `CreateInput` in the service package. The HTTP adapter maps request DTOs to those inputs. Place service input types in `service/request.go` and dedicated result types in `service/response.go`; keep operation logic in the service implementation. Return domain types directly when a dedicated result type is unnecessary. Add operation context with `fmt.Errorf` and `%w` when returning errors. Wrapping preserves typed errors for callers that use `errors.As`. See the [application error pattern](./errors.md) for translating errors at a layer that knows their application meaning.
 
 ## Cursor lists
 
-Use `platform/cursor.Paginate` for cursor-based list services. Supply a fetch function that passes the decoded position and limit to the repository, and a function that derives the next position from the last returned item. For example, see [`track.Service.List`](../../backend/internal/modules/track/service/service.go). The position type implements `ValidateCursor` to check endpoint-specific values.
+Use `platform/cursor.Paginate` for cursor-based list services. Supply a fetch function that passes the decoded position and limit to the repository, and a function that derives the next position from the last returned item. For example, see [`Service.List`](../../backend/internal/modules/library/track/service/service.go) in the Library Track service. The position type implements `ValidateCursor` to check endpoint-specific values.
 
 The helper validates the page size (1–100), decodes and validates the versioned token, requests one extra item, and returns a next token only when another page exists. It preserves repository errors through wrapping. The repository owns the seek query and ordering; its ordering must match the fields in the position, including a stable tie-breaker. See the [persistence](./persistence.md#list-contracts-and-file-organization) and [HTTP](./http.md#cursors) patterns.
 

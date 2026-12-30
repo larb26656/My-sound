@@ -23,15 +23,6 @@ type CollectionTrack struct {
 // CollectionTrackReady is the State of a Track that can be played.
 const CollectionTrackReady = "ready"
 
-// CollectionMemberships is retained for callers that still inject Collection
-// membership. Combined Track views read membership with a SQLite JOIN.
-// Implementations must not call back into Track reads that resolve membership.
-type CollectionMemberships interface {
-	// MembershipsForTracks returns memberships keyed by Track ID. Tracks
-	// without a Collection are absent.
-	MembershipsForTracks(ctx context.Context, trackIDs []string) (map[string]CollectionMembership, error)
-}
-
 // CollectionMembership describes the Collection a Track belongs to.
 type CollectionMembership struct {
 	CollectionID string
