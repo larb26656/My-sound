@@ -1,26 +1,14 @@
+// Package api is a compatibility shim for Modules that still consume the
+// former Track API. New callers should use the Library API.
 package api
 
-import "context"
+import libraryapi "github.com/larb26656/My-sound/backend/internal/modules/library/api"
 
 // Tracks exposes track information needed by other modules.
-type Tracks interface {
-	DurationSeconds(ctx context.Context, id string) (int, error)
-}
+type Tracks = libraryapi.Tracks
 
 // PlaylistTracks exposes track data needed by playlists.
-type PlaylistTracks interface {
-	// PlaylistTracks returns the Tracks in the order of ids. It fails with
-	// NOT_FOUND when any of them does not exist.
-	PlaylistTracks(ctx context.Context, ids []string) ([]PlaylistTrack, error)
-}
-type PlaylistTrack struct {
-	ID     string `json:"id"`
-	Title  string `json:"title"`
-	Artist string `json:"artist"`
-	// The Track's own cover.
-	CoverURL *string `json:"cover_url" extensions:"x-nullable"`
-	// The cover to show: the Track's own, else its Collection's.
-	DisplayCoverURL *string `json:"display_cover_url" extensions:"x-nullable"`
-	DurationSeconds int     `json:"duration_seconds"`
-	State           string  `json:"state"`
-}
+type PlaylistTracks = libraryapi.PlaylistTracks
+
+// PlaylistTrack is the Track information exposed to playlists.
+type PlaylistTrack = libraryapi.PlaylistTrack
