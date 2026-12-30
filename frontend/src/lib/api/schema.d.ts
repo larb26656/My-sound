@@ -734,6 +734,218 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/radio-stations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List radio stations, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Cursor from the previous page */
+                    cursor?: string;
+                    /** @description Page size (1-100, default 10) */
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-array_internal_modules_radio_adapter_http_radioStationResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a radio station */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Radio station */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["internal_modules_radio_adapter_http.createRadioStationRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_radio_adapter_http_radioStationResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/radio-stations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit a radio station */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Radio station ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Radio station */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["internal_modules_radio_adapter_http.editRadioStationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_radio_adapter_http_radioStationResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Delete a radio station */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Radio station ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tracks": {
         parameters: {
             query?: never;
@@ -1533,6 +1745,11 @@ export interface components {
             meta?: unknown;
             success?: boolean;
         };
+        "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-array_internal_modules_radio_adapter_http_radioStationResponse": {
+            data?: components["schemas"]["internal_modules_radio_adapter_http.radioStationResponse"][];
+            meta?: unknown;
+            success?: boolean;
+        };
         "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-array_internal_modules_track_adapter_http_trackResponse": {
             data?: components["schemas"]["internal_modules_track_adapter_http.trackResponse"][];
             meta?: unknown;
@@ -1565,6 +1782,11 @@ export interface components {
         };
         "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_playlist_adapter_http_playlistResponse": {
             data?: components["schemas"]["internal_modules_playlist_adapter_http.playlistResponse"];
+            meta?: unknown;
+            success?: boolean;
+        };
+        "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_radio_adapter_http_radioStationResponse": {
+            data?: components["schemas"]["internal_modules_radio_adapter_http.radioStationResponse"];
             meta?: unknown;
             success?: boolean;
         };
@@ -1651,6 +1873,20 @@ export interface components {
             id?: string;
             name?: string;
             updated_at?: string;
+        };
+        "internal_modules_radio_adapter_http.createRadioStationRequest": {
+            name: string;
+            stream_url: string;
+        };
+        "internal_modules_radio_adapter_http.editRadioStationRequest": {
+            name: string;
+            stream_url: string;
+        };
+        "internal_modules_radio_adapter_http.radioStationResponse": {
+            created_at: string;
+            id: string;
+            name: string;
+            stream_url: string;
         };
         "internal_modules_track_adapter_http.audioResponse": {
             expires_at?: string;

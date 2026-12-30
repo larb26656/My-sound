@@ -16,6 +16,7 @@ import { Route as AppShellMainRouteImport } from './routes/_app/_shell/_main'
 import { Route as AppShellSettingsRouteImport } from './routes/_app/_shell/settings'
 import { Route as AppShellMainIndexRouteImport } from './routes/_app/_shell/_main/index'
 import { Route as AppShellMainPlaylistsRouteImport } from './routes/_app/_shell/_main/playlists'
+import { Route as AppShellMainRadioRouteImport } from './routes/_app/_shell/_main/radio'
 import { Route as AppShellMainTracksRouteImport } from './routes/_app/_shell/_main/tracks'
 import { Route as AppShellMainPlaylistPlaylistIdRouteImport } from './routes/_app/_shell/_main/playlist.$playlistId'
 
@@ -51,6 +52,11 @@ const AppShellMainPlaylistsRoute = AppShellMainPlaylistsRouteImport.update({
   path: '/playlists',
   getParentRoute: () => AppShellMainRoute,
 } as any)
+const AppShellMainRadioRoute = AppShellMainRadioRouteImport.update({
+  id: '/radio',
+  path: '/radio',
+  getParentRoute: () => AppShellMainRoute,
+} as any)
 const AppShellMainTracksRoute = AppShellMainTracksRouteImport.update({
   id: '/tracks',
   path: '/tracks',
@@ -68,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/settings': typeof AppShellSettingsRoute
   '/playlists': typeof AppShellMainPlaylistsRoute
+  '/radio': typeof AppShellMainRadioRoute
   '/tracks': typeof AppShellMainTracksRoute
   '/playlist/$playlistId': typeof AppShellMainPlaylistPlaylistIdRoute
 }
@@ -76,6 +83,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/settings': typeof AppShellSettingsRoute
   '/playlists': typeof AppShellMainPlaylistsRoute
+  '/radio': typeof AppShellMainRadioRoute
   '/tracks': typeof AppShellMainTracksRoute
   '/playlist/$playlistId': typeof AppShellMainPlaylistPlaylistIdRoute
 }
@@ -87,6 +95,7 @@ export interface FileRoutesById {
   '/_app/_shell/_main': typeof AppShellMainRouteWithChildren
   '/_app/_shell/settings': typeof AppShellSettingsRoute
   '/_app/_shell/_main/playlists': typeof AppShellMainPlaylistsRoute
+  '/_app/_shell/_main/radio': typeof AppShellMainRadioRoute
   '/_app/_shell/_main/tracks': typeof AppShellMainTracksRoute
   '/_app/_shell/_main/': typeof AppShellMainIndexRoute
   '/_app/_shell/_main/playlist/$playlistId': typeof AppShellMainPlaylistPlaylistIdRoute
@@ -98,6 +107,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/settings'
     | '/playlists'
+    | '/radio'
     | '/tracks'
     | '/playlist/$playlistId'
   fileRoutesByTo: FileRoutesByTo
@@ -106,6 +116,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/settings'
     | '/playlists'
+    | '/radio'
     | '/tracks'
     | '/playlist/$playlistId'
   id:
@@ -116,6 +127,7 @@ export interface FileRouteTypes {
     | '/_app/_shell/_main'
     | '/_app/_shell/settings'
     | '/_app/_shell/_main/playlists'
+    | '/_app/_shell/_main/radio'
     | '/_app/_shell/_main/tracks'
     | '/_app/_shell/_main/'
     | '/_app/_shell/_main/playlist/$playlistId'
@@ -177,6 +189,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppShellMainPlaylistsRouteImport
       parentRoute: typeof AppShellMainRoute
     }
+    '/_app/_shell/_main/radio': {
+      id: '/_app/_shell/_main/radio'
+      path: '/radio'
+      fullPath: '/radio'
+      preLoaderRoute: typeof AppShellMainRadioRouteImport
+      parentRoute: typeof AppShellMainRoute
+    }
     '/_app/_shell/_main/tracks': {
       id: '/_app/_shell/_main/tracks'
       path: '/tracks'
@@ -196,6 +215,7 @@ declare module '@tanstack/react-router' {
 
 interface AppShellMainRouteChildren {
   AppShellMainPlaylistsRoute: typeof AppShellMainPlaylistsRoute
+  AppShellMainRadioRoute: typeof AppShellMainRadioRoute
   AppShellMainTracksRoute: typeof AppShellMainTracksRoute
   AppShellMainIndexRoute: typeof AppShellMainIndexRoute
   AppShellMainPlaylistPlaylistIdRoute: typeof AppShellMainPlaylistPlaylistIdRoute
@@ -203,6 +223,7 @@ interface AppShellMainRouteChildren {
 
 const AppShellMainRouteChildren: AppShellMainRouteChildren = {
   AppShellMainPlaylistsRoute: AppShellMainPlaylistsRoute,
+  AppShellMainRadioRoute: AppShellMainRadioRoute,
   AppShellMainTracksRoute: AppShellMainTracksRoute,
   AppShellMainIndexRoute: AppShellMainIndexRoute,
   AppShellMainPlaylistPlaylistIdRoute: AppShellMainPlaylistPlaylistIdRoute,

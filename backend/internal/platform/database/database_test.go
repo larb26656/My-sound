@@ -2,9 +2,11 @@ package database
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"testing"
 
+	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/stretchr/testify/require"
 )
 
@@ -162,4 +164,91 @@ func TestAfterCommitHookFailureIsLoggedAndIgnored(t *testing.T) {
 		return nil
 	}))
 	require.True(t, secondRan)
+}
+
+func TestAffectedRows(t *testing.T) {
+	t.Run("should return the number of changed rows", func(t *testing.T) {
+		// Arrange
+		ctx := context.Background()
+		db, err := NewPool(ctx, filepath.Join(t.TempDir(), "plot.db"))
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, db.Close()) })
+		_, err = db.ExecContext(ctx, `CREATE TABLE items (id INTEGER PRIMARY KEY)`)
+		require.NoError(t, err)
+		_, err = db.ExecContext(ctx, `INSERT INTO items(id) VALUES (1), (2)`)
+		require.NoError(t, err)
+
+		// Act
+		result, err := db.ExecContext(ctx, `DELETE FROM items`)
+		count, err := AffectedRows(result, err, "delete items")
+
+		// Assert
+		require.NoError(t, err)
+		require.Equal(t, int64(2), count)
+	})
+
+	t.Run("should wrap the statement error", func(t *testing.T) {
+		// Arrange
+		cause := errors.New("disk I/O error")
+
+		// Act
+		count, err := AffectedRows(nil, cause, "update item")
+
+		// Assert
+		require.Zero(t, count)
+		require.ErrorIs(t, err, cause)
+		require.EqualError(t, err, "update item: disk I/O error")
+	})
+}
+
+func TestCheckWrite(t *testing.T) {
+	t.Run("should succeed when the statement changes a row", func(t *testing.T) {
+		// Arrange
+		ctx := context.Background()
+		db, err := NewPool(ctx, filepath.Join(t.TempDir(), "plot.db"))
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, db.Close()) })
+		_, err = db.ExecContext(ctx, `CREATE TABLE items (id INTEGER PRIMARY KEY)`)
+		require.NoError(t, err)
+		_, err = db.ExecContext(ctx, `INSERT INTO items(id) VALUES (1)`)
+		require.NoError(t, err)
+
+		// Act
+		result, err := db.ExecContext(ctx, `UPDATE items SET id = 2 WHERE id = 1`)
+
+		// Assert
+		require.NoError(t, CheckWrite(result, err, "update item", "Item not found"))
+	})
+
+	t.Run("should return not found when the statement changes no rows", func(t *testing.T) {
+		// Arrange
+		ctx := context.Background()
+		db, err := NewPool(ctx, filepath.Join(t.TempDir(), "plot.db"))
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, db.Close()) })
+		_, err = db.ExecContext(ctx, `CREATE TABLE items (id INTEGER PRIMARY KEY)`)
+		require.NoError(t, err)
+
+		// Act
+		result, err := db.ExecContext(ctx, `DELETE FROM items WHERE id = 1`)
+		failure := CheckWrite(result, err, "delete item", "Item not found")
+
+		// Assert
+		var appErr *apperr.AppError
+		require.ErrorAs(t, failure, &appErr)
+		require.Equal(t, apperr.ResourceNotFound.Code, appErr.Code)
+		require.Equal(t, "Item not found", appErr.Message)
+	})
+
+	t.Run("should wrap the statement error", func(t *testing.T) {
+		// Arrange
+		cause := errors.New("disk I/O error")
+
+		// Act
+		err := CheckWrite(nil, cause, "update item", "Item not found")
+
+		// Assert
+		require.ErrorIs(t, err, cause)
+		require.EqualError(t, err, "update item: disk I/O error")
+	})
 }

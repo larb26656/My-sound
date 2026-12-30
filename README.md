@@ -81,6 +81,8 @@ To enable the Git hooks, install [Lefthook](https://lefthook.dev/install/) and r
 | Run backend with `.env` loaded | `make backend:dev` |
 | Build backend binary | `make backend:build` |
 | Run backend tests | `make backend:test` |
+| Create a timestamped migration | `make backend:migrate-create NAME=add_example_table` |
+| Check new migrations against `origin/main` | `make backend:check-migrations` |
 | Apply migrations | `make backend:migrate` |
 | Roll back one migration | `make backend:migrate-down` |
 | Regenerate OpenAPI from Go annotations | `make backend:openapi` |

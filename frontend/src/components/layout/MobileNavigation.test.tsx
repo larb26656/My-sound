@@ -47,13 +47,16 @@ test("uses accessible names without visible labels and updates active destinatio
 	expect(
 		screen.getByRole("link", { name: "Home" }).getAttribute("aria-current"),
 	).toBe("page");
-	expect(screen.getAllByRole("link")).toHaveLength(3);
+	expect(screen.getAllByRole("link")).toHaveLength(4);
 	expect(
 		screen.getByRole("link", { name: "Tracks" }).getAttribute("href"),
 	).toBe("/tracks");
 	expect(
 		screen.getByRole("link", { name: "Playlists" }).getAttribute("href"),
 	).toBe("/playlists");
+	expect(screen.getByRole("link", { name: "Radio" }).getAttribute("href")).toBe(
+		"/radio",
+	);
 	location.pathname = "/playlists";
 	rerender(<MobileNavigation />);
 	expect(

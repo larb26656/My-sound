@@ -5,6 +5,7 @@ import {
 	Music2,
 	PanelLeftClose,
 	PanelLeftOpen,
+	Radio,
 	Settings,
 	X,
 } from "lucide-react";
@@ -129,6 +130,10 @@ export function AppSidebar({
 				>
 					<ListMusic data-icon="inline-start" />
 					<span className={collapsed ? "sr-only" : ""}>Playlists</span>
+				</NavItem>
+				<NavItem onClick={onClose} to="/radio" active={path === "/radio"}>
+					<Radio data-icon="inline-start" />
+					<span className={collapsed ? "sr-only" : ""}>Radio</span>
 				</NavItem>
 			</nav>
 			<div

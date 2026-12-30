@@ -1,10 +1,13 @@
-.PHONY: help backend build test test-unit test-integration test-all check-test-conventions check-arch fmt fmt-check lint tidy up down migrate migrate-status migrate-down
+.PHONY: help backend build test test-unit test-integration test-all check-test-conventions check-arch fmt fmt-check lint tidy up down migrate migrate-status migrate-down migrate-create check-migrations
 
 GOFUMPT := go run mvdan.cc/gofumpt@v0.9.2
+MIGRATION_BASE ?= origin/main
 
 help:
 	@echo "make up              - build and start API with persistent SQLite (docker compose)"
 	@echo "make down            - stop API (database files remain in data)"
+	@echo "make migrate-create NAME=<name> - create a timestamped SQL migration"
+	@echo "make check-migrations - check new migrations against MIGRATION_BASE (default origin/main)"
 	@echo "make migrate         - apply pending SQL migrations (goose up)"
 	@echo "make migrate-status  - show goose migration status"
 	@echo "make migrate-down    - roll back one migration (goose down)"
@@ -26,6 +29,13 @@ up:
 
 down:
 	docker compose -f ../docker-compose.yml down
+
+migrate-create:
+	python3 scripts/migrations.py create "$(NAME)"
+
+check-migrations:
+	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_*.py'
+	python3 scripts/migrations.py check "$(MIGRATION_BASE)"
 
 migrate:
 	./scripts/migrate.sh up

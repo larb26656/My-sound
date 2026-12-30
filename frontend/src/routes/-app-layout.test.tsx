@@ -6,11 +6,21 @@ import {
 	createRouter,
 	RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { radioStationsEndpoint, station } from "#/features/radio/test-helpers";
 import { okJson } from "#/lib/api/test-helpers";
 import { clearTokens, setTokens } from "#/lib/auth/tokens";
 import { routeTree } from "#/routeTree.gen";
+import { usePlayerStore } from "#/stores/player";
 
 beforeEach(() => {
 	setTokens("access-token", "refresh-token");
@@ -34,6 +44,7 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	clearTokens();
+	usePlayerStore.setState(usePlayerStore.getInitialState(), true);
 	document.documentElement.removeAttribute("data-viewport");
 	document.querySelector("[data-viewport='layout']")?.remove();
 	vi.unstubAllGlobals();
@@ -93,4 +104,75 @@ test("hides the shell on the login route", async () => {
 		expect(screen.queryByRole("complementary")).toBeNull();
 		expect(mainNavigation()).toHaveLength(0);
 	}
+});
+
+test.each([
+	"desktop",
+	"mobile",
+] as const)("opens the Radio page from the %s main navigation", async (viewport) => {
+	setViewport(viewport);
+	const router = renderAt("/");
+
+	const navigation = await screen.findByRole("navigation", {
+		name: "Main navigation",
+	});
+	await userEvent.click(
+		within(navigation).getByRole("link", { name: "Radio" }),
+	);
+
+	expect(await screen.findByRole("heading", { name: "Radio" })).toBeTruthy();
+	expect(router.state.location.pathname).toBe("/radio");
+	expect(await screen.findByText("No radio stations yet")).toBeTruthy();
+});
+
+const jazz = station("one", "Jazz FM");
+
+function stubRadioPlayback() {
+	vi.stubGlobal(
+		"fetch",
+		vi.fn(async (url: string) =>
+			okJson(url.split("?")[0] === radioStationsEndpoint ? [jazz] : []),
+		),
+	);
+	const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+	const pause = vi
+		.spyOn(HTMLMediaElement.prototype, "pause")
+		.mockImplementation(() => {});
+	vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+	return { play, pause };
+}
+
+test("waits for a selection before playing a radio station", async () => {
+	const { play } = stubRadioPlayback();
+	setViewport("desktop");
+	renderAt("/radio");
+
+	await screen.findByRole("button", { name: "Play Jazz FM" });
+
+	expect(play).not.toHaveBeenCalled();
+	expect(screen.queryByRole("button", { name: /^Open player/ })).toBeNull();
+});
+
+test("keeps a radio station playing across navigation", async () => {
+	const { play, pause } = stubRadioPlayback();
+	setViewport("desktop");
+	const router = renderAt("/radio");
+	await userEvent.click(
+		await screen.findByRole("button", { name: "Play Jazz FM" }),
+	);
+	const audio = await screen.findByLabelText("Audio player for Jazz FM");
+	fireEvent.playing(audio);
+
+	const navigation = within(
+		screen.getByRole("navigation", { name: "Main navigation" }),
+	);
+	await userEvent.click(navigation.getByRole("link", { name: "Tracks" }));
+	await waitFor(() => expect(router.state.location.pathname).toBe("/tracks"));
+	expect(await screen.findByText("No tracks yet")).toBeTruthy();
+
+	expect(screen.getByLabelText("Audio player for Jazz FM")).toBe(audio);
+	expect(audio.getAttribute("src")).toBe(jazz.stream_url);
+	expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+	expect(play).toHaveBeenCalledTimes(1);
+	expect(pause).not.toHaveBeenCalled();
 });

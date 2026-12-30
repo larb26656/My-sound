@@ -1,34 +1,93 @@
-import { ChevronDown, Pause, Play } from "lucide-react";
+import { ChevronDown, Pause, Play, Radio } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AlbumArt } from "#/components/AlbumArt";
 import { Button } from "#/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#/components/ui/drawer";
 import { usePlayerStore } from "#/stores/player";
+import { LiveIndicator } from "./LiveIndicator";
+import { useRadioStream } from "./useRadioStream";
+import { useTrackStream } from "./useTrackStream";
 
 const marker = "mySoundPlayerOpen";
+const radioError =
+	"Could not play this radio station. The stream may be offline or unsupported by your browser.";
 
 function formatTime(seconds: number) {
 	const time = Number.isFinite(seconds) ? Math.floor(seconds) : 0;
 	return `${Math.floor(time / 60)}:${String(time % 60).padStart(2, "0")}`;
 }
 
+type PlayerView = "mini" | "full";
+
+function PlayerSubtitle({
+	view,
+	live,
+	loading,
+	artist,
+}: {
+	view: PlayerView;
+	live: boolean;
+	loading: boolean;
+	artist: string;
+}) {
+	if (view === "mini") {
+		if (live) return <LiveIndicator />;
+		return (
+			<span className="block truncate text-sm text-muted-foreground">
+				{loading ? "Loading audio..." : artist}
+			</span>
+		);
+	}
+	if (live)
+		return (
+			<div className="mt-2">
+				<LiveIndicator />
+			</div>
+		);
+	return <p className="text-muted-foreground">{artist}</p>;
+}
+
+function PlayerError({
+	view,
+	live,
+	onRetry,
+}: {
+	view: PlayerView;
+	live: boolean;
+	onRetry: () => void;
+}) {
+	const mini = view === "mini";
+	const Container = mini ? "div" : "p";
+	const trackError = mini
+		? "Could not play this track. Please try again."
+		: "Could not play this track.";
+	return (
+		<Container
+			role="alert"
+			className={mini ? "px-3 pb-2 text-sm text-destructive" : undefined}
+		>
+			{live ? radioError : trackError}{" "}
+			<button type="button" className="underline" onClick={onRetry}>
+				Try again
+			</button>
+		</Container>
+	);
+}
+
 export function Player() {
 	const audioRef = useRef<HTMLAudioElement>(null);
 	const [expanded, setExpanded] = useState(false);
 	const track = usePlayerStore((state) => state.track);
-	const url = usePlayerStore((state) => state.url);
+	const radioStation = usePlayerStore((state) => state.radioStation);
 	const status = usePlayerStore((state) => state.status);
 	const playing = usePlayerStore((state) => state.playing);
 	const currentTime = usePlayerStore((state) => state.currentTime);
 	const duration = usePlayerStore((state) => state.duration);
-	const selectTrack = usePlayerStore((state) => state.selectTrack);
 
-	useEffect(() => {
-		if (!url || !audioRef.current) return;
-		void audioRef.current
-			.play()
-			.catch(() => usePlayerStore.setState({ playing: false }));
-	}, [url]);
+	const radioStream = useRadioStream(audioRef);
+	const trackStream = useTrackStream(audioRef);
+	const live = !!radioStation;
+	const { toggle, retry } = live ? radioStream : trackStream;
 
 	useEffect(() => {
 		const onPopState = () =>
@@ -45,48 +104,22 @@ export function Player() {
 		if (window.history.state?.[marker]) window.history.back();
 		else setExpanded(false);
 	}
-	function toggle() {
-		const audio = audioRef.current;
-		if (!audio || !url) return;
-		if (audio.paused)
-			void audio
-				.play()
-				.catch(() =>
-					usePlayerStore.setState({ status: "error", playing: false }),
-				);
-		else audio.pause();
-	}
-	const title = track?.title || "Untitled track";
-	const artist = track?.artist || "Unknown artist";
+	const title = radioStation?.name || track?.title || "Untitled track";
+	const art = { url: track?.cover_url, fallbackIcon: live ? Radio : undefined };
+	const subtitle = {
+		live,
+		loading: status === "loading",
+		artist: track?.artist || "Unknown artist",
+	};
 	return (
 		<>
-			{/* biome-ignore lint/a11y/useMediaCaption: Audio tracks do not have caption files. */}
 			<audio
 				ref={audioRef}
 				aria-label={`Audio player for ${title}`}
-				src={url ?? undefined}
-				onPlaying={() =>
-					usePlayerStore.setState({ playing: true, status: "ready" })
-				}
-				onPause={() => usePlayerStore.setState({ playing: false })}
-				onEnded={() => usePlayerStore.setState({ playing: false })}
-				onTimeUpdate={(event) =>
-					usePlayerStore.setState({
-						currentTime: event.currentTarget.currentTime,
-					})
-				}
-				onDurationChange={(event) =>
-					usePlayerStore.setState({
-						duration: Number.isFinite(event.currentTarget.duration)
-							? event.currentTarget.duration
-							: 0,
-					})
-				}
-				onError={() => {
-					if (url) usePlayerStore.setState({ status: "error", playing: false });
-				}}
+				src={trackStream.src}
+				{...(live ? undefined : trackStream.events)}
 			/>
-			{track && (
+			{(track || radioStation) && (
 				<div className="fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto rounded-2xl border border-border/70 bg-card/95 text-card-foreground shadow-xl shadow-black/10 backdrop-blur-xl md:inset-x-auto md:right-4 md:bottom-4 md:left-[calc(var(--sidebar-width,260px)+1rem)] md:w-[calc(100%-var(--sidebar-width,260px)-2rem)] md:mx-0">
 					<div className="flex items-center gap-3 p-3">
 						<button
@@ -95,12 +128,10 @@ export function Player() {
 							className="flex min-w-0 flex-1 items-center gap-3 text-left"
 							aria-label={`Open player for ${title}`}
 						>
-							<AlbumArt url={track.cover_url} className="size-12 rounded-xl" />
+							<AlbumArt {...art} className="size-12 rounded-xl" />
 							<span className="min-w-0">
 								<span className="block truncate font-semibold">{title}</span>
-								<span className="block truncate text-sm text-muted-foreground">
-									{status === "loading" ? "Loading audio..." : artist}
-								</span>
+								<PlayerSubtitle view="mini" {...subtitle} />
 							</span>
 						</button>
 						<Button
@@ -114,27 +145,18 @@ export function Player() {
 							{playing ? <Pause /> : <Play />}
 						</Button>
 					</div>
-					<div className="h-1 overflow-hidden rounded-b-2xl bg-muted">
-						<div
-							className="h-full bg-primary"
-							style={{
-								width: `${duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0}%`,
-							}}
-						/>
-					</div>
-					{status === "error" && (
-						<div role="alert" className="px-3 pb-2 text-sm text-destructive">
-							Could not play this track. Please try again.{" "}
-							<button
-								type="button"
-								className="underline"
-								onClick={() => {
-									if (track) void selectTrack(track);
+					{track && (
+						<div className="h-1 overflow-hidden rounded-b-2xl bg-muted">
+							<div
+								className="h-full bg-primary"
+								style={{
+									width: `${duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0}%`,
 								}}
-							>
-								Try again
-							</button>
+							/>
 						</div>
+					)}
+					{status === "error" && (
+						<PlayerError view="mini" live={live} onRetry={retry} />
 					)}
 				</div>
 			)}
@@ -165,33 +187,35 @@ export function Player() {
 					</div>
 					<div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-8 py-8">
 						<AlbumArt
-							url={track?.cover_url}
+							{...art}
 							className="mx-auto aspect-square w-full max-h-[45vh] max-w-[45vh] rounded-[2rem] shadow-xl"
 						/>
 						<div className="text-center">
-							<h2 className="text-2xl font-bold">{title}</h2>
-							<p className="text-muted-foreground">{artist}</p>
+							<h2 className="text-2xl font-bold break-words">{title}</h2>
+							<PlayerSubtitle view="full" {...subtitle} />
 						</div>
-						<div>
-							<input
-								aria-label="Seek"
-								type="range"
-								min={0}
-								max={duration || 0}
-								step="any"
-								value={Math.min(currentTime, duration || 0)}
-								disabled={!duration}
-								onChange={(event) => {
-									if (audioRef.current)
-										audioRef.current.currentTime = Number(event.target.value);
-								}}
-								className="w-full accent-primary"
-							/>
-							<div className="flex justify-between text-sm text-muted-foreground">
-								<span>{formatTime(currentTime)}</span>
-								<span>{formatTime(duration)}</span>
+						{!live && (
+							<div>
+								<input
+									aria-label="Seek"
+									type="range"
+									min={0}
+									max={duration || 0}
+									step="any"
+									value={Math.min(currentTime, duration || 0)}
+									disabled={!duration}
+									onChange={(event) => {
+										if (audioRef.current)
+											audioRef.current.currentTime = Number(event.target.value);
+									}}
+									className="w-full accent-primary"
+								/>
+								<div className="flex justify-between text-sm text-muted-foreground">
+									<span>{formatTime(currentTime)}</span>
+									<span>{formatTime(duration)}</span>
+								</div>
 							</div>
-						</div>
+						)}
 						<div className="flex justify-center">
 							<Button
 								type="button"
@@ -206,18 +230,7 @@ export function Player() {
 						</div>
 						{status === "loading" && <output>Loading audio...</output>}
 						{status === "error" && (
-							<p role="alert">
-								Could not play this track.{" "}
-								<button
-									type="button"
-									className="underline"
-									onClick={() => {
-										if (track) void selectTrack(track);
-									}}
-								>
-									Try again
-								</button>
-							</p>
+							<PlayerError view="full" live={live} onRetry={retry} />
 						)}
 					</div>
 				</DrawerContent>

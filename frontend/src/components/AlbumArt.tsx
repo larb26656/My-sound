@@ -1,13 +1,19 @@
-import { Music2 } from "lucide-react";
+import { type LucideIcon, Music2 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "#/lib/utils";
 
 type AlbumArtProps = {
 	url?: string | null;
 	className?: string;
+	/** Shown when there is no image to display. */
+	fallbackIcon?: LucideIcon;
 };
 
-export function AlbumArt({ url, className }: AlbumArtProps) {
+export function AlbumArt({
+	url,
+	className,
+	fallbackIcon = Music2,
+}: AlbumArtProps) {
 	const source = url?.trim();
 
 	return (
@@ -18,16 +24,22 @@ export function AlbumArt({ url, className }: AlbumArtProps) {
 				className,
 			)}
 		>
-			<AlbumArtImage key={source} source={source} />
+			<AlbumArtImage key={source} source={source} fallbackIcon={fallbackIcon} />
 		</span>
 	);
 }
 
-function AlbumArtImage({ source }: { source?: string }) {
+function AlbumArtImage({
+	source,
+	fallbackIcon: FallbackIcon,
+}: {
+	source?: string;
+	fallbackIcon: LucideIcon;
+}) {
 	const [failed, setFailed] = useState(false);
 
 	if (!source || failed) {
-		return <Music2 className="size-2/5" />;
+		return <FallbackIcon className="size-2/5" />;
 	}
 
 	return (

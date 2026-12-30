@@ -82,12 +82,9 @@ func (r *Repository) UpdateState(ctx context.Context, file *domain.File) error {
 		previous = domain.Ready
 	}
 	result, err := r.q.ExecContext(ctx, `UPDATE files SET state = ?, verified_media_type = ?, actual_size = ?, rejection_reason = ? WHERE id = ? AND state = ?`, file.State(), file.VerifiedMediaType(), file.ActualSize(), file.RejectionReason(), file.ID(), previous)
+	n, err := database.AffectedRows(result, err, "update file state")
 	if err != nil {
-		return fmt.Errorf("update file state: %w", err)
-	}
-	n, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("count updated files: %w", err)
+		return err
 	}
 	if n == 0 {
 		_, err := r.GetByID(ctx, file.ID())
@@ -127,12 +124,9 @@ func (r *Repository) ListCleanupCandidates(ctx context.Context, pendingBefore ti
 
 func (r *Repository) DeleteExpired(ctx context.Context, id string, pendingBefore, rejectedBefore time.Time) error {
 	result, err := r.q.ExecContext(ctx, `DELETE FROM files WHERE id = ? AND ((state = ? AND confirmation_deadline <= ?) OR (state = ? AND confirmation_deadline <= ?))`, id, domain.Pending, pendingBefore.UnixNano(), domain.Rejected, rejectedBefore.UnixNano())
+	n, err := database.AffectedRows(result, err, "delete expired file")
 	if err != nil {
-		return fmt.Errorf("delete expired file: %w", err)
-	}
-	n, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("count deleted files: %w", err)
+		return err
 	}
 	if n == 0 {
 		_, err := r.GetByID(ctx, id)
