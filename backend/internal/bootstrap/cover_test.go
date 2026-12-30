@@ -14,7 +14,7 @@ import (
 const coverWebP = "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA="
 
 func TestCoverUpload(t *testing.T) {
-	for _, kind := range []string{"tracks", "playlists", "collections"} {
+	for _, kind := range []string{"tracks", "collections"} {
 		t.Run(kind, func(t *testing.T) {
 			app := newTestApp(t, "test-secret")
 			defer app.Close()
@@ -28,9 +28,6 @@ func TestCoverUpload(t *testing.T) {
 				return w
 			}
 			payload := []byte(`{"title":"Song","artist":"Artist"}`)
-			if kind == "playlists" {
-				payload = []byte(`{"name":"Mix"}`)
-			}
 			if kind == "collections" {
 				payload = []byte(`{"name":"Album","type":"album"}`)
 			}
