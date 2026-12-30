@@ -293,10 +293,89 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete collection without deleting its tracks */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Collection ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edit collection
+         * @description Omitted fields are kept. Membership, manual order, and added times are unchanged.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Collection ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Collection changes */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["internal_modules_collection_adapter_http.editCollectionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/api/v1/collections/{id}/tracks": {
@@ -2128,6 +2207,12 @@ export interface components {
             description?: string | null;
             name: string;
             type: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_collection_domain.Type"];
+        };
+        "internal_modules_collection_adapter_http.editCollectionRequest": {
+            /** @description Null or a blank string clears the description. Omit to keep it. */
+            description?: string | null;
+            name?: string;
+            type?: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_collection_domain.Type"];
         };
         "internal_modules_playback_adapter_http.progressResponse": {
             positionSeconds?: number;

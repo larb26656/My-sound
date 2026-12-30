@@ -34,6 +34,44 @@ func (s *Service) Create(ctx context.Context, input CreateCollectionInput) (*dom
 	return collection, nil
 }
 
+// Edit changes a Collection's details and leaves its Memberships untouched.
+func (s *Service) Edit(ctx context.Context, input EditCollectionInput) (*domain.Collection, error) {
+	var edited *domain.Collection
+	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
+		collection, err := s.repo.GetByID(ctx, input.CollectionID)
+		if err != nil {
+			return err
+		}
+		name, description, kind := collection.Name(), collection.Description(), collection.Type()
+		if input.Name != nil {
+			name = *input.Name
+		}
+		if input.SetDescription {
+			description = input.Description
+		}
+		if input.Type != nil {
+			kind = *input.Type
+		}
+		if err := collection.Edit(name, description, kind, s.now()); err != nil {
+			return err
+		}
+		edited = collection
+		return s.repo.UpdateDetails(ctx, collection)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("edit collection: %w", err)
+	}
+	return edited, nil
+}
+
+// Delete removes a Collection and detaches its Tracks, which are kept.
+func (s *Service) Delete(ctx context.Context, id string) error {
+	if err := s.repo.Delete(ctx, id); err != nil {
+		return fmt.Errorf("delete collection: %w", err)
+	}
+	return nil
+}
+
 // List returns Collections newest first.
 func (s *Service) List(ctx context.Context) ([]*domain.Collection, error) {
 	collections, err := s.repo.List(ctx)

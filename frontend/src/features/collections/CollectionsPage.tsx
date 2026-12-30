@@ -1,5 +1,6 @@
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Plus, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EmptyState } from "#/components/EmptyState";
 import { ErrorState } from "#/components/ErrorState";
 import { AppBar, AppBarButton } from "#/components/layout/AppBar";
@@ -14,7 +15,18 @@ import { collectionTypeInfo } from "./collection-types";
 
 export function CollectionsPage() {
 	const [createOpen, setCreateOpen] = useState(false);
-	const [confirmation, setConfirmation] = useState<string>();
+	const navigate = useNavigate();
+	const notice = useRouterState({
+		select: (state) => state.location.state.collectionsNotice,
+	});
+	const [confirmation, setConfirmation] = useState(notice);
+
+	// Consume the notice so reloading or going back does not repeat it.
+	useEffect(() => {
+		if (!notice) return;
+		setConfirmation(notice);
+		void navigate({ to: "/collections", replace: true, state: {} });
+	}, [notice, navigate]);
 	const collectionsQuery = useCollections();
 	const createCollection = useCreateCollection();
 	const collections = collectionsQuery.data;

@@ -8,6 +8,10 @@ import (
 
 type Repository interface {
 	Create(ctx context.Context, collection *domain.Collection) error
+	// UpdateDetails stores a Collection's name, description, type, and update time.
+	UpdateDetails(ctx context.Context, collection *domain.Collection) error
+	// Delete removes a Collection and its Memberships, keeping the Tracks.
+	Delete(ctx context.Context, id string) error
 	GetByID(ctx context.Context, id string) (*domain.Collection, error)
 	// List returns every Collection, newest first.
 	List(ctx context.Context) ([]*domain.Collection, error)

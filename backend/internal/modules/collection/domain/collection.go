@@ -37,31 +37,35 @@ type Collection struct {
 
 // NewCollection creates a Collection. A blank description is stored as absent.
 func NewCollection(name string, description *string, kind Type, now time.Time) (*Collection, error) {
+	collection := &Collection{id: uuid.NewString(), createdAt: now.UTC()}
+	if err := collection.Edit(name, description, kind, now); err != nil {
+		return nil, err
+	}
+	return collection, nil
+}
+
+// Edit replaces the Collection's details. The Collection is unchanged when
+// any value is invalid. A blank description is stored as absent.
+func (c *Collection) Edit(name string, description *string, kind Type, now time.Time) error {
 	name = strings.TrimSpace(name)
 	if name == "" || utf8.RuneCountInString(name) > maxNameLength {
-		return nil, apperr.InvalidInput.New("Name must contain 1 to 200 characters")
+		return apperr.InvalidInput.New("Name must contain 1 to 200 characters")
 	}
 	var normalized *string
 	if description != nil {
 		value := strings.TrimSpace(*description)
 		if utf8.RuneCountInString(value) > maxDescriptionLength {
-			return nil, apperr.InvalidInput.New("Description must contain at most 1000 characters")
+			return apperr.InvalidInput.New("Description must contain at most 1000 characters")
 		}
 		if value != "" {
 			normalized = &value
 		}
 	}
 	if !kind.valid() {
-		return nil, apperr.InvalidInput.New("Type must be album or show")
+		return apperr.InvalidInput.New("Type must be album or show")
 	}
-	return &Collection{
-		id:          uuid.NewString(),
-		name:        name,
-		description: normalized,
-		kind:        kind,
-		createdAt:   now.UTC(),
-		updatedAt:   now.UTC(),
-	}, nil
+	c.name, c.description, c.kind, c.updatedAt = name, normalized, kind, now.UTC()
+	return nil
 }
 
 // StoredCollection is the persisted state of a Collection.

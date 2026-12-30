@@ -13,6 +13,8 @@ export type AddCollectionTrackInput =
 export type CollectionType = Collection["type"];
 export type CreateCollectionInput =
 	Schemas["internal_modules_collection_adapter_http.createCollectionRequest"];
+export type EditCollectionInput =
+	Schemas["internal_modules_collection_adapter_http.editCollectionRequest"];
 
 export async function listCollections() {
 	return (await api<Collection[]>("/collections")).data;
@@ -22,6 +24,20 @@ const collectionPath = (id: string) => `/collections/${encodeURIComponent(id)}`;
 
 export async function getCollection(id: string) {
 	return (await api<CollectionDetail>(collectionPath(id))).data;
+}
+
+export async function editCollection(id: string, values: EditCollectionInput) {
+	return (
+		await api<Collection>(collectionPath(id), {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(values),
+		})
+	).data;
+}
+
+export async function deleteCollection(id: string) {
+	await api<void>(collectionPath(id), { method: "DELETE" });
 }
 
 export async function addTrackToCollection(

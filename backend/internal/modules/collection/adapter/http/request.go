@@ -1,11 +1,22 @@
 package http
 
-import "github.com/larb26656/My-sound/backend/internal/modules/collection/domain"
+import (
+	"encoding/json"
+
+	"github.com/larb26656/My-sound/backend/internal/modules/collection/domain"
+)
 
 type createCollectionRequest struct {
 	Name        string      `json:"name" binding:"required"`
 	Description *string     `json:"description" extensions:"x-nullable"`
 	Type        domain.Type `json:"type" binding:"required"`
+}
+
+type editCollectionRequest struct {
+	Name *string `json:"name"`
+	// Null or a blank string clears the description. Omit to keep it.
+	Description json.RawMessage `json:"description" swaggertype:"string" extensions:"x-nullable"`
+	Type        *domain.Type    `json:"type"`
 }
 
 type addTrackRequest struct {

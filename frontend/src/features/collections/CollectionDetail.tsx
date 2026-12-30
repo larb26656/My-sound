@@ -6,9 +6,11 @@ import { collectionTypeInfo } from "./collection-types";
 
 export function CollectionDetail({
 	collection,
+	actions,
 	children,
 }: {
 	collection: Collection;
+	actions?: ReactNode;
 	children?: ReactNode;
 }) {
 	const { label, noun, Icon } = collectionTypeInfo[collection.type];
@@ -27,6 +29,7 @@ export function CollectionDetail({
 				<h2 className="mt-2 max-w-full text-2xl font-bold break-words">
 					{collection.name}
 				</h2>
+				{actions}
 			</header>
 			<section aria-labelledby="collection-about-heading">
 				<h3 id="collection-about-heading" className="text-base font-semibold">

@@ -5,6 +5,7 @@ import { PageContainer } from "#/components/layout/PageContainer";
 import { Button } from "#/components/ui/button";
 import { useCollection } from "#/hooks/queries";
 import { isApiError } from "#/lib/api";
+import { CollectionActions } from "./CollectionActions";
 import { CollectionDetail } from "./CollectionDetail";
 import { CollectionTracks } from "./CollectionTracks";
 
@@ -56,7 +57,10 @@ export function CollectionPage({ collectionId }: { collectionId: string }) {
 						}
 					/>
 				) : (
-					<CollectionDetail collection={collection}>
+					<CollectionDetail
+						collection={collection}
+						actions={<CollectionActions collection={collection} />}
+					>
 						<CollectionTracks key={collection.id} collection={collection} />
 					</CollectionDetail>
 				)}

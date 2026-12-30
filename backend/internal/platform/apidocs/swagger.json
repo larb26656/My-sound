@@ -522,6 +522,24 @@
                 ],
                 "type": "object"
             },
+            "internal_modules_collection_adapter_http.editCollectionRequest": {
+                "properties": {
+                    "description": {
+                        "description": "Null or a blank string clears the description. Omit to keep it.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_collection_domain.Type"
+                    }
+                },
+                "type": "object"
+            },
             "internal_modules_playback_adapter_http.progressResponse": {
                 "properties": {
                     "positionSeconds": {
@@ -1129,6 +1147,43 @@
             }
         },
         "/api/v1/collections/{id}": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Collection ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Delete collection without deleting its tracks",
+                "tags": [
+                    "Collections"
+                ]
+            },
             "get": {
                 "parameters": [
                     {
@@ -1169,6 +1224,74 @@
                     }
                 ],
                 "summary": "Get collection with its tracks",
+                "tags": [
+                    "Collections"
+                ]
+            },
+            "patch": {
+                "description": "Omitted fields are kept. Membership, manual order, and added times are unchanged.",
+                "parameters": [
+                    {
+                        "description": "Collection ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/internal_modules_collection_adapter_http.editCollectionRequest",
+                                "summary": "request",
+                                "description": "Collection changes"
+                            }
+                        }
+                    },
+                    "description": "Collection changes",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Edit collection",
                 "tags": [
                     "Collections"
                 ]
