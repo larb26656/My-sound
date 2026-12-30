@@ -11,11 +11,11 @@ excludeFiles:
 
 components:
   platform: { in: 'platform/**' }
-  api: { in: ['modules/*/api/**', 'modules/library/*/api/**'] }
-  domain: { in: ['modules/*/domain/**', 'modules/library/*/domain/**'] }
-  repository: { in: ['modules/*/repository/**', 'modules/library/*/repository/**'] }
-  service: { in: ['modules/*/service/**', 'modules/library/*/service/**'] }
-  adapter: { in: ['modules/*/adapter/**', 'modules/library/*/adapter/**'] }
+  api: { in: 'modules/**/api/**' }
+  domain: { in: 'modules/**/domain/**' }
+  repository: { in: 'modules/**/repository/**' }
+  service: { in: 'modules/**/service/**' }
+  adapter: { in: 'modules/**/adapter/**' }
   bootstrap: { in: ['bootstrap', 'bootstrap/**'] }
   testkit: { in: ['testkit', 'testkit/**'] }
 
