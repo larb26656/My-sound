@@ -18,7 +18,7 @@ const (
 	coverWebP     = "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA="
 )
 
-type playlistTrackData struct {
+type assembledPlaylistTrackData struct {
 	ID              string               `json:"id"`
 	CoverURL        *string              `json:"cover_url"`
 	DisplayCoverURL *string              `json:"display_cover_url"`
@@ -31,10 +31,10 @@ type trackCollectionData struct {
 	Type string `json:"type"`
 }
 
-type playlistDetailData struct {
-	ID       string              `json:"id"`
-	CoverURL *string             `json:"cover_url"`
-	Tracks   []playlistTrackData `json:"tracks"`
+type assembledPlaylistDetailData struct {
+	ID       string                       `json:"id"`
+	CoverURL *string                      `json:"cover_url"`
+	Tracks   []assembledPlaylistTrackData `json:"tracks"`
 }
 
 type collectionData struct {
@@ -58,9 +58,9 @@ func newPlaylistApp(t *testing.T) (*apptest.App, http.Handler) {
 
 func playlistPath(id string) string { return playlistsPath + "/" + id }
 
-func createPlaylist(t *testing.T, client http.Handler, name string) playlistDetailData {
+func createPlaylist(t *testing.T, client http.Handler, name string) assembledPlaylistDetailData {
 	t.Helper()
-	return testkit.DecodeSuccess[playlistDetailData](t, testkit.Request(t, client, http.MethodPost, playlistsPath, map[string]any{"name": name}, http.StatusCreated))
+	return testkit.DecodeSuccess[assembledPlaylistDetailData](t, testkit.Request(t, client, http.MethodPost, playlistsPath, map[string]any{"name": name}, http.StatusCreated))
 }
 
 func insertReadyTrack(t *testing.T, app *apptest.App, title string) string {
@@ -132,10 +132,10 @@ func TestGetPlaylist(t *testing.T) {
 		testkit.Request(t, client, http.MethodPut, path+"/track-order", map[string]any{"track_ids": []string{single, episode, song}}, http.StatusOK)
 
 		// Act
-		got := testkit.DecodeSuccess[playlistDetailData](t, testkit.Request(t, client, http.MethodGet, path, nil, http.StatusOK))
+		got := testkit.DecodeSuccess[assembledPlaylistDetailData](t, testkit.Request(t, client, http.MethodGet, path, nil, http.StatusOK))
 
 		// Assert
-		require.Equal(t, []playlistTrackData{
+		require.Equal(t, []assembledPlaylistTrackData{
 			{ID: single},
 			{ID: episode, DisplayCoverURL: showCover, Collection: &trackCollectionData{ID: show.ID, Name: "Weekly Talk", Type: "album"}},
 			{ID: song, DisplayCoverURL: albumCover, Collection: &trackCollectionData{ID: album.ID, Name: "Night Drive", Type: "album"}},
@@ -153,10 +153,10 @@ func TestGetPlaylist(t *testing.T) {
 		testkit.Request(t, client, http.MethodDelete, "/api/v1/tracks/"+removed, nil, http.StatusNoContent)
 
 		// Act
-		got := testkit.DecodeSuccess[playlistDetailData](t, testkit.Request(t, client, http.MethodGet, path, nil, http.StatusOK))
+		got := testkit.DecodeSuccess[assembledPlaylistDetailData](t, testkit.Request(t, client, http.MethodGet, path, nil, http.StatusOK))
 
 		// Assert
-		require.Equal(t, []playlistTrackData{{ID: kept}}, got.Tracks)
+		require.Equal(t, []assembledPlaylistTrackData{{ID: kept}}, got.Tracks)
 	})
 }
 
@@ -188,7 +188,7 @@ func TestPlaylistCoverLifecycle(t *testing.T) {
 	}
 	issued := func() string {
 		t.Helper()
-		got := testkit.DecodeSuccess[playlistDetailData](t, testkit.Request(t, client, http.MethodGet, base, nil, http.StatusOK))
+		got := testkit.DecodeSuccess[assembledPlaylistDetailData](t, testkit.Request(t, client, http.MethodGet, base, nil, http.StatusOK))
 		require.NotNil(t, got.CoverURL)
 		return *got.CoverURL
 	}
