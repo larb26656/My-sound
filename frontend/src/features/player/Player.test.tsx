@@ -15,8 +15,8 @@ import { trackKeys } from "#/lib/query-keys";
 import { usePlayerStore } from "#/stores/player";
 import { Player } from "./Player";
 
-vi.mock("./ParticleRays", () => ({
-	default: () => <div data-testid="particle-rays" />,
+vi.mock("./GradientASCII", () => ({
+	default: () => <div data-testid="gradient-ascii" />,
 }));
 
 const track = { id: "track-1", title: "First Light", artist: "Aster" };
@@ -124,15 +124,15 @@ test("plays and pauses a selected track", async () => {
 	);
 	renderPlayer();
 	const user = userEvent.setup();
-	expect(screen.queryByTestId("particle-rays")).toBeNull();
+	expect(screen.queryByTestId("gradient-ascii")).toBeNull();
 	play.mockClear();
 	await user.click(screen.getByRole("button", { name: "Play" }));
 	expect(play).toHaveBeenCalledOnce();
 	paused = false;
 	fireEvent.playing(screen.getByLabelText("Audio player for First Light"));
-	expect(screen.getByTestId("particle-rays")).toBeTruthy();
+	expect(screen.getByTestId("gradient-ascii")).toBeTruthy();
 	await user.click(screen.getByRole("button", { name: "Pause" }));
 	expect(pause).toHaveBeenCalledOnce();
 	fireEvent.pause(screen.getByLabelText("Audio player for First Light"));
-	expect(screen.queryByTestId("particle-rays")).toBeNull();
+	expect(screen.queryByTestId("gradient-ascii")).toBeNull();
 });
