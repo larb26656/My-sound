@@ -10,3 +10,8 @@ export const playlistKeys = {
 	lists: () => [...playlistKeys.all, "list"] as const,
 	detail: (id: string) => [...playlistKeys.all, "detail", id] as const,
 };
+
+export const radioStationKeys = {
+	all: ["radio-stations"] as const,
+	lists: () => [...radioStationKeys.all, "list"] as const,
+};

@@ -18,6 +18,7 @@ import (
 	authhttp "github.com/larb26656/My-sound/backend/internal/modules/auth/adapter/http"
 	playbackhttp "github.com/larb26656/My-sound/backend/internal/modules/playback/adapter/http"
 	playlisthttp "github.com/larb26656/My-sound/backend/internal/modules/playlist/adapter/http"
+	radiohttp "github.com/larb26656/My-sound/backend/internal/modules/radio/adapter/http"
 	trackhttp "github.com/larb26656/My-sound/backend/internal/modules/track/adapter/http"
 	"github.com/larb26656/My-sound/backend/internal/platform/apidocs"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
@@ -78,6 +79,7 @@ func NewWithConfig(ctx context.Context, cfg Config) (*App, error) {
 	trackhttp.NewHandler(deps.tracks).RegisterRoutes(tracks)
 	playbackhttp.NewHandler(deps.playback).RegisterRoutes(tracks)
 	playlisthttp.NewHandler(deps.playlists).RegisterRoutes(api.Group("/playlists", deps.authenticate))
+	radiohttp.NewHandler(deps.radio).RegisterRoutes(api.Group("/radio-stations", deps.authenticate))
 	mcpServer := trackmcp.NewServer(deps.tracks, deps.playlists)
 	r.Any("/mcp", deps.authenticate, gin.WrapH(trackmcp.NewStreamableHandler(mcpServer)))
 

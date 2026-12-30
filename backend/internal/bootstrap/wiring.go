@@ -14,6 +14,8 @@ import (
 	playbacksvc "github.com/larb26656/My-sound/backend/internal/modules/playback/service"
 	playlistsqlite "github.com/larb26656/My-sound/backend/internal/modules/playlist/adapter/sqlite"
 	playlistservice "github.com/larb26656/My-sound/backend/internal/modules/playlist/service"
+	radiosqlite "github.com/larb26656/My-sound/backend/internal/modules/radio/adapter/sqlite"
+	radiosvc "github.com/larb26656/My-sound/backend/internal/modules/radio/service"
 	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/track/adapter/sqlite"
 	tracksvc "github.com/larb26656/My-sound/backend/internal/modules/track/service"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
@@ -26,6 +28,7 @@ type dependencies struct {
 	tracks       *tracksvc.Service
 	playback     *playbacksvc.Service
 	playlists    *playlistservice.Service
+	radio        *radiosvc.Service
 	authenticate gin.HandlerFunc
 }
 
@@ -67,6 +70,7 @@ func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
 		tracks:       trackService,
 		playback:     playbackService,
 		playlists:    playlistservice.New(playlistsqlite.NewRepository(pool), trackService, pool).WithFiles(files),
+		radio:        radiosvc.New(radiosqlite.NewRepository(pool)),
 		authenticate: middleware.Authenticate(cfg.Auth.JWTSecret, cfg.APIKey),
 	}, nil
 }

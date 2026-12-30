@@ -37,11 +37,11 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-test("lists Tracks, Playlists and Settings in the main menu", () => {
+test("lists Tracks, Playlists, Radio and Settings in the main menu", () => {
 	testingRender(<AppSidebar />);
 
 	const mainNav = screen.getByRole("navigation", { name: "Main navigation" });
-	expect(mainNav.querySelectorAll("a")).toHaveLength(3);
+	expect(mainNav.querySelectorAll("a")).toHaveLength(4);
 	expect(
 		screen.getByRole("link", { name: "Tracks" }).getAttribute("href"),
 	).toBe("/tracks");
@@ -49,6 +49,9 @@ test("lists Tracks, Playlists and Settings in the main menu", () => {
 	expect(
 		screen.getByRole("link", { name: "Playlists" }).getAttribute("href"),
 	).toBe("/playlists");
+	expect(screen.getByRole("link", { name: "Radio" }).getAttribute("href")).toBe(
+		"/radio",
+	);
 
 	const settings = screen.getByRole("link", { name: "Settings" });
 	expect(settings.getAttribute("href")).toBe("/settings");

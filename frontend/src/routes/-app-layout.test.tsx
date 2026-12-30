@@ -6,7 +6,14 @@ import {
 	createRouter,
 	RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+	cleanup,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { okJson } from "#/lib/api/test-helpers";
 import { clearTokens, setTokens } from "#/lib/auth/tokens";
@@ -93,4 +100,23 @@ test("hides the shell on the login route", async () => {
 		expect(screen.queryByRole("complementary")).toBeNull();
 		expect(mainNavigation()).toHaveLength(0);
 	}
+});
+
+test.each([
+	"desktop",
+	"mobile",
+] as const)("opens the Radio page from the %s main navigation", async (viewport) => {
+	setViewport(viewport);
+	const router = renderAt("/");
+
+	const navigation = await screen.findByRole("navigation", {
+		name: "Main navigation",
+	});
+	await userEvent.click(
+		within(navigation).getByRole("link", { name: "Radio" }),
+	);
+
+	expect(await screen.findByRole("heading", { name: "Radio" })).toBeTruthy();
+	expect(router.state.location.pathname).toBe("/radio");
+	expect(await screen.findByText("No radio stations yet")).toBeTruthy();
 });
