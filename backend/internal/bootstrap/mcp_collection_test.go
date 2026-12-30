@@ -37,5 +37,5 @@ func TestMCPToolsRegistered(t *testing.T) {
 	for _, tool := range response.Result.Tools {
 		names = append(names, tool.Name)
 	}
-	require.ElementsMatch(t, []string{"create_track", "start_track_audio_upload", "confirm_track_audio_upload", "list_playlists", "add_track_to_playlist", "add_track_to_collection"}, names)
+	require.ElementsMatch(t, []string{"create_track", "start_track_audio_upload", "confirm_track_audio_upload", "list_playlists", "add_track_to_playlist", "list_collections", "add_track_to_collection"}, names)
 }

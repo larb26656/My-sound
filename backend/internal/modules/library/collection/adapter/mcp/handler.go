@@ -13,6 +13,11 @@ type Handler struct{ collections *collectionservice.Service }
 
 func NewHandler(svc *collectionservice.Service) *Handler { return &Handler{collections: svc} }
 
+type collectionOutput struct {
+	ID   string `json:"collection_id"`
+	Name string `json:"name"`
+	Type string `json:"type"`
+}
 type addCollectionInput struct {
 	CollectionID         string `json:"collection_id"`
 	TrackID              string `json:"track_id"`
@@ -25,7 +30,20 @@ type addCollectionOutput struct {
 }
 
 func (h *Handler) RegisterTools(s *mcp.Server) {
+	mcp.AddTool(s, &mcp.Tool{Name: "list_collections", Description: "List available Collections and their IDs.", InputSchema: &jsonschema.Schema{Type: "object", Properties: map[string]*jsonschema.Schema{}}}, h.listCollections)
 	mcp.AddTool(s, &mcp.Tool{Name: "add_track_to_collection", Description: "Add a ready Track to a Collection. To move a Track from another Collection, specify move_from_collection_id.", InputSchema: &jsonschema.Schema{Type: "object", Required: []string{"collection_id", "track_id"}, Properties: map[string]*jsonschema.Schema{"collection_id": {Type: "string"}, "track_id": {Type: "string"}, "move_from_collection_id": {Type: "string"}}}}, h.addTrackToCollection)
+}
+
+func (h *Handler) listCollections(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, []collectionOutput, error) {
+	collections, err := h.collections.List(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	out := make([]collectionOutput, 0, len(collections))
+	for _, collection := range collections {
+		out = append(out, collectionOutput{ID: collection.ID(), Name: collection.Name(), Type: string(collection.Type())})
+	}
+	return nil, out, nil
 }
 
 func (h *Handler) addTrackToCollection(ctx context.Context, _ *mcp.CallToolRequest, in addCollectionInput) (*mcp.CallToolResult, addCollectionOutput, error) {

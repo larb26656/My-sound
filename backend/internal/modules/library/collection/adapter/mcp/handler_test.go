@@ -11,6 +11,7 @@ import (
 	librarysqlite "github.com/larb26656/My-sound/backend/internal/modules/library/adapter/sqlite"
 	collectionmcp "github.com/larb26656/My-sound/backend/internal/modules/library/collection/adapter/mcp"
 	collectionsqlite "github.com/larb26656/My-sound/backend/internal/modules/library/collection/adapter/sqlite"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
 	collectionsvc "github.com/larb26656/My-sound/backend/internal/modules/library/collection/service"
 	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/sqlite"
 	tracksvc "github.com/larb26656/My-sound/backend/internal/modules/library/track/service"
@@ -58,7 +59,12 @@ func newCollectionMCP(t *testing.T) collectionMCPFixture {
 
 func (f collectionMCPFixture) collection(name string) string {
 	f.t.Helper()
-	created, err := f.svc.Create(context.Background(), collectionsvc.CreateCollectionInput{Name: name, Type: "album"})
+	return f.collectionOfType(name, "album")
+}
+
+func (f collectionMCPFixture) collectionOfType(name, kind string) string {
+	f.t.Helper()
+	created, err := f.svc.Create(context.Background(), collectionsvc.CreateCollectionInput{Name: name, Type: domain.Type(kind)})
 	require.NoError(f.t, err)
 	return created.ID()
 }
@@ -84,15 +90,15 @@ func (f collectionMCPFixture) memberIDs(collectionID string) []string {
 	return ids
 }
 
-func (f collectionMCPFixture) call(args map[string]string) *mcp.CallToolResult {
+func (f collectionMCPFixture) call(name string, args any) *mcp.CallToolResult {
 	f.t.Helper()
-	result, err := f.session.CallTool(context.Background(), &mcp.CallToolParams{Name: "add_track_to_collection", Arguments: args})
+	result, err := f.session.CallTool(context.Background(), &mcp.CallToolParams{Name: name, Arguments: args})
 	require.NoError(f.t, err)
 	return result
 }
 
 func TestRegisterTools(t *testing.T) {
-	t.Run("should register the collection membership tool", func(t *testing.T) {
+	t.Run("should register the collection tools", func(t *testing.T) {
 		// Arrange
 		f := newCollectionMCP(t)
 
@@ -101,11 +107,56 @@ func TestRegisterTools(t *testing.T) {
 
 		// Assert
 		require.NoError(t, err)
-		require.Len(t, listed.Tools, 1)
-		require.Equal(t, "add_track_to_collection", listed.Tools[0].Name)
-		schema, ok := listed.Tools[0].InputSchema.(map[string]any)
-		require.True(t, ok)
-		require.ElementsMatch(t, []any{"collection_id", "track_id"}, schema["required"])
+		names := make([]string, 0, len(listed.Tools))
+		required := map[string][]any{}
+		for _, tool := range listed.Tools {
+			names = append(names, tool.Name)
+			schema, ok := tool.InputSchema.(map[string]any)
+			require.True(t, ok)
+			if schema["required"] != nil {
+				required[tool.Name] = schema["required"].([]any)
+			}
+		}
+		require.ElementsMatch(t, []string{"list_collections", "add_track_to_collection"}, names)
+		require.ElementsMatch(t, []any{"collection_id", "track_id"}, required["add_track_to_collection"])
+	})
+}
+
+func TestListCollections(t *testing.T) {
+	t.Run("should return an empty list when none exist", func(t *testing.T) {
+		// Arrange
+		f := newCollectionMCP(t)
+
+		// Act
+		result := f.call("list_collections", map[string]string{})
+
+		// Assert
+		require.False(t, result.IsError)
+		require.Empty(t, result.StructuredContent)
+	})
+
+	t.Run("should return collection IDs, names, and types", func(t *testing.T) {
+		// Arrange
+		f := newCollectionMCP(t)
+		album := f.collection("Night Drive")
+		show := f.collectionOfType("Night Talk", "show")
+
+		// Act
+		result := f.call("list_collections", map[string]string{})
+
+		// Assert
+		require.False(t, result.IsError)
+		listed := result.StructuredContent.([]any)
+		require.Len(t, listed, 2)
+		got := map[string]map[string]any{}
+		for _, item := range listed {
+			collection := item.(map[string]any)
+			got[collection["collection_id"].(string)] = collection
+		}
+		require.Equal(t, "Night Drive", got[album]["name"])
+		require.Equal(t, "album", got[album]["type"])
+		require.Equal(t, "Night Talk", got[show]["name"])
+		require.Equal(t, "show", got[show]["type"])
 	})
 }
 
@@ -116,7 +167,7 @@ func TestAddTrackToCollection(t *testing.T) {
 		collection, track := f.collection("Night Drive"), f.track("Opening")
 
 		// Act
-		result := f.call(map[string]string{"collection_id": collection, "track_id": track})
+		result := f.call("add_track_to_collection", map[string]string{"collection_id": collection, "track_id": track})
 
 		// Assert
 		require.False(t, result.IsError)
@@ -130,10 +181,10 @@ func TestAddTrackToCollection(t *testing.T) {
 		// Arrange
 		f := newCollectionMCP(t)
 		from, to, track := f.collection("First"), f.collection("Second"), f.track("Opening")
-		require.False(t, f.call(map[string]string{"collection_id": from, "track_id": track}).IsError)
+		require.False(t, f.call("add_track_to_collection", map[string]string{"collection_id": from, "track_id": track}).IsError)
 
 		// Act
-		result := f.call(map[string]string{"collection_id": to, "track_id": track})
+		result := f.call("add_track_to_collection", map[string]string{"collection_id": to, "track_id": track})
 
 		// Assert
 		require.True(t, result.IsError)
@@ -146,10 +197,10 @@ func TestAddTrackToCollection(t *testing.T) {
 		// Arrange
 		f := newCollectionMCP(t)
 		from, to, track := f.collection("First"), f.collection("Second"), f.track("Opening")
-		require.False(t, f.call(map[string]string{"collection_id": from, "track_id": track}).IsError)
+		require.False(t, f.call("add_track_to_collection", map[string]string{"collection_id": from, "track_id": track}).IsError)
 
 		// Act
-		result := f.call(map[string]string{"collection_id": to, "track_id": track, "move_from_collection_id": from})
+		result := f.call("add_track_to_collection", map[string]string{"collection_id": to, "track_id": track, "move_from_collection_id": from})
 
 		// Assert
 		require.False(t, result.IsError)
@@ -163,7 +214,7 @@ func TestAddTrackToCollection(t *testing.T) {
 		f := newCollectionMCP(t)
 
 		// Act
-		result := f.call(map[string]string{"collection_id": "album"})
+		result := f.call("add_track_to_collection", map[string]string{"collection_id": "album"})
 
 		// Assert
 		require.True(t, result.IsError)
@@ -176,7 +227,7 @@ func TestAddTrackToCollection(t *testing.T) {
 		collection := f.collection("Night Drive")
 
 		// Act
-		result := f.call(map[string]string{"collection_id": collection, "track_id": "missing"})
+		result := f.call("add_track_to_collection", map[string]string{"collection_id": collection, "track_id": "missing"})
 
 		// Assert
 		require.True(t, result.IsError)
