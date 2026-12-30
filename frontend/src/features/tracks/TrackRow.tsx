@@ -4,9 +4,12 @@ import type { Track } from "#/lib/api/tracks";
 
 export function TrackRow({
 	track,
+	detail,
 	children,
 }: {
 	track: Track;
+	/** Extra context shown after the artist. */
+	detail?: string;
 	children: ReactNode;
 }) {
 	return (
@@ -18,6 +21,7 @@ export function TrackRow({
 				</p>
 				<p className="mt-1 truncate text-sm text-muted-foreground">
 					{track.artist || "Unknown artist"}
+					{detail && ` · ${detail}`}
 				</p>
 			</div>
 			{children}

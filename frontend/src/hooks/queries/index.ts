@@ -1,3 +1,4 @@
+export * from "./useCollectionOrder";
 export * from "./useCollections";
 export * from "./usePlaylists";
 export * from "./useRadioStations";

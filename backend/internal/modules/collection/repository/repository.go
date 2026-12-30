@@ -16,6 +16,9 @@ type Repository interface {
 	// List returns every Collection, newest first.
 	List(ctx context.Context) ([]*domain.Collection, error)
 
+	// UpdateMembershipPositions stores the manual positions of existing Memberships.
+	UpdateMembershipPositions(ctx context.Context, memberships []domain.Membership) error
+
 	// ListMemberships returns a Collection's Memberships in manual order.
 	ListMemberships(ctx context.Context, collectionID string) ([]domain.Membership, error)
 	// CollectionsOfTracks returns the Collection of each given Track, keyed by

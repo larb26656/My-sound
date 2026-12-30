@@ -540,6 +540,22 @@
                 },
                 "type": "object"
             },
+            "internal_modules_collection_adapter_http.reorderTracksRequest": {
+                "properties": {
+                    "track_ids": {
+                        "description": "Every Track ID in the Collection, in the desired manual order.",
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "required": [
+                    "track_ids"
+                ],
+                "type": "object"
+            },
             "internal_modules_playback_adapter_http.progressResponse": {
                 "properties": {
                     "positionSeconds": {
@@ -1185,6 +1201,7 @@
                 ]
             },
             "get": {
+                "description": "Tracks are in manual order unless a sort is given. Sorts apply in the priority titleSort, addedAtSort, durationSort, followed by Track ID ascending. Titles compare case-insensitively. Sorting does not change the manual order.",
                 "parameters": [
                     {
                         "description": "Collection ID",
@@ -1192,6 +1209,42 @@
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Sort tracks by title",
+                        "in": "query",
+                        "name": "titleSort",
+                        "schema": {
+                            "enum": [
+                                "asc",
+                                "desc"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Sort tracks by the time they were added to the collection",
+                        "in": "query",
+                        "name": "addedAtSort",
+                        "schema": {
+                            "enum": [
+                                "asc",
+                                "desc"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Sort tracks by duration",
+                        "in": "query",
+                        "name": "durationSort",
+                        "schema": {
+                            "enum": [
+                                "asc",
+                                "desc"
+                            ],
                             "type": "string"
                         }
                     }
@@ -1206,6 +1259,16 @@
                             }
                         },
                         "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
                     },
                     "404": {
                         "content": {
@@ -1292,6 +1355,86 @@
                     }
                 ],
                 "summary": "Edit collection",
+                "tags": [
+                    "Collections"
+                ]
+            }
+        },
+        "/api/v1/collections/{id}/track-order": {
+            "put": {
+                "description": "track_ids must list every Track in the Collection exactly once; otherwise the request is rejected with 409 CONFLICT. Added times are kept.",
+                "parameters": [
+                    {
+                        "description": "Collection ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/internal_modules_collection_adapter_http.reorderTracksRequest",
+                                "summary": "request",
+                                "description": "Complete track order"
+                            }
+                        }
+                    },
+                    "description": "Complete track order",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionDetailResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Reorder collection tracks manually",
                 "tags": [
                     "Collections"
                 ]

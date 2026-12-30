@@ -20,6 +20,7 @@ func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	r.GET("/:id", h.get)
 	r.PATCH("/:id", h.edit)
 	r.DELETE("/:id", h.delete)
+	r.PUT("/:id/track-order", h.reorderTracks)
 	r.POST("/:id/tracks", h.addTrack)
 	r.DELETE("/:id/tracks/:trackId", h.removeTrack)
 }
@@ -99,15 +100,26 @@ func (h *Handler) delete(c *gin.Context) {
 }
 
 // @Summary Get collection with its tracks
+// @Description Tracks are in manual order unless a sort is given. Sorts apply in the priority titleSort, addedAtSort, durationSort, followed by Track ID ascending. Titles compare case-insensitively. Sorting does not change the manual order.
 // @Tags Collections
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "Collection ID"
+// @Param titleSort query string false "Sort tracks by title" Enums(asc, desc)
+// @Param addedAtSort query string false "Sort tracks by the time they were added to the collection" Enums(asc, desc)
+// @Param durationSort query string false "Sort tracks by duration" Enums(asc, desc)
 // @Success 200 {object} httpx.SuccessResponse[collectionDetailResponse]
+// @Failure 400 {object} httpx.ErrorResponse
 // @Failure 404 {object} httpx.ErrorResponse
 // @Router /api/v1/collections/{id} [get]
 func (h *Handler) get(c *gin.Context) {
-	detail, err := h.svc.GetDetail(c.Request.Context(), c.Param("id"))
+	var query trackSortQuery
+	if !httpx.BindQuery(c, &query) {
+		return
+	}
+	detail, err := h.svc.GetDetail(c.Request.Context(), c.Param("id"), service.TrackSort{
+		TitleSort: query.TitleSort, AddedAtSort: query.AddedAtSort, DurationSort: query.DurationSort,
+	})
 	if err != nil {
 		_ = c.Error(err)
 		return

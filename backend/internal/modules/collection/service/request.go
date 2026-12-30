@@ -1,6 +1,9 @@
 package service
 
-import "github.com/larb26656/My-sound/backend/internal/modules/collection/domain"
+import (
+	"github.com/larb26656/My-sound/backend/internal/modules/collection/domain"
+	"github.com/larb26656/My-sound/backend/internal/platform/sort"
+)
 
 // CreateCollectionInput contains the information needed to create a Collection.
 type CreateCollectionInput struct {
@@ -25,4 +28,18 @@ type AddTrackInput struct {
 	TrackID      string
 	// MoveFromCollectionID authorizes moving the Track out of that Collection.
 	MoveFromCollectionID string
+}
+
+// ReorderTracksInput gives the complete manual order of a Collection's Tracks.
+type ReorderTracksInput struct {
+	CollectionID string
+	TrackIDs     []string
+}
+
+// TrackSort orders a Collection's Tracks for display, by title, then added
+// time, then duration. The zero value keeps the manual order.
+type TrackSort struct {
+	TitleSort    sort.Direction
+	AddedAtSort  sort.Direction
+	DurationSort sort.Direction
 }

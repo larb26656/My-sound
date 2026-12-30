@@ -258,10 +258,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get collection with its tracks */
+        /**
+         * Get collection with its tracks
+         * @description Tracks are in manual order unless a sort is given. Sorts apply in the priority titleSort, addedAtSort, durationSort, followed by Track ID ascending. Titles compare case-insensitively. Sorting does not change the manual order.
+         */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Sort tracks by title */
+                    titleSort?: "asc" | "desc";
+                    /** @description Sort tracks by the time they were added to the collection */
+                    addedAtSort?: "asc" | "desc";
+                    /** @description Sort tracks by duration */
+                    durationSort?: "asc" | "desc";
+                };
                 header?: never;
                 path: {
                     /** @description Collection ID */
@@ -278,6 +288,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionDetailResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -376,6 +395,80 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/v1/collections/{id}/track-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder collection tracks manually
+         * @description track_ids must list every Track in the Collection exactly once; otherwise the request is rejected with 409 CONFLICT. Added times are kept.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Collection ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Complete track order */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["internal_modules_collection_adapter_http.reorderTracksRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_collection_adapter_http_collectionDetailResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/collections/{id}/tracks": {
@@ -2213,6 +2306,10 @@ export interface components {
             description?: string | null;
             name?: string;
             type?: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_collection_domain.Type"];
+        };
+        "internal_modules_collection_adapter_http.reorderTracksRequest": {
+            /** @description Every Track ID in the Collection, in the desired manual order. */
+            track_ids: string[];
         };
         "internal_modules_playback_adapter_http.progressResponse": {
             positionSeconds?: number;

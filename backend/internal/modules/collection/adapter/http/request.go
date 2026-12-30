@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 
 	"github.com/larb26656/My-sound/backend/internal/modules/collection/domain"
+	"github.com/larb26656/My-sound/backend/internal/platform/sort"
 )
 
 type createCollectionRequest struct {
@@ -23,4 +24,15 @@ type addTrackRequest struct {
 	TrackID string `json:"track_id" binding:"required"`
 	// Collection the Track is expected to leave. Required to move a Track that belongs to another Collection.
 	MoveFromCollectionID string `json:"move_from_collection_id"`
+}
+
+type reorderTracksRequest struct {
+	// Every Track ID in the Collection, in the desired manual order.
+	TrackIDs *[]string `json:"track_ids" binding:"required"`
+}
+
+type trackSortQuery struct {
+	TitleSort    sort.Direction `form:"titleSort"`
+	AddedAtSort  sort.Direction `form:"addedAtSort"`
+	DurationSort sort.Direction `form:"durationSort"`
 }

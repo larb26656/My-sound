@@ -1,5 +1,5 @@
 import { api } from "./client";
-import type { components } from "./schema";
+import type { components, paths } from "./schema";
 
 type Schemas = components["schemas"];
 export type Collection =
@@ -22,8 +22,37 @@ export async function listCollections() {
 
 const collectionPath = (id: string) => `/collections/${encodeURIComponent(id)}`;
 
-export async function getCollection(id: string) {
-	return (await api<CollectionDetail>(collectionPath(id))).data;
+export type CollectionTrackSort = NonNullable<
+	paths["/api/v1/collections/{id}"]["get"]["parameters"]["query"]
+>;
+export type ReorderCollectionTracksInput =
+	Schemas["internal_modules_collection_adapter_http.reorderTracksRequest"];
+
+/** Without a sort, Tracks come back in manual order. */
+export async function getCollection(id: string, sort?: CollectionTrackSort) {
+	const params = new URLSearchParams();
+	for (const [field, direction] of Object.entries(sort ?? {})) {
+		if (direction) params.set(field, direction);
+	}
+	const query = params.toString();
+	return (
+		await api<CollectionDetail>(
+			`${collectionPath(id)}${query ? `?${query}` : ""}`,
+		)
+	).data;
+}
+
+export async function reorderCollectionTracks(
+	id: string,
+	values: ReorderCollectionTracksInput,
+) {
+	return (
+		await api<CollectionDetail>(`${collectionPath(id)}/track-order`, {
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(values),
+		})
+	).data;
 }
 
 export async function editCollection(id: string, values: EditCollectionInput) {

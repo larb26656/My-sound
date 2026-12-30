@@ -9,8 +9,11 @@ import (
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
 
-// GetDetail returns a Collection and its Tracks in manual order.
-func (s *Service) GetDetail(ctx context.Context, id string) (*Detail, error) {
+// GetDetail returns a Collection and its Tracks in the requested order.
+func (s *Service) GetDetail(ctx context.Context, id string, order TrackSort) (*Detail, error) {
+	if err := order.validate(); err != nil {
+		return nil, err
+	}
 	var detail *Detail
 	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
 		collection, err := s.repo.GetByID(ctx, id)
@@ -37,6 +40,7 @@ func (s *Service) GetDetail(ctx context.Context, id string) (*Detail, error) {
 			}
 			detail.Tracks = append(detail.Tracks, MemberTrack{Membership: m, Track: track})
 		}
+		order.apply(detail.Tracks)
 		return nil
 	})
 	if err != nil {
