@@ -8,6 +8,7 @@ import (
 	libraryapi "github.com/larb26656/My-sound/backend/internal/modules/library/api"
 	collectionrepo "github.com/larb26656/My-sound/backend/internal/modules/library/collection/repository"
 	collectionsvc "github.com/larb26656/My-sound/backend/internal/modules/library/collection/service"
+	libraryrepo "github.com/larb26656/My-sound/backend/internal/modules/library/repository"
 	trackrepo "github.com/larb26656/My-sound/backend/internal/modules/library/track/repository"
 	tracksvc "github.com/larb26656/My-sound/backend/internal/modules/library/track/service"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
@@ -24,12 +25,11 @@ type Service struct {
 	collections *collectionsvc.Service
 }
 
-// New wires Track and Collection inside Library. Collection membership lookup
-// stays an internal Library concern until combined Track views replace it.
-func New(tracks trackrepo.Repository, collections collectionrepo.Repository, files fileapi.Files, tx database.Transactor) *Service {
-	trackService := tracksvc.New(tracks).WithFiles(files, tx)
+// New wires Track and Collection inside Library. Combined Track views read
+// Collection membership from the JOIN repository.
+func New(tracks trackrepo.Repository, collections collectionrepo.Repository, views libraryrepo.TrackViews, files fileapi.Files, tx database.Transactor) *Service {
+	trackService := tracksvc.New(tracks).WithFiles(files, tx).WithViews(views)
 	collectionService := collectionsvc.New(collections, trackService, files, tx)
-	trackService.WithCollections(collectionService)
 	return &Service{tracks: trackService, collections: collectionService}
 }
 

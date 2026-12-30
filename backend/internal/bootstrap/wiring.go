@@ -10,6 +10,7 @@ import (
 	filelocal "github.com/larb26656/My-sound/backend/internal/modules/file/adapter/local"
 	filesqlite "github.com/larb26656/My-sound/backend/internal/modules/file/adapter/sqlite"
 	filesvc "github.com/larb26656/My-sound/backend/internal/modules/file/service"
+	librarysqlite "github.com/larb26656/My-sound/backend/internal/modules/library/adapter/sqlite"
 	collectionsqlite "github.com/larb26656/My-sound/backend/internal/modules/library/collection/adapter/sqlite"
 	collectionsvc "github.com/larb26656/My-sound/backend/internal/modules/library/collection/service"
 	librarysvc "github.com/larb26656/My-sound/backend/internal/modules/library/service"
@@ -65,7 +66,7 @@ func wireDependencies(cfg Config, pool *database.Pool) (dependencies, error) {
 		return dependencies{}, err
 	}
 
-	library := librarysvc.New(tracksqlite.NewRepository(pool), collectionsqlite.NewRepository(pool), files, pool)
+	library := librarysvc.New(tracksqlite.NewRepository(pool), collectionsqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool), files, pool)
 
 	return dependencies{
 		auth:         authService,

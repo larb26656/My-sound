@@ -19,7 +19,7 @@ func (s *Service) DurationSeconds(ctx context.Context, id string) (int, error) {
 }
 
 // PlaylistTracks returns the track information exposed to playlists, in the
-// order of ids, resolving membership with one lookup.
+// order of ids, resolving Collection membership with the Track views.
 func (s *Service) PlaylistTracks(ctx context.Context, ids []string) ([]trackapi.PlaylistTrack, error) {
 	result := make([]trackapi.PlaylistTrack, 0, len(ids))
 	if len(ids) == 0 {

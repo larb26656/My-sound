@@ -23,10 +23,9 @@ type CollectionTrack struct {
 // CollectionTrackReady is the State of a Track that can be played.
 const CollectionTrackReady = "ready"
 
-// CollectionMemberships is the Library-internal lookup Track views use to
-// resolve Collection membership. Later tickets replace this with a combined
-// Track view read. Implementations must not call back into Track reads that
-// resolve membership.
+// CollectionMemberships is retained for callers that still inject Collection
+// membership. Combined Track views read membership with a SQLite JOIN.
+// Implementations must not call back into Track reads that resolve membership.
 type CollectionMemberships interface {
 	// MembershipsForTracks returns memberships keyed by Track ID. Tracks
 	// without a Collection are absent.
