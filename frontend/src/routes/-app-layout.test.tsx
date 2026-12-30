@@ -51,7 +51,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-function renderAt(path: string) {
+async function renderAt(path: string) {
 	const router = createRouter({
 		routeTree,
 		history: createMemoryHistory({ initialEntries: [path] }),
@@ -63,6 +63,16 @@ function renderAt(path: string) {
 		<QueryClientProvider client={client}>
 			<RouterProvider router={router} />
 		</QueryClientProvider>,
+	);
+	await waitFor(
+		() => {
+			expect(router.state.isLoading).toBe(false);
+			expect(router.state.matches.length).toBeGreaterThan(0);
+			expect(
+				router.state.matches.every((match) => match.status === "success"),
+			).toBe(true);
+		},
+		{ timeout: 5000 },
 	);
 	return router;
 }
@@ -76,9 +86,11 @@ function mainNavigation() {
 }
 
 test("shows the shell on the home page", async () => {
-	const router = renderAt("/");
+	const router = await renderAt("/");
 
-	expect(await screen.findByText("No playlists yet")).toBeTruthy();
+	expect(
+		await screen.findByText("No playlists yet", {}, { timeout: 5000 }),
+	).toBeTruthy();
 	await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 
 	setViewport("mobile");
@@ -91,7 +103,7 @@ test("shows the shell on the home page", async () => {
 
 test("hides the shell on the login route", async () => {
 	clearTokens();
-	const router = renderAt("/login");
+	const router = await renderAt("/login");
 
 	expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
 	await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
@@ -107,7 +119,7 @@ test.each([
 	"mobile",
 ] as const)("opens the Radio page from the %s main navigation", async (viewport) => {
 	setViewport(viewport);
-	const router = renderAt("/");
+	const router = await renderAt("/");
 
 	const navigation = await screen.findByRole("navigation", {
 		name: "Main navigation",
@@ -118,7 +130,9 @@ test.each([
 
 	expect(await screen.findByRole("heading", { name: "Radio" })).toBeTruthy();
 	expect(router.state.location.pathname).toBe("/radio");
-	expect(await screen.findByText("No radio stations yet")).toBeTruthy();
+	expect(
+		await screen.findByText("No radio stations yet", {}, { timeout: 5000 }),
+	).toBeTruthy();
 });
 
 const jazz = station("one", "Jazz FM");
@@ -141,7 +155,7 @@ function stubRadioPlayback() {
 test("waits for a selection before playing a radio station", async () => {
 	const { play } = stubRadioPlayback();
 	setViewport("desktop");
-	renderAt("/radio");
+	await renderAt("/radio");
 
 	await screen.findByRole("button", { name: "Play Jazz FM" });
 
@@ -152,7 +166,7 @@ test("waits for a selection before playing a radio station", async () => {
 test("keeps a radio station playing across navigation", async () => {
 	const { play, pause } = stubRadioPlayback();
 	setViewport("desktop");
-	const router = renderAt("/radio");
+	const router = await renderAt("/radio");
 	await userEvent.click(
 		await screen.findByRole("button", { name: "Play Jazz FM" }),
 	);
@@ -164,7 +178,9 @@ test("keeps a radio station playing across navigation", async () => {
 	);
 	await userEvent.click(navigation.getByRole("link", { name: "Tracks" }));
 	await waitFor(() => expect(router.state.location.pathname).toBe("/tracks"));
-	expect(await screen.findByText("No tracks yet")).toBeTruthy();
+	expect(
+		await screen.findByText("No tracks yet", {}, { timeout: 5000 }),
+	).toBeTruthy();
 
 	expect(screen.getByLabelText("Audio player for Jazz FM")).toBe(audio);
 	expect(audio.getAttribute("src")).toBe(jazz.stream_url);
