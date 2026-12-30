@@ -46,16 +46,13 @@ function updateCachedStations(
 	return client.invalidateQueries({ queryKey: radioStationKeys.lists() });
 }
 
-export function useEditRadioStation() {
+export function useEditRadioStation(id: string | undefined) {
 	const client = useQueryClient();
 	return useMutation({
-		mutationFn: ({
-			id,
-			values,
-		}: {
-			id: string;
-			values: EditRadioStationInput;
-		}) => editRadioStation(id, values),
+		mutationFn: async (values: EditRadioStationInput) => {
+			if (!id) throw new Error("No radio station selected");
+			return editRadioStation(id, values);
+		},
 		onSuccess: (station) => {
 			usePlayerStore.getState().renameRadioStation(station.id, station.name);
 			return updateCachedStations(client, (stations) =>

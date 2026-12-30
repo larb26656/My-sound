@@ -18,18 +18,14 @@ import { failJson, okJson } from "#/lib/api/test-helpers";
 import { usePlayerStore } from "#/stores/player";
 import { RadioPage } from "./RadioPage";
 
-function station(
-	id: string,
-	name: string,
-	streamUrl = `https://radio.example.com/${id}`,
-): RadioStation {
-	return {
-		id,
-		name,
-		stream_url: streamUrl,
-		created_at: "2026-01-01T00:00:00Z",
-	};
-}
+import {
+	openDeleteDialog,
+	openEditDialog,
+	replaceValue,
+	station,
+	stubRadioApi,
+	waitForDialogToClose,
+} from "./test-helpers";
 
 const playbackError =
 	"Could not play this radio station. The stream may be offline or unsupported by your browser.";
@@ -135,34 +131,12 @@ function stubApi(
 	stations: RadioStation[] = [jazz, ambient],
 	trackAudio = async () => okJson({ url: trackUrl }),
 ) {
-	let saved = stations;
-	const fetcher = vi.fn(
-		async (
-			url: string,
-			init?: RequestInit,
-		): Promise<ReturnType<typeof okJson> | ReturnType<typeof failJson>> => {
-			if (url === "/api/v1/radio-stations") return okJson(saved);
-			const target = saved.find(
-				({ id }) => url === `/api/v1/radio-stations/${id}`,
-			);
-			if (target && init?.method === "PUT") {
-				const input = JSON.parse(String(init.body)) as EditRadioStationInput;
-				const edited = { ...target, ...input };
-				saved = saved.map((item) => (item === target ? edited : item));
-				return okJson(edited);
-			}
-			if (target && init?.method === "DELETE") {
-				saved = saved.filter((item) => item !== target);
-				return okJson(undefined, undefined, 204);
-			}
-			if (url === "/api/v1/tracks/one/audio") return trackAudio();
-			if (url.startsWith("/api/v1/tracks"))
-				return okJson([{ id: "one", title: "Song", artist: "Artist" }]);
-			throw new Error(`Unexpected request: ${url}`);
-		},
-	);
-	vi.stubGlobal("fetch", fetcher);
-	return fetcher;
+	return stubRadioApi(stations, {
+		"GET /api/v1/tracks": async () =>
+			okJson([{ id: "one", title: "Song", artist: "Artist" }]),
+		"GET /api/v1/tracks/one/audio": trackAudio,
+		"GET /api/v1/playlists": async () => okJson([]),
+	});
 }
 
 function renderPage({ withTracks = false } = {}) {
@@ -203,38 +177,21 @@ async function openFullPlayer(name: string) {
 	return within(await screen.findByRole("dialog", { name: "Now playing" }));
 }
 
-async function openDialog(trigger: string, title: string) {
-	await userEvent.click(await screen.findByRole("button", { name: trigger }));
-	return within(await screen.findByRole("dialog", { name: title }));
-}
-
-function waitForDialogToClose() {
-	return waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-}
-
 async function editStation(
 	current: RadioStation,
 	changes: Partial<EditRadioStationInput>,
 ) {
-	const dialog = await openDialog(`Edit ${current.name}`, "Edit radio station");
-	for (const [label, value] of [
-		["Name", changes.name],
-		["Stream URL", changes.stream_url],
-	] as const) {
-		if (value === undefined) continue;
-		await userEvent.clear(dialog.getByLabelText(label));
-		await userEvent.paste(value);
-	}
-	await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
+	const form = await openEditDialog(current.name);
+	if (changes.name !== undefined) await replaceValue(form.name, changes.name);
+	if (changes.stream_url !== undefined)
+		await replaceValue(form.streamUrl, changes.stream_url);
+	await form.submit();
 	await waitForDialogToClose();
 }
 
 async function deleteStation(current: RadioStation) {
-	const dialog = await openDialog(
-		`Delete ${current.name}`,
-		"Delete radio station?",
-	);
-	await userEvent.click(dialog.getByRole("button", { name: "Delete station" }));
+	const confirmation = await openDeleteDialog(current.name);
+	await confirmation.confirm();
 	await waitForDialogToClose();
 }
 
@@ -459,16 +416,27 @@ describe("Editing and deleting the selected station", () => {
 		const audio = await selectSource("Jazz FM");
 		await waitFor(() => expect(audio.paused).toBe(false));
 
-		await editStation(ambient, { name: "Other" });
-		expect(
-			screen.getByRole("button", { name: "Open player for Jazz FM" }),
-		).toBeTruthy();
-
 		await editStation(jazz, { name: "Late Jazz" });
 		const miniPlayer = within(
 			screen.getByRole("button", { name: "Open player for Late Jazz" }),
 		);
 		expect(miniPlayer.getByText("Late Jazz")).toBeTruthy();
+		expect(media.connections).toEqual([jazz.stream_url]);
+		expect(audio.paused).toBe(false);
+	});
+
+	test("should keep the Player unchanged when another station is renamed", async () => {
+		stubApi();
+		renderPage();
+		const audio = await selectSource("Jazz FM");
+		await waitFor(() => expect(audio.paused).toBe(false));
+
+		await editStation(ambient, { name: "Other" });
+
+		expect(await screen.findByText("Other")).toBeTruthy();
+		expect(
+			screen.getByRole("button", { name: "Open player for Jazz FM" }),
+		).toBeTruthy();
 		expect(media.connections).toEqual([jazz.stream_url]);
 		expect(audio.paused).toBe(false);
 	});
@@ -494,17 +462,26 @@ describe("Editing and deleting the selected station", () => {
 		expect(audio.paused).toBe(false);
 	});
 
-	test("should stop playback and clear the Player only when the selected station is deleted", async () => {
+	test("should keep playing when another station is deleted", async () => {
 		stubApi();
 		renderPage();
 		const audio = await selectSource("Jazz FM");
 		await waitFor(() => expect(audio.paused).toBe(false));
 
 		await deleteStation(ambient);
+
+		expect(screen.queryByText("Ambient FM")).toBeNull();
 		expect(
 			screen.getByRole("button", { name: "Open player for Jazz FM" }),
 		).toBeTruthy();
 		expect(audio.paused).toBe(false);
+	});
+
+	test("should stop playback and clear the Player when the selected station is deleted", async () => {
+		stubApi();
+		renderPage();
+		const audio = await selectSource("Jazz FM");
+		await waitFor(() => expect(audio.paused).toBe(false));
 
 		await deleteStation(jazz);
 		expect(screen.queryByRole("button", { name: /^Open player/ })).toBeNull();
@@ -538,7 +515,7 @@ describe("Editing and deleting the selected station", () => {
 		renderPage();
 		const audio = await selectSource("Jazz FM");
 		await waitFor(() => expect(audio.paused).toBe(false));
-		const dialog = await openDialog("Delete Jazz FM", "Delete radio station?");
+		const confirmation = await openDeleteDialog("Jazz FM");
 		fetcher.mockResolvedValueOnce(
 			failJson(500, {
 				code: "INTERNAL_SERVER_ERROR",
@@ -546,11 +523,9 @@ describe("Editing and deleting the selected station", () => {
 			}),
 		);
 
-		await userEvent.click(
-			dialog.getByRole("button", { name: "Delete station" }),
-		);
-		await dialog.findByRole("alert");
-		await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+		await confirmation.confirm();
+		await confirmation.dialog.findByRole("alert");
+		await confirmation.cancel();
 		await waitForDialogToClose();
 
 		expect(

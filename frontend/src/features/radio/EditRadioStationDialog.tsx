@@ -11,7 +11,7 @@ export function EditRadioStationDialog({
 	station?: RadioStation;
 	onClose: () => void;
 }) {
-	const editStation = useEditRadioStation();
+	const editStation = useEditRadioStation(station?.id);
 	const initialValues = useMemo(
 		() => ({
 			name: station?.name ?? "",
@@ -20,11 +20,6 @@ export function EditRadioStationDialog({
 		[station],
 	);
 
-	function close() {
-		editStation.reset();
-		onClose();
-	}
-
 	return (
 		<RadioStationFormDialog
 			open={!!station}
@@ -32,13 +27,8 @@ export function EditRadioStationDialog({
 			submitLabel="Save changes"
 			pendingLabel="Saving..."
 			initialValues={initialValues}
-			pending={editStation.isPending}
-			error={editStation.error}
-			onSubmit={(values) => {
-				if (!station) return;
-				editStation.mutate({ id: station.id, values }, { onSuccess: close });
-			}}
-			onClose={close}
+			mutation={editStation}
+			onClose={onClose}
 		/>
 	);
 }

@@ -4,10 +4,13 @@ import { usePlayerStore } from "#/stores/player";
 /**
  * Connects the audio element directly to the selected station's stream for as
  * long as a radio connection is open, and releases it when that connection
- * closes.
+ * closes. Returns controls; resuming and retrying both open a fresh connection.
  */
 export function useRadioStream(audioRef: RefObject<HTMLAudioElement | null>) {
 	const connection = usePlayerStore((state) => state.radioConnection);
+	const playing = usePlayerStore((state) => state.playing);
+	const connect = usePlayerStore((state) => state.connectRadioStation);
+	const pause = usePlayerStore((state) => state.pauseRadioStation);
 
 	useEffect(() => {
 		const audio = audioRef.current;
@@ -41,4 +44,6 @@ export function useRadioStream(audioRef: RefObject<HTMLAudioElement | null>) {
 			audio.load();
 		};
 	}, [audioRef, connection]);
+
+	return { toggle: playing ? pause : connect, retry: connect };
 }

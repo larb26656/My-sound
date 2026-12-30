@@ -16,6 +16,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { radioStationsEndpoint, station } from "#/features/radio/test-helpers";
 import { okJson } from "#/lib/api/test-helpers";
 import { clearTokens, setTokens } from "#/lib/auth/tokens";
 import { routeTree } from "#/routeTree.gen";
@@ -124,16 +125,13 @@ test.each([
 	expect(await screen.findByText("No radio stations yet")).toBeTruthy();
 });
 
-test("keeps a radio station playing across navigation and waits for a selection on open", async () => {
-	const streamUrl = "https://radio.example.com/live";
+const jazz = station("one", "Jazz FM");
+
+function stubRadioPlayback() {
 	vi.stubGlobal(
 		"fetch",
 		vi.fn(async (url: string) =>
-			okJson(
-				url === "/api/v1/radio-stations"
-					? [{ id: "one", name: "Jazz FM", stream_url: streamUrl }]
-					: [],
-			),
+			okJson(url === radioStationsEndpoint ? [jazz] : []),
 		),
 	);
 	const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
@@ -141,14 +139,27 @@ test("keeps a radio station playing across navigation and waits for a selection 
 		.spyOn(HTMLMediaElement.prototype, "pause")
 		.mockImplementation(() => {});
 	vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
-	setViewport("desktop");
-	const router = renderAt("/radio");
+	return { play, pause };
+}
 
-	const select = await screen.findByRole("button", { name: "Play Jazz FM" });
+test("waits for a selection before playing a radio station", async () => {
+	const { play } = stubRadioPlayback();
+	setViewport("desktop");
+	renderAt("/radio");
+
+	await screen.findByRole("button", { name: "Play Jazz FM" });
+
 	expect(play).not.toHaveBeenCalled();
 	expect(screen.queryByRole("button", { name: /^Open player/ })).toBeNull();
+});
 
-	await userEvent.click(select);
+test("keeps a radio station playing across navigation", async () => {
+	const { play, pause } = stubRadioPlayback();
+	setViewport("desktop");
+	const router = renderAt("/radio");
+	await userEvent.click(
+		await screen.findByRole("button", { name: "Play Jazz FM" }),
+	);
 	const audio = await screen.findByLabelText("Audio player for Jazz FM");
 	fireEvent.playing(audio);
 
@@ -160,7 +171,7 @@ test("keeps a radio station playing across navigation and waits for a selection 
 	expect(await screen.findByText("No tracks yet")).toBeTruthy();
 
 	expect(screen.getByLabelText("Audio player for Jazz FM")).toBe(audio);
-	expect(audio.getAttribute("src")).toBe(streamUrl);
+	expect(audio.getAttribute("src")).toBe(jazz.stream_url);
 	expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
 	expect(play).toHaveBeenCalledTimes(1);
 	expect(pause).not.toHaveBeenCalled();

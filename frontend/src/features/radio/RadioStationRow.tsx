@@ -1,4 +1,5 @@
 import { Pencil, Play, Radio, Trash2 } from "lucide-react";
+import { AlbumArt } from "#/components/AlbumArt";
 import { Button } from "#/components/ui/button";
 import type { RadioStation } from "#/lib/api/radio";
 
@@ -15,12 +16,7 @@ export function RadioStationRow({
 }) {
 	return (
 		<li className="flex min-h-14 items-center gap-3 sm:gap-4">
-			<span
-				aria-hidden="true"
-				className="grid size-11 shrink-0 place-items-center rounded-[4px] bg-muted text-muted-foreground"
-			>
-				<Radio className="size-2/5" />
-			</span>
+			<AlbumArt fallbackIcon={Radio} className="size-11 rounded-[4px]" />
 			<div className="min-w-0 flex-1">
 				<p className="truncate text-sm font-semibold">{station.name}</p>
 				<p className="mt-1 truncate text-sm text-muted-foreground">

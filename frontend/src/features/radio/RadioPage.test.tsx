@@ -1,67 +1,21 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-	cleanup,
-	render,
-	screen,
-	waitFor,
-	within,
-} from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import type {
-	CreateRadioStationInput,
-	EditRadioStationInput,
-	RadioStation,
-} from "#/lib/api/radio";
-import { failJson, okJson } from "#/lib/api/test-helpers";
+import { failJson } from "#/lib/api/test-helpers";
 import { RadioPage } from "./RadioPage";
 
-type ApiResponse =
-	| ReturnType<typeof okJson>
-	| ReturnType<typeof failJson>
-	| { ok: true; status: 204 };
-
-const endpoint = "/api/v1/radio-stations";
-
-function station(id: string, name: string): RadioStation {
-	return {
-		id,
-		name,
-		stream_url: `https://radio.example.com/${id}`,
-		created_at: "2026-01-01T00:00:00Z",
-	};
-}
-
-/** Stands in for the backend and keeps created stations newest first. */
-function stubRadioApi(initial: RadioStation[] = []) {
-	const stations = [...initial];
-	const fetcher = vi.fn(
-		async (url: string, init?: RequestInit): Promise<ApiResponse> => {
-			const method = init?.method ?? "GET";
-			if (url === endpoint && method === "GET") return okJson([...stations]);
-			if (url === endpoint && method === "POST") {
-				const input = JSON.parse(String(init?.body)) as CreateRadioStationInput;
-				const created = { ...station(`new-${stations.length}`, ""), ...input };
-				stations.unshift(created);
-				return okJson(created, undefined, 201);
-			}
-			const index = stations.findIndex(({ id }) => url === `${endpoint}/${id}`);
-			if (index >= 0 && method === "PUT") {
-				const input = JSON.parse(String(init?.body)) as EditRadioStationInput;
-				stations[index] = { ...stations[index], ...input };
-				return okJson(stations[index]);
-			}
-			if (index >= 0 && method === "DELETE") {
-				stations.splice(index, 1);
-				return { ok: true, status: 204 };
-			}
-			throw new Error(`Unexpected request: ${method} ${url}`);
-		},
-	);
-	vi.stubGlobal("fetch", fetcher);
-	return fetcher;
-}
+import {
+	radioStationsEndpoint as endpoint,
+	openCreateDialog,
+	openDeleteDialog,
+	openEditDialog,
+	replaceValue,
+	station,
+	stubRadioApi,
+	waitForDialogToClose,
+} from "./test-helpers";
 
 function renderPage() {
 	const client = new QueryClient({
@@ -72,63 +26,6 @@ function renderPage() {
 			<RadioPage />
 		</QueryClientProvider>,
 	);
-}
-
-async function openCreateDialog(trigger = "Add radio station") {
-	await userEvent.click(await screen.findByRole("button", { name: trigger }));
-	const dialog = within(
-		await screen.findByRole("dialog", { name: "Add radio station" }),
-	);
-	return {
-		name: dialog.getByLabelText<HTMLInputElement>("Name"),
-		streamUrl: dialog.getByLabelText<HTMLInputElement>("Stream URL"),
-		submit: () =>
-			userEvent.click(dialog.getByRole("button", { name: "Add station" })),
-		cancel: () =>
-			userEvent.click(dialog.getByRole("button", { name: "Cancel" })),
-	};
-}
-
-async function openEditDialog(stationName: string) {
-	await userEvent.click(
-		await screen.findByRole("button", { name: `Edit ${stationName}` }),
-	);
-	const dialog = within(
-		await screen.findByRole("dialog", { name: "Edit radio station" }),
-	);
-	return {
-		name: dialog.getByLabelText<HTMLInputElement>("Name"),
-		streamUrl: dialog.getByLabelText<HTMLInputElement>("Stream URL"),
-		submit: () =>
-			userEvent.click(dialog.getByRole("button", { name: "Save changes" })),
-		cancel: () =>
-			userEvent.click(dialog.getByRole("button", { name: "Cancel" })),
-	};
-}
-
-async function openDeleteDialog(stationName: string) {
-	await userEvent.click(
-		await screen.findByRole("button", { name: `Delete ${stationName}` }),
-	);
-	const dialog = within(
-		await screen.findByRole("dialog", { name: "Delete radio station?" }),
-	);
-	return {
-		dialog,
-		confirm: () =>
-			userEvent.click(dialog.getByRole("button", { name: "Delete station" })),
-		cancel: () =>
-			userEvent.click(dialog.getByRole("button", { name: "Cancel" })),
-	};
-}
-
-async function replaceValue(input: HTMLInputElement, value: string) {
-	await userEvent.clear(input);
-	await userEvent.paste(value);
-}
-
-function waitForDialogToClose() {
-	return waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 }
 
 afterEach(() => {

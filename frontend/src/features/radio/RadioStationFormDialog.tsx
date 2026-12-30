@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { UseMutationResult } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
@@ -19,6 +20,7 @@ import {
 } from "#/components/ui/field";
 import { Input } from "#/components/ui/input";
 import { isApiError } from "#/lib/api";
+import type { RadioStation } from "#/lib/api/radio";
 
 // The URL parser repairs forms such as "http:live" and "https:///live", so
 // require an explicit scheme and host before parsing.
@@ -46,7 +48,8 @@ const radioStationSchema = z.object({
 export type RadioStationFormValues = z.infer<typeof radioStationSchema>;
 
 /**
- * The form shared by creating and editing a station. Keep `initialValues`
+ * The form shared by creating and editing a station. It closes after
+ * `mutation` succeeds and resets `mutation` whenever it closes. Keep `initialValues`
  * stable while the dialog is open; a new object discards the user's input.
  */
 export function RadioStationFormDialog({
@@ -55,9 +58,7 @@ export function RadioStationFormDialog({
 	submitLabel,
 	pendingLabel,
 	initialValues,
-	pending,
-	error,
-	onSubmit,
+	mutation,
 	onClose,
 }: {
 	open: boolean;
@@ -65,11 +66,13 @@ export function RadioStationFormDialog({
 	submitLabel: string;
 	pendingLabel: string;
 	initialValues: RadioStationFormValues;
-	pending: boolean;
-	error: Error | null;
-	onSubmit: (values: RadioStationFormValues) => void;
+	mutation: Pick<
+		UseMutationResult<RadioStation, Error, RadioStationFormValues>,
+		"isPending" | "error" | "mutate" | "reset"
+	>;
 	onClose: () => void;
 }) {
+	const { isPending: pending, error } = mutation;
 	const form = useForm<RadioStationFormValues>({
 		resolver: zodResolver(radioStationSchema),
 		defaultValues: initialValues,
@@ -79,11 +82,16 @@ export function RadioStationFormDialog({
 		if (open) form.reset(initialValues);
 	}, [open, initialValues, form.reset]);
 
+	function close() {
+		mutation.reset();
+		onClose();
+	}
+
 	return (
 		<Dialog
 			open={open}
 			onOpenChange={(nextOpen) => {
-				if (!nextOpen && !pending) onClose();
+				if (!nextOpen && !pending) close();
 			}}
 		>
 			<DialogContent>
@@ -91,7 +99,9 @@ export function RadioStationFormDialog({
 					<DialogTitle>{title}</DialogTitle>
 				</DialogHeader>
 				<form
-					onSubmit={form.handleSubmit(onSubmit)}
+					onSubmit={form.handleSubmit((values) =>
+						mutation.mutate(values, { onSuccess: close }),
+					)}
 					noValidate
 					className="space-y-4"
 				>
@@ -172,7 +182,7 @@ export function RadioStationFormDialog({
 							type="button"
 							variant="outline"
 							disabled={pending}
-							onClick={onClose}
+							onClick={close}
 						>
 							Cancel
 						</Button>

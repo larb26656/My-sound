@@ -15,11 +15,6 @@ export function CreateRadioStationDialog({
 }) {
 	const createStation = useCreateRadioStation();
 
-	function close() {
-		createStation.reset();
-		onOpenChange(false);
-	}
-
 	return (
 		<RadioStationFormDialog
 			open={open}
@@ -27,10 +22,8 @@ export function CreateRadioStationDialog({
 			submitLabel="Add station"
 			pendingLabel="Adding..."
 			initialValues={emptyValues}
-			pending={createStation.isPending}
-			error={createStation.error}
-			onSubmit={(values) => createStation.mutate(values, { onSuccess: close })}
-			onClose={close}
+			mutation={createStation}
+			onClose={() => onOpenChange(false)}
 		/>
 	);
 }
