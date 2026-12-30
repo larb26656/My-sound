@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { CollectionTrack } from "#/lib/api/collections";
-import { album, playlist, station, track } from "./fixtures";
+import { album, track } from "./fixtures";
 
 const member: CollectionTrack = {
 	id: "track-1",
@@ -13,57 +13,46 @@ const member: CollectionTrack = {
 	duration_seconds: 220,
 	position: 0,
 };
-const populated = {
+export const populated = {
 	...album,
 	tracks: [
 		member,
 		{ ...member, id: "track-2", title: "After Hours", position: 1 },
 	],
 };
-export type Mode = "success" | "error" | "empty" | "loading";
+/** Deterministic responses for the collection list and player stories. */
 export function MockApi({
 	children,
-	mode = "success",
+	reorder = "success",
 }: {
 	children: React.ReactNode;
-	mode?: Mode;
+	reorder?: "success" | "error" | "pending";
 }) {
 	const [original] = useState(() => {
 		const previous = window.fetch;
 		window.fetch = async (input, init) => {
 			const url = String(input);
-			if (!url.includes("/api/v1/"))
-				throw new Error(`Unexpected request: ${url}`);
-			if (mode === "loading") return new Promise<Response>(() => {});
-			if (mode === "error")
-				return Response.json(
-					{
-						success: false,
-						error: {
-							code: "story_error",
-							message: "Something went wrong. Please try again.",
+			if (url.endsWith("/track-order") && init?.method === "PUT") {
+				if (reorder === "pending") return new Promise<Response>(() => {});
+				if (reorder === "error")
+					return Response.json(
+						{
+							success: false,
+							error: { code: "ERROR", message: "Could not save order." },
 						},
-					},
-					{ status: 500 },
-				);
-			const method = init?.method ?? "GET";
-			if (method === "DELETE") return new Response(null, { status: 204 });
-			let data: unknown = {};
-			if (url.includes("/playlists"))
-				data =
-					method === "GET" ? (mode === "empty" ? [] : [playlist]) : playlist;
-			else if (url.includes("/collections"))
-				data = url.includes("/tracks") ? member : populated;
-			else if (url.includes("/radio")) data = station;
-			else if (url.includes("/tracks"))
-				data =
-					url.includes("/tracks?") ||
-					(url.endsWith("/tracks") && method === "GET")
-						? mode === "empty"
-							? []
-							: [track, { ...track, id: "track-2", title: "After Hours" }]
-						: track;
-			return Response.json({ success: true, data });
+						{ status: 500 },
+					);
+			}
+			if (url.endsWith("/audio"))
+				return Response.json({
+					success: true,
+					data: { url: "data:audio/wav;base64," },
+				});
+			if (url.includes("/api/v1/collections/"))
+				return Response.json({ success: true, data: populated });
+			if (url.includes("/api/v1/tracks/"))
+				return Response.json({ success: true, data: track });
+			throw new Error(`Unexpected story request: ${url}`);
 		};
 		return previous;
 	});

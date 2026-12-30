@@ -11,6 +11,7 @@ import type { CollectionDetail } from "#/lib/api/collections";
 import type { RadioStation } from "#/lib/api/radio";
 import type { Track } from "#/lib/api/tracks";
 
+export const cover = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#182b48"/><circle cx="50" cy="50" r="32" fill="#eab56b"/><path d="M0 83L40 45l30 38" fill="#b45555"/></svg>')}`;
 export const album: CollectionDetail = {
 	id: "album-1",
 	name: "Night Drive",
