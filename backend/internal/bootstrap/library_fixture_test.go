@@ -35,12 +35,6 @@ type collectionTrackData struct {
 	AddedAt         time.Time `json:"added_at"`
 }
 
-type trackCollectionData struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	Type string `json:"type"`
-}
-
 type trackCoverData struct {
 	ID              string  `json:"id"`
 	CoverURL        *string `json:"cover_url"`
