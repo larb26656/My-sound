@@ -10,8 +10,8 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "#/components/ui/dialog";
+import { invalidateLibrary } from "#/hooks/queries";
 import { type CoverOwner, removeCover, uploadCover } from "#/lib/api/covers";
-import { collectionKeys, playlistKeys, trackKeys } from "#/lib/query-keys";
 
 export function EditCoverDialog({
 	open,
@@ -63,11 +63,7 @@ export function EditCoverDialog({
 		try {
 			if (file) await uploadCover(entity, id, file);
 			else if (removed) await removeCover(entity, id);
-			await Promise.all([
-				client.invalidateQueries({ queryKey: playlistKeys.all }),
-				client.invalidateQueries({ queryKey: trackKeys.all }),
-				client.invalidateQueries({ queryKey: collectionKeys.all }),
-			]);
+			await invalidateLibrary(client);
 			onOpenChange(false);
 			onSaved?.(file ? "updated" : "removed");
 		} catch (caught) {

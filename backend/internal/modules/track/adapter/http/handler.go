@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/larb26656/My-sound/backend/internal/modules/track/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/track/service"
 	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
 )
@@ -41,12 +40,12 @@ func (h *Handler) create(c *gin.Context) {
 	if !httpx.BindJSON(c, &req) {
 		return
 	}
-	t, err := h.svc.Create(c.Request.Context(), service.CreateTrackInput{Title: req.Title, Artist: req.Artist, AudioKey: req.AudioKey, DurationSeconds: req.DurationSeconds})
+	view, err := h.svc.CreateView(c.Request.Context(), service.CreateTrackInput{Title: req.Title, Artist: req.Artist, AudioKey: req.AudioKey, DurationSeconds: req.DurationSeconds})
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	h.respond(c, http.StatusCreated, t)
+	c.JSON(http.StatusCreated, httpx.Success(toResponse(view)))
 }
 
 // @Summary Get a track
@@ -59,12 +58,12 @@ func (h *Handler) create(c *gin.Context) {
 // @Failure 404 {object} httpx.ErrorResponse
 // @Router /api/v1/tracks/{id} [get]
 func (h *Handler) get(c *gin.Context) {
-	t, err := h.svc.GetByID(c.Request.Context(), c.Param("id"))
+	view, err := h.svc.GetByIDView(c.Request.Context(), c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	h.respond(c, http.StatusOK, t)
+	c.JSON(http.StatusOK, httpx.Success(toResponse(view)))
 }
 
 // @Summary Edit track metadata
@@ -84,12 +83,12 @@ func (h *Handler) editMetadata(c *gin.Context) {
 	if !httpx.BindJSON(c, &req) {
 		return
 	}
-	t, err := h.svc.EditMetadata(c.Request.Context(), c.Param("id"), service.EditMetadataInput{Title: req.Title, Artist: req.Artist})
+	view, err := h.svc.EditMetadataView(c.Request.Context(), c.Param("id"), service.EditMetadataInput{Title: req.Title, Artist: req.Artist})
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	h.respond(c, http.StatusOK, t)
+	c.JSON(http.StatusOK, httpx.Success(toResponse(view)))
 }
 
 // @Summary Delete a track from the library
@@ -123,12 +122,7 @@ func (h *Handler) list(c *gin.Context) {
 	if !httpx.BindQuery(c, &req) {
 		return
 	}
-	tracks, next, err := h.svc.List(c.Request.Context(), req.Cursor, req.PageSize)
-	if err != nil {
-		_ = c.Error(err)
-		return
-	}
-	views, err := h.svc.Views(c.Request.Context(), tracks)
+	views, next, err := h.svc.ListViews(c.Request.Context(), req.Cursor, req.PageSize)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -176,12 +170,12 @@ func (h *Handler) startAudioUpload(c *gin.Context) {
 // @Failure 409 {object} httpx.ErrorResponse
 // @Router /api/v1/tracks/{id}/audio/uploads/{fileId}/confirm [post]
 func (h *Handler) confirmAudioUpload(c *gin.Context) {
-	t, err := h.svc.ConfirmAudioUpload(c.Request.Context(), c.Param("id"), c.Param("fileId"))
+	view, err := h.svc.ConfirmAudioUploadView(c.Request.Context(), c.Param("id"), c.Param("fileId"))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	h.respond(c, http.StatusOK, t)
+	c.JSON(http.StatusOK, httpx.Success(toResponse(view)))
 }
 
 // @Summary Get a temporary track audio URL
@@ -201,13 +195,4 @@ func (h *Handler) getAudio(c *gin.Context) {
 	}
 	c.Header("Cache-Control", "no-store")
 	c.JSON(http.StatusOK, httpx.Success(audioResponse{URL: read.URL, ExpiresAt: read.ExpiresAt}))
-}
-
-func (h *Handler) respond(c *gin.Context, status int, t *domain.Track) {
-	view, err := h.svc.View(c.Request.Context(), t)
-	if err != nil {
-		_ = c.Error(err)
-		return
-	}
-	c.JSON(status, httpx.Success(toResponse(view)))
 }

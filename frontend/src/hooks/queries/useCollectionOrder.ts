@@ -34,3 +34,13 @@ export function useReorderCollectionTracks(collectionId: string) {
 		onError: () => client.invalidateQueries({ queryKey }),
 	});
 }
+
+/** Reload a Collection's manual and sorted views together. */
+export function useRefreshCollection(collectionId: string) {
+	const client = useQueryClient();
+	return () =>
+		client.refetchQueries({
+			queryKey: collectionKeys.detail(collectionId),
+			type: "active",
+		});
+}

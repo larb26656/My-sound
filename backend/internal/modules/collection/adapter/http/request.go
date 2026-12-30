@@ -36,3 +36,7 @@ type trackSortQuery struct {
 	AddedAtSort  sort.Direction `form:"addedAtSort"`
 	DurationSort sort.Direction `form:"durationSort"`
 }
+
+type coverUploadRequest struct {
+	Filename string `json:"filename" binding:"required"`
+}

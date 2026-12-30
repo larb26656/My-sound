@@ -2,20 +2,10 @@ package http
 
 import (
 	"net/http"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
 )
-
-type coverUploadRequest struct {
-	Filename string `json:"filename" binding:"required"`
-}
-type coverUploadResponse struct {
-	FileID    string    `json:"file_id" binding:"required"`
-	UploadURL string    `json:"upload_url" binding:"required"`
-	ExpiresAt time.Time `json:"expires_at" binding:"required"`
-}
 
 // @Summary Start a collection cover upload
 // @Tags Collections
@@ -50,14 +40,15 @@ func (h *Handler) startCoverUpload(c *gin.Context) {
 // @Success 200 {object} httpx.SuccessResponse[collectionResponse]
 // @Failure 400 {object} httpx.ErrorResponse
 // @Failure 404 {object} httpx.ErrorResponse
+// @Failure 409 {object} httpx.ErrorResponse
 // @Router /api/v1/collections/{id}/cover/uploads/{fileId}/confirm [post]
 func (h *Handler) confirmCoverUpload(c *gin.Context) {
-	p, err := h.svc.ConfirmCoverUpload(c.Request.Context(), c.Param("id"), c.Param("fileId"))
+	collection, err := h.svc.ConfirmCoverUpload(c.Request.Context(), c.Param("id"), c.Param("fileId"))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(toResponse(p)))
+	c.JSON(http.StatusOK, httpx.Success(toResponse(collection)))
 }
 
 // @Summary Remove a collection cover

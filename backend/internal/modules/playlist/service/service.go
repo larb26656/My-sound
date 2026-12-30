@@ -42,14 +42,11 @@ func (s *Service) Get(ctx context.Context, id string) (*Detail, error) {
 		if err != nil {
 			return err
 		}
-		result = &Detail{Playlist: p, Tracks: []trackapi.PlaylistTrack{}}
-		for _, id := range p.TrackIDs {
-			t, err := s.tracks.PlaylistTrack(ctx, id)
-			if err != nil {
-				return err
-			}
-			result.Tracks = append(result.Tracks, t)
+		tracks, err := s.tracks.PlaylistTracks(ctx, p.TrackIDs)
+		if err != nil {
+			return err
 		}
+		result = &Detail{Playlist: p, Tracks: tracks}
 		return nil
 	})
 	return result, err
@@ -87,11 +84,11 @@ func (s *Service) Edit(ctx context.Context, id string, name *string, description
 
 func (s *Service) Add(ctx context.Context, id, trackID string) (*domain.Playlist, error) {
 	return s.mutate(ctx, id, func(ctx context.Context, p *domain.Playlist) error {
-		t, err := s.tracks.PlaylistTrack(ctx, trackID)
+		tracks, err := s.tracks.PlaylistTracks(ctx, []string{trackID})
 		if err != nil {
 			return err
 		}
-		if t.State != "ready" {
+		if tracks[0].State != "ready" {
 			return apperr.ResourceConflict.New("Track is not ready")
 		}
 		return p.Add(trackID, time.Now())

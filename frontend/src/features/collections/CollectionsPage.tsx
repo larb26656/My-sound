@@ -1,5 +1,5 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EmptyState } from "#/components/EmptyState";
 import { ErrorState } from "#/components/ErrorState";
@@ -16,23 +16,25 @@ import type { Collection, CreateCollectionInput } from "#/lib/api/collections";
 import { CollectionRow } from "./CollectionRow";
 import { CreateCollectionDialog } from "./CreateCollectionDialog";
 import { collectionTypeInfo } from "./collection-types";
+import { RefreshError } from "./RefreshError";
+import { SuccessNotice } from "./SuccessNotice";
 
 export function CollectionsPage() {
 	const [createOpen, setCreateOpen] = useState(false);
 	// A Collection created by this dialog whose cover upload failed.
 	const [unfinished, setUnfinished] = useState<Collection>();
 	const navigate = useNavigate();
-	const notice = useRouterState({
+	const routeNotice = useRouterState({
 		select: (state) => state.location.state.collectionsNotice,
 	});
-	const [confirmation, setConfirmation] = useState(notice);
+	const [successNotice, setSuccessNotice] = useState(routeNotice);
 
 	// Consume the notice so reloading or going back does not repeat it.
 	useEffect(() => {
-		if (!notice) return;
-		setConfirmation(notice);
+		if (!routeNotice) return;
+		setSuccessNotice(routeNotice);
 		void navigate({ to: "/collections", replace: true, state: {} });
-	}, [notice, navigate]);
+	}, [routeNotice, navigate]);
 	const collectionsQuery = useCollections();
 	const createCollection = useCreateCollection();
 	const collections = collectionsQuery.data;
@@ -40,7 +42,7 @@ export function CollectionsPage() {
 	function openCreate() {
 		createCollection.reset();
 		setUnfinished(undefined);
-		setConfirmation(undefined);
+		setSuccessNotice(undefined);
 		setCreateOpen(true);
 	}
 
@@ -60,7 +62,7 @@ export function CollectionsPage() {
 				},
 				onSuccess: (created) => {
 					setCreateOpen(false);
-					setConfirmation(
+					setSuccessNotice(
 						`${collectionTypeInfo[created.type].label} "${created.name}" created.`,
 					);
 				},
@@ -81,20 +83,18 @@ export function CollectionsPage() {
 				}
 			/>
 			<PageContainer className="space-y-5 pt-3 sm:pt-5 md:py-10">
-				{confirmation && (
-					<div className="flex items-center justify-between gap-3 rounded-xl bg-muted py-2 pr-2 pl-4">
-						<output className="min-w-0 text-sm break-words">
-							{confirmation}
-						</output>
-						<Button
-							variant="ghost"
-							size="icon-sm"
-							aria-label="Dismiss"
-							onClick={() => setConfirmation(undefined)}
-						>
-							<X />
-						</Button>
-					</div>
+				{successNotice && (
+					<SuccessNotice
+						message={successNotice}
+						onDismiss={() => setSuccessNotice(undefined)}
+					/>
+				)}
+				{collections && collectionsQuery.isError && (
+					<RefreshError
+						subject="collections"
+						retrying={collectionsQuery.isFetching}
+						onRetry={() => void collectionsQuery.refetch()}
+					/>
 				)}
 				{collectionsQuery.isPending ? (
 					<output className="block text-sm text-muted-foreground">

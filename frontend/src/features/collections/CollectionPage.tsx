@@ -61,7 +61,12 @@ export function CollectionPage({ collectionId }: { collectionId: string }) {
 						collection={collection}
 						actions={<CollectionActions collection={collection} />}
 					>
-						<CollectionTracks key={collection.id} collection={collection} />
+						<CollectionTracks
+							key={collection.id}
+							collection={collection}
+							pageRefreshFailed={collectionQuery.isError}
+							pageRefreshing={collectionQuery.isFetching}
+						/>
 					</CollectionDetail>
 				)}
 			</PageContainer>

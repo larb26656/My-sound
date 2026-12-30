@@ -1,8 +1,9 @@
-import { ArrowUpDown, Check, CircleMinus, Play, Plus, X } from "lucide-react";
+import { ArrowUpDown, Check, CircleMinus, Play, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { TrackRow } from "#/features/tracks/TrackRow";
 import {
+	useRefreshCollection,
 	useReorderCollectionTracks,
 	useSortedCollection,
 } from "#/hooks/queries";
@@ -10,7 +11,11 @@ import { isApiError } from "#/lib/api";
 import type { CollectionDetail, CollectionTrack } from "#/lib/api/collections";
 import { usePlayerStore } from "#/stores/player";
 import { AddCollectionTracksDialog } from "./AddCollectionTracksDialog";
-import { CollectionReorderButtons } from "./CollectionReorderButtons";
+import {
+	CollectionReorderButtons,
+	focusMoveButton,
+	type MoveDirection,
+} from "./CollectionReorderButtons";
 import { CollectionSortControls } from "./CollectionSortControls";
 import {
 	defaultSort,
@@ -19,18 +24,25 @@ import {
 	sortQuery,
 } from "./collection-sort";
 import { collectionTypeInfo, countItems } from "./collection-types";
+import { RefreshError } from "./RefreshError";
 import { RemoveCollectionTrackDialog } from "./RemoveCollectionTrackDialog";
+import { SuccessNotice } from "./SuccessNotice";
 
 export function CollectionTracks({
 	collection,
+	pageRefreshFailed = false,
+	pageRefreshing = false,
 }: {
 	collection: CollectionDetail;
+	/** Whether refreshing `collection` failed and whether it is being retried. */
+	pageRefreshFailed?: boolean;
+	pageRefreshing?: boolean;
 }) {
 	const { noun, items, itemsHeading } = collectionTypeInfo[collection.type];
 	const selectTrack = usePlayerStore((state) => state.selectTrack);
 	const [adding, setAdding] = useState(false);
 	const [removing, setRemoving] = useState<CollectionTrack>();
-	const [confirmation, setConfirmation] = useState<string>();
+	const [successNotice, setSuccessNotice] = useState<string>();
 	// Fixed for this visit, so a type change applies on the next opening.
 	const [sort, setSort] = useState(() => defaultSort[collection.type]);
 	const empty = collection.tracks.length === 0;
@@ -39,6 +51,7 @@ export function CollectionTracks({
 		empty ? undefined : sortQuery(sort),
 	);
 	const manual = sort.by === "manual";
+	const refresh = useRefreshCollection(collection.id);
 	const tracks = manual ? collection.tracks : sorted.data?.tracks;
 	const [reorderMode, setReorderMode] = useState(false);
 	const [moved, setMoved] = useState<string>();
@@ -46,9 +59,11 @@ export function CollectionTracks({
 	const canReorder = manual && collection.tracks.length > 1;
 	const reordering = reorderMode && canReorder;
 	const listRef = useRef<HTMLUListElement>(null);
-	const focusTarget = useRef<{ id: string; move: string; to: number }>(
-		undefined,
-	);
+	const focusTarget = useRef<{
+		id: string;
+		direction: MoveDirection;
+		to: number;
+	}>(undefined);
 
 	// Moving a row in the DOM can drop focus, so put it back on that row once
 	// the saved order is rendered.
@@ -58,10 +73,7 @@ export function CollectionTracks({
 		if (reorder.isSuccess && collection.tracks[target.to]?.id !== target.id)
 			return;
 		focusTarget.current = undefined;
-		const row = Array.from(
-			listRef.current?.querySelectorAll<HTMLElement>("[data-track]") ?? [],
-		).find((child) => child.dataset.track === target.id);
-		row?.querySelector<HTMLElement>(`[data-move="${target.move}"]`)?.focus();
+		focusMoveButton(listRef.current, target.id, target.direction);
 	}, [reorder.isPending, reorder.isSuccess, collection.tracks]);
 
 	function move(index: number, offset: -1 | 1) {
@@ -73,10 +85,10 @@ export function CollectionTracks({
 		const atEdge = to === 0 || to === ids.length - 1;
 		focusTarget.current = {
 			id: track.id,
-			move: (atEdge ? -offset : offset) < 0 ? "up" : "down",
+			direction: (atEdge ? -offset : offset) < 0 ? "up" : "down",
 			to,
 		};
-		setConfirmation(undefined);
+		setSuccessNotice(undefined);
 		setMoved(undefined);
 		reorder.mutate(
 			{ track_ids: ids },
@@ -104,7 +116,7 @@ export function CollectionTracks({
 					variant="outline"
 					disabled={reorder.isPending}
 					onClick={() => {
-						setConfirmation(undefined);
+						setSuccessNotice(undefined);
 						resetReorderFeedback();
 						setAdding(true);
 					}}
@@ -113,20 +125,29 @@ export function CollectionTracks({
 					Add {items}
 				</Button>
 			</div>
-			{confirmation && (
-				<div className="flex items-center justify-between gap-3 rounded-xl bg-muted py-2 pr-2 pl-4">
-					<output className="min-w-0 text-sm break-words">
-						{confirmation}
-					</output>
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label="Dismiss"
-						onClick={() => setConfirmation(undefined)}
-					>
-						<X />
-					</Button>
-				</div>
+			{successNotice && (
+				<SuccessNotice
+					message={successNotice}
+					onDismiss={() => setSuccessNotice(undefined)}
+				/>
+			)}
+			{pageRefreshFailed ? (
+				<RefreshError
+					subject={`this ${noun}`}
+					retrying={pageRefreshing}
+					onRetry={() => void refresh()}
+				/>
+			) : (
+				!empty &&
+				!manual &&
+				sorted.data &&
+				sorted.isError && (
+					<RefreshError
+						subject={items}
+						retrying={sorted.isFetching}
+						onRetry={() => void sorted.refetch()}
+					/>
+				)
 			)}
 			{!empty && (
 				<CollectionSortControls
@@ -234,7 +255,7 @@ export function CollectionTracks({
 											size="icon-lg"
 											aria-label={`Remove ${track.title}`}
 											onClick={() => {
-												setConfirmation(undefined);
+												setSuccessNotice(undefined);
 												resetReorderFeedback();
 												setRemoving(track);
 											}}
@@ -254,7 +275,7 @@ export function CollectionTracks({
 					onClose={(added) => {
 						setAdding(false);
 						if (added > 0) {
-							setConfirmation(
+							setSuccessNotice(
 								`Added ${countItems(collection.type, added)} to "${collection.name}".`,
 							);
 						}
@@ -268,7 +289,7 @@ export function CollectionTracks({
 					onClose={() => setRemoving(undefined)}
 					onRemoved={() => {
 						setRemoving(undefined);
-						setConfirmation(
+						setSuccessNotice(
 							`Removed "${removing.title}" from "${collection.name}".`,
 						);
 					}}

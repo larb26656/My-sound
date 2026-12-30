@@ -9,7 +9,9 @@ type Tracks interface {
 
 // PlaylistTracks exposes track data needed by playlists.
 type PlaylistTracks interface {
-	PlaylistTrack(ctx context.Context, id string) (PlaylistTrack, error)
+	// PlaylistTracks returns the Tracks in the order of ids. It fails with
+	// NOT_FOUND when any of them does not exist.
+	PlaylistTracks(ctx context.Context, ids []string) ([]PlaylistTrack, error)
 }
 type PlaylistTrack struct {
 	ID     string `json:"id"`

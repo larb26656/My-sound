@@ -50,3 +50,81 @@ func (s *Service) Views(ctx context.Context, tracks []*domain.Track) ([]TrackVie
 	}
 	return views, nil
 }
+
+// The *View methods perform an operation and resolve its TrackView together.
+// Writes and their lookup share one transaction, so a failed lookup leaves
+// nothing saved.
+
+func (s *Service) CreateView(ctx context.Context, input CreateTrackInput) (TrackView, error) {
+	return s.writeView(ctx, func(ctx context.Context) (*domain.Track, string, error) {
+		track, err := s.Create(ctx, input)
+		return track, "", err
+	})
+}
+
+func (s *Service) EditMetadataView(ctx context.Context, id string, input EditMetadataInput) (TrackView, error) {
+	return s.writeView(ctx, func(ctx context.Context) (*domain.Track, string, error) {
+		track, err := s.EditMetadata(ctx, id, input)
+		return track, "", err
+	})
+}
+
+func (s *Service) ConfirmAudioUploadView(ctx context.Context, id, fileID string) (TrackView, error) {
+	return s.writeView(ctx, func(ctx context.Context) (*domain.Track, string, error) {
+		return s.confirmAudioUpload(ctx, id, fileID)
+	})
+}
+
+func (s *Service) ConfirmCoverUploadView(ctx context.Context, id, fileID string) (TrackView, error) {
+	return s.writeView(ctx, func(ctx context.Context) (*domain.Track, string, error) {
+		return s.confirmCoverUpload(ctx, id, fileID)
+	})
+}
+
+func (s *Service) GetByIDView(ctx context.Context, id string) (TrackView, error) {
+	track, err := s.GetByID(ctx, id)
+	if err != nil {
+		return TrackView{}, err
+	}
+	return s.View(ctx, track)
+}
+
+func (s *Service) ListViews(ctx context.Context, token string, pageSize int) ([]TrackView, string, error) {
+	tracks, next, err := s.List(ctx, token, pageSize)
+	if err != nil {
+		return nil, "", err
+	}
+	views, err := s.Views(ctx, tracks)
+	if err != nil {
+		return nil, "", err
+	}
+	return views, next, nil
+}
+
+// writeView runs write and resolves the written Track's view atomically. A
+// rejection returned by write is committed and then reported.
+func (s *Service) writeView(ctx context.Context, write func(context.Context) (*domain.Track, string, error)) (TrackView, error) {
+	var view TrackView
+	var rejection string
+	run := func(ctx context.Context) error {
+		track, reason, err := write(ctx)
+		if err != nil {
+			return err
+		}
+		if rejection = reason; rejection != "" {
+			return nil
+		}
+		view, err = s.View(ctx, track)
+		return err
+	}
+	var err error
+	if s.tx == nil {
+		err = run(ctx)
+	} else {
+		err = s.tx.WithinTransaction(ctx, run)
+	}
+	if _, err := confirmed(view.Track, rejection, err); err != nil {
+		return TrackView{}, err
+	}
+	return view, nil
+}

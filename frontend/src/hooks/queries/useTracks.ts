@@ -16,7 +16,8 @@ import {
 	putTrackAudio,
 	startTrackUpload,
 } from "#/lib/api/tracks";
-import { collectionKeys, playlistKeys, trackKeys } from "#/lib/query-keys";
+import { trackKeys } from "#/lib/query-keys";
+import { invalidateLibrary } from "./invalidate-library";
 
 export function useTracks(pageSize?: number) {
 	return useInfiniteQuery({
@@ -58,11 +59,9 @@ export function useEditTrack() {
 		mutationFn: ({ id, values }: { id: string; values: EditTrackInput }) =>
 			editTrack(id, values),
 		onSuccess: async (_track, { id }) => {
-			await Promise.all([
-				client.invalidateQueries({ queryKey: trackKeys.lists() }),
-				client.invalidateQueries({ queryKey: trackKeys.detail(id) }),
-				client.invalidateQueries({ queryKey: collectionKeys.all }),
-			]);
+			await invalidateLibrary(client, {
+				tracks: [trackKeys.lists(), trackKeys.detail(id)],
+			});
 		},
 	});
 }
@@ -71,11 +70,7 @@ export function useDeleteTrack() {
 	return useMutation({
 		mutationFn: deleteTrack,
 		onSuccess: async () => {
-			await Promise.all([
-				client.invalidateQueries({ queryKey: trackKeys.lists() }),
-				client.invalidateQueries({ queryKey: playlistKeys.all }),
-				client.invalidateQueries({ queryKey: collectionKeys.all }),
-			]);
+			await invalidateLibrary(client, { tracks: [trackKeys.lists()] });
 		},
 	});
 }
@@ -97,11 +92,9 @@ export function useConfirmTrackUpload() {
 		mutationFn: ({ id, fileId }: { id: string; fileId: string }) =>
 			confirmTrackUpload(id, fileId),
 		onSuccess: async (_track, { id }) => {
-			await Promise.all([
-				client.invalidateQueries({ queryKey: trackKeys.lists() }),
-				client.invalidateQueries({ queryKey: trackKeys.detail(id) }),
-				client.invalidateQueries({ queryKey: collectionKeys.all }),
-			]);
+			await invalidateLibrary(client, {
+				tracks: [trackKeys.lists(), trackKeys.detail(id)],
+			});
 		},
 	});
 }

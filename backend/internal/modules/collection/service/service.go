@@ -26,7 +26,7 @@ func New(repo repository.Repository, tracks trackapi.CollectionTracks, files fil
 }
 
 func (s *Service) Create(ctx context.Context, input CreateCollectionInput) (*domain.Collection, error) {
-	collection, err := domain.NewCollection(input.Name, input.Description, input.Type, s.now())
+	collection, err := domain.NewCollection(domain.Details{Name: input.Name, Description: input.Description, Type: input.Type}, s.now())
 	if err != nil {
 		return nil, err
 	}
@@ -44,17 +44,17 @@ func (s *Service) Edit(ctx context.Context, input EditCollectionInput) (*domain.
 		if err != nil {
 			return err
 		}
-		name, description, kind := collection.Name(), collection.Description(), collection.Type()
+		details := collection.Details()
 		if input.Name != nil {
-			name = *input.Name
+			details.Name = *input.Name
 		}
 		if input.SetDescription {
-			description = input.Description
+			details.Description = input.Description
 		}
 		if input.Type != nil {
-			kind = *input.Type
+			details.Type = *input.Type
 		}
-		if err := collection.Edit(name, description, kind, s.now()); err != nil {
+		if err := collection.Edit(details, s.now()); err != nil {
 			return err
 		}
 		edited = collection

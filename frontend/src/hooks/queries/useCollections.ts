@@ -1,9 +1,4 @@
-import {
-	type QueryClient,
-	useMutation,
-	useQuery,
-	useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
 	AddCollectionTrackInput,
 	Collection,
@@ -20,19 +15,8 @@ import {
 	removeTrackFromCollection,
 } from "#/lib/api/collections";
 import { uploadCover } from "#/lib/api/covers";
-import { collectionKeys, playlistKeys, trackKeys } from "#/lib/query-keys";
-
-/**
- * Refresh every view that shows a Track's Collection or the cover derived
- * from it.
- */
-function invalidateMemberships(client: QueryClient) {
-	return Promise.all([
-		client.invalidateQueries({ queryKey: collectionKeys.all }),
-		client.invalidateQueries({ queryKey: trackKeys.all }),
-		client.invalidateQueries({ queryKey: playlistKeys.all }),
-	]);
-}
+import { collectionKeys } from "#/lib/query-keys";
+import { invalidateLibrary } from "./invalidate-library";
 
 export function useCollections() {
 	return useQuery({
@@ -98,8 +82,17 @@ export function useEditCollection(collectionId: string) {
 	return useMutation({
 		mutationFn: (values: EditCollectionInput) =>
 			editCollection(collectionId, values),
-		// Tracks carry their Collection's name and type.
-		onSuccess: () => invalidateMemberships(client),
+		onSuccess: async (saved) => {
+			const queryKey = collectionKeys.detail(collectionId);
+			// Apply the edit to the manual and sorted views at once, so the next
+			// opening picks the new type's default sort even before a refetch.
+			await client.cancelQueries({ queryKey });
+			client.setQueriesData<CollectionDetail>({ queryKey }, (view) =>
+				view ? { ...view, ...saved } : view,
+			);
+			// Tracks carry their Collection's name and type.
+			await invalidateLibrary(client);
+		},
 	});
 }
 
@@ -118,12 +111,7 @@ export function useDeleteCollection(
 			client.setQueryData<Collection[]>(collectionKeys.lists(), (list) =>
 				list?.filter((collection) => collection.id !== collectionId),
 			);
-			await Promise.all([
-				client.invalidateQueries({ queryKey: collectionKeys.lists() }),
-				client.invalidateQueries({ queryKey: trackKeys.all }),
-				client.invalidateQueries({ queryKey: playlistKeys.all }),
-				client.invalidateQueries({ queryKey: playlistKeys.all }),
-			]);
+			await invalidateLibrary(client, { collections: collectionKeys.lists() });
 			await onDeleted();
 			client.removeQueries({ queryKey: collectionKeys.detail(collectionId) });
 		},
@@ -146,7 +134,7 @@ export function useAddTracksToCollection(collectionId: string) {
 				onAdded(input.track_id);
 			}
 		},
-		onSettled: () => invalidateMemberships(client),
+		onSettled: () => invalidateLibrary(client),
 	});
 }
 
@@ -155,6 +143,6 @@ export function useRemoveTrackFromCollection(collectionId: string) {
 	return useMutation({
 		mutationFn: (trackId: string) =>
 			removeTrackFromCollection(collectionId, trackId),
-		onSettled: () => invalidateMemberships(client),
+		onSettled: () => invalidateLibrary(client),
 	});
 }

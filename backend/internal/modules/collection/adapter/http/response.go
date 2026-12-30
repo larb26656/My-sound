@@ -5,6 +5,7 @@ import (
 
 	"github.com/larb26656/My-sound/backend/internal/modules/collection/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/collection/service"
+	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
 )
 
 type collectionResponse struct {
@@ -18,20 +19,21 @@ type collectionResponse struct {
 }
 
 func toResponse(c *domain.Collection) collectionResponse {
-	var coverURL *string
-	if id := c.CoverFileID(); id != nil {
-		url := "/media/" + *id
-		coverURL = &url
-	}
 	return collectionResponse{
 		ID:          c.ID(),
 		Name:        c.Name(),
 		Description: c.Description(),
 		Type:        c.Type(),
-		CoverURL:    coverURL,
+		CoverURL:    fileapi.CoverURL(c.CoverFileID()),
 		CreatedAt:   c.CreatedAt(),
 		UpdatedAt:   c.UpdatedAt(),
 	}
+}
+
+type coverUploadResponse struct {
+	FileID    string    `json:"file_id" binding:"required"`
+	UploadURL string    `json:"upload_url" binding:"required"`
+	ExpiresAt time.Time `json:"expires_at" binding:"required"`
 }
 
 type collectionDetailResponse struct {

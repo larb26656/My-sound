@@ -127,6 +127,18 @@ func TestCollectionCover(t *testing.T) {
 		require.NoError(t, f.app.Pool.QueryRow(`SELECT state FROM files WHERE id = ?`, invalid).Scan(&state))
 		require.Equal(t, "rejected", state)
 	})
+	t.Run("ReturnsConflictWhenFileIsNotUploaded", func(t *testing.T) {
+		// Arrange
+		f := newMembershipFixture(t)
+		path := collectionPath(f.collection("Night Drive").ID)
+		upload := testkit.DecodeSuccess[struct {
+			FileID string `json:"file_id"`
+		}](t, testkit.Request(t, f.api, http.MethodPost, path+"/cover/uploads", map[string]any{"filename": "cover.webp"}, http.StatusCreated))
+		// Act
+		failure := testkit.DecodeFailure(t, testkit.Request(t, f.api, http.MethodPost, confirmPath(path, upload.FileID), nil, http.StatusConflict))
+		// Assert
+		require.Equal(t, "CONFLICT", failure.Code)
+	})
 	t.Run("RejectsFileIssuedForAnotherOwner", func(t *testing.T) {
 		// Arrange
 		f := newMembershipFixture(t)

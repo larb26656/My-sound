@@ -3,6 +3,7 @@ package http
 import (
 	"time"
 
+	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
 	"github.com/larb26656/My-sound/backend/internal/modules/track/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/track/service"
 )
@@ -36,15 +37,7 @@ func toResponse(v service.TrackView) trackResponse {
 	if v.Collection != nil {
 		collection = &trackCollectionResponse{ID: v.Collection.CollectionID, Name: v.Collection.Name, Type: v.Collection.Type}
 	}
-	return trackResponse{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverURL: coverURL(t.CoverFileID()), DisplayCoverURL: coverURL(v.DisplayCoverFileID), AudioKey: t.AudioKey(), AudioFileID: t.AudioFileID(), DurationSeconds: t.DurationSeconds(), State: t.State(), CreatedAt: t.CreatedAt(), UpdatedAt: t.UpdatedAt(), Collection: collection}
-}
-
-func coverURL(fileID *string) *string {
-	if fileID == nil {
-		return nil
-	}
-	url := "/media/" + *fileID
-	return &url
+	return trackResponse{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverURL: fileapi.CoverURL(t.CoverFileID()), DisplayCoverURL: fileapi.CoverURL(v.DisplayCoverFileID), AudioKey: t.AudioKey(), AudioFileID: t.AudioFileID(), DurationSeconds: t.DurationSeconds(), State: t.State(), CreatedAt: t.CreatedAt(), UpdatedAt: t.UpdatedAt(), Collection: collection}
 }
 
 type uploadResponse struct {

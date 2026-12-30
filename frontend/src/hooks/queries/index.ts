@@ -1,3 +1,4 @@
+export * from "./invalidate-library";
 export * from "./useCollectionOrder";
 export * from "./useCollections";
 export * from "./usePlaylists";

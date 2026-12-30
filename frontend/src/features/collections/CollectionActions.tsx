@@ -1,4 +1,4 @@
-import { Image, Pencil, Trash2, X } from "lucide-react";
+import { Image, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { EditCoverDialog } from "#/components/EditCoverDialog";
 import { Button } from "#/components/ui/button";
@@ -6,6 +6,7 @@ import type { CollectionDetail } from "#/lib/api/collections";
 import { collectionTypeInfo } from "./collection-types";
 import { DeleteCollectionDialog } from "./DeleteCollectionDialog";
 import { EditCollectionDialog } from "./EditCollectionDialog";
+import { SuccessNotice } from "./SuccessNotice";
 
 export function CollectionActions({
 	collection,
@@ -14,10 +15,10 @@ export function CollectionActions({
 }) {
 	const { label, noun } = collectionTypeInfo[collection.type];
 	const [dialog, setDialog] = useState<"edit" | "cover" | "delete">();
-	const [confirmation, setConfirmation] = useState<string>();
+	const [successNotice, setSuccessNotice] = useState<string>();
 
 	function open(next: "edit" | "cover" | "delete") {
-		setConfirmation(undefined);
+		setSuccessNotice(undefined);
 		setDialog(next);
 	}
 	const close = () => setDialog(undefined);
@@ -38,20 +39,11 @@ export function CollectionActions({
 					Delete {noun}
 				</Button>
 			</div>
-			{confirmation && (
-				<div className="flex items-center justify-between gap-3 rounded-xl bg-muted py-2 pr-2 pl-4">
-					<output className="min-w-0 text-sm break-words">
-						{confirmation}
-					</output>
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label="Dismiss"
-						onClick={() => setConfirmation(undefined)}
-					>
-						<X />
-					</Button>
-				</div>
+			{successNotice && (
+				<SuccessNotice
+					message={successNotice}
+					onDismiss={() => setSuccessNotice(undefined)}
+				/>
 			)}
 			{dialog === "cover" && (
 				<EditCoverDialog
@@ -62,7 +54,7 @@ export function CollectionActions({
 					entity="collections"
 					id={collection.id}
 					url={collection.cover_url}
-					onSaved={(change) => setConfirmation(`${label} cover ${change}.`)}
+					onSaved={(change) => setSuccessNotice(`${label} cover ${change}.`)}
 				/>
 			)}
 			{dialog === "delete" && (
@@ -74,7 +66,7 @@ export function CollectionActions({
 					onClose={close}
 					onSaved={(saved) => {
 						close();
-						setConfirmation(
+						setSuccessNotice(
 							`${collectionTypeInfo[saved.type].label} "${saved.name}" updated.`,
 						);
 					}}
