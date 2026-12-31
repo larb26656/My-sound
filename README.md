@@ -53,7 +53,7 @@ The backend reads environment variables; defaults are in [backend/.env.example](
 
 | Variable                     | Default                 | Purpose                                                                                   |
 | ---------------------------- | ----------------------- | ----------------------------------------------------------------------------------------- |
-| `DATABASE_PATH`              | `data/my-sound.db`      | SQLite path relative to the backend working directory (`/app` in Docker)   |
+| `DATABASE_PATH`              | `data/my-sound.db`      | SQLite path relative to the backend working directory; Docker sets `/app/data/my-sound.db`   |
 | `HTTP_ADDR`                  | `:8080`                 | HTTP listen address                                                                       |
 | `APP_URL`                    | _(empty)_               | Externally accessible application origin or base URL used to compose local media URLs     |
 | `WEB_ROOT`                   | _(empty)_               | Frontend build directory; the release image sets `/app/web`                               |
@@ -63,7 +63,7 @@ The backend reads environment variables; defaults are in [backend/.env.example](
 | `MY_SOUND_ACCESS_TTL`        | `15m`                   | Access token lifetime                                                                     |
 | `MY_SOUND_REFRESH_TTL`       | `168h`                  | Refresh token / Session lifetime                                                          |
 | `MY_SOUND_API_KEY`           | _(empty)_               | Optional shared Bearer for `/api/v1` (scripts); empty = JWT login only                    |
-| `MY_SOUND_FILE_STORAGE_ROOT` | `data/files`            | Upload storage path relative to the backend working directory (`/app` in Docker) |
+| `MY_SOUND_FILE_STORAGE_ROOT` | `data/files`            | Upload storage path relative to the backend working directory; Docker sets `/app/data/files` |
 | `MY_SOUND_FILE_BYTE_LIMIT`   | `52428800`              | Maximum upload size in bytes (50 MiB)                                                     |
 | `MY_SOUND_FILE_MAX_LIFETIME` | `24h`                   | Maximum lifetime for upload links                                                         |
 | `VITE_API_PROXY_TARGET`      | `http://localhost:8080` | Backend target for the Vite development proxy                                             |
