@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/playback/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/playback/model"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
@@ -35,7 +35,7 @@ func TestGet(t *testing.T) {
 		pool := testkit.NewDatabase(t)
 		repo := NewRepository(pool)
 		insertTrack(t, pool, "track")
-		progress := domain.NewProgress("track", 42, updatedAt)
+		progress := &model.Progress{TrackID: "track", PositionSeconds: 42, UpdatedAt: updatedAt}
 		require.NoError(t, repo.Upsert(ctx, progress))
 
 		// Act
@@ -43,9 +43,9 @@ func TestGet(t *testing.T) {
 
 		// Assert
 		require.NoError(t, err)
-		require.Equal(t, progress.TrackID(), got.TrackID())
-		require.Equal(t, progress.PositionSeconds(), got.PositionSeconds())
-		require.Equal(t, progress.UpdatedAt().UnixNano(), got.UpdatedAt().UnixNano())
+		require.Equal(t, progress.TrackID, got.TrackID)
+		require.Equal(t, progress.PositionSeconds, got.PositionSeconds)
+		require.Equal(t, progress.UpdatedAt.UnixNano(), got.UpdatedAt.UnixNano())
 	})
 
 	t.Run("should return not found when progress does not exist", func(t *testing.T) {
@@ -67,7 +67,7 @@ func TestUpsert(t *testing.T) {
 		pool := testkit.NewDatabase(t)
 		repo := NewRepository(pool)
 		insertTrack(t, pool, "track")
-		progress := domain.NewProgress("track", 12, updatedAt)
+		progress := &model.Progress{TrackID: "track", PositionSeconds: 12, UpdatedAt: updatedAt}
 
 		// Act
 		err := repo.Upsert(ctx, progress)
@@ -76,7 +76,7 @@ func TestUpsert(t *testing.T) {
 		require.NoError(t, err)
 		got, err := repo.Get(ctx, "track")
 		require.NoError(t, err)
-		require.Equal(t, 12, got.PositionSeconds())
+		require.Equal(t, 12, got.PositionSeconds)
 	})
 
 	t.Run("should replace existing playback progress", func(t *testing.T) {
@@ -85,8 +85,8 @@ func TestUpsert(t *testing.T) {
 		pool := testkit.NewDatabase(t)
 		repo := NewRepository(pool)
 		insertTrack(t, pool, "track")
-		require.NoError(t, repo.Upsert(ctx, domain.NewProgress("track", 12, updatedAt)))
-		replaced := domain.NewProgress("track", 42, updatedAt.Add(time.Hour))
+		require.NoError(t, repo.Upsert(ctx, &model.Progress{TrackID: "track", PositionSeconds: 12, UpdatedAt: updatedAt}))
+		replaced := &model.Progress{TrackID: "track", PositionSeconds: 42, UpdatedAt: updatedAt.Add(time.Hour)}
 
 		// Act
 		err := repo.Upsert(ctx, replaced)
@@ -95,8 +95,8 @@ func TestUpsert(t *testing.T) {
 		require.NoError(t, err)
 		got, err := repo.Get(ctx, "track")
 		require.NoError(t, err)
-		require.Equal(t, 42, got.PositionSeconds())
-		require.Equal(t, replaced.UpdatedAt().UnixNano(), got.UpdatedAt().UnixNano())
+		require.Equal(t, 42, got.PositionSeconds)
+		require.Equal(t, replaced.UpdatedAt.UnixNano(), got.UpdatedAt.UnixNano())
 	})
 
 	t.Run("should reject progress without a track", func(t *testing.T) {
@@ -104,7 +104,7 @@ func TestUpsert(t *testing.T) {
 		repo := NewRepository(testkit.NewDatabase(t))
 
 		// Act
-		err := repo.Upsert(context.Background(), domain.NewProgress("missing", 1, updatedAt))
+		err := repo.Upsert(context.Background(), &model.Progress{TrackID: "missing", PositionSeconds: 1, UpdatedAt: updatedAt})
 
 		// Assert
 		require.ErrorContains(t, err, "FOREIGN KEY constraint failed")
@@ -117,7 +117,7 @@ func TestUpsert(t *testing.T) {
 		insertTrack(t, pool, "track")
 
 		// Act
-		err := repo.Upsert(context.Background(), domain.NewProgress("track", -1, updatedAt))
+		err := repo.Upsert(context.Background(), &model.Progress{TrackID: "track", PositionSeconds: -1, UpdatedAt: updatedAt})
 
 		// Assert
 		require.ErrorContains(t, err, "CHECK constraint failed")
@@ -130,7 +130,7 @@ func TestPlaybackProgressCascadesWhenTrackIsDeleted(t *testing.T) {
 	pool := testkit.NewDatabase(t)
 	repo := NewRepository(pool)
 	insertTrack(t, pool, "track")
-	require.NoError(t, repo.Upsert(ctx, domain.NewProgress("track", 42, updatedAt)))
+	require.NoError(t, repo.Upsert(ctx, &model.Progress{TrackID: "track", PositionSeconds: 42, UpdatedAt: updatedAt}))
 
 	// Act
 	_, err := pool.Exec(`DELETE FROM tracks WHERE id = ?`, "track")
@@ -149,7 +149,7 @@ func TestPlaybackProgressPersistsAfterReopeningTheDatabase(t *testing.T) {
 	require.NoError(t, err)
 	testkit.Migrate(t, pool.DB)
 	insertTrack(t, pool, "track")
-	progress := domain.NewProgress("track", 42, updatedAt)
+	progress := &model.Progress{TrackID: "track", PositionSeconds: 42, UpdatedAt: updatedAt}
 	require.NoError(t, NewRepository(pool).Upsert(ctx, progress))
 	require.NoError(t, pool.Close())
 
@@ -161,7 +161,7 @@ func TestPlaybackProgressPersistsAfterReopeningTheDatabase(t *testing.T) {
 
 	// Assert
 	require.NoError(t, err)
-	require.Equal(t, progress.TrackID(), got.TrackID())
-	require.Equal(t, progress.PositionSeconds(), got.PositionSeconds())
-	require.Equal(t, progress.UpdatedAt().UnixNano(), got.UpdatedAt().UnixNano())
+	require.Equal(t, progress.TrackID, got.TrackID)
+	require.Equal(t, progress.PositionSeconds, got.PositionSeconds)
+	require.Equal(t, progress.UpdatedAt.UnixNano(), got.UpdatedAt.UnixNano())
 }

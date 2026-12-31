@@ -6,7 +6,7 @@ import (
 	"time"
 
 	libraryapi "github.com/larb26656/My-sound/backend/internal/modules/library/api"
-	"github.com/larb26656/My-sound/backend/internal/modules/playback/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/playback/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/playback/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
@@ -22,7 +22,7 @@ func New(repo repository.Repository, tracks libraryapi.Tracks, tx database.Trans
 	return &Service{repo: repo, tracks: tracks, tx: tx}
 }
 
-func (s *Service) GetProgress(ctx context.Context, trackID string) (*domain.Progress, error) {
+func (s *Service) GetProgress(ctx context.Context, trackID string) (*model.Progress, error) {
 	p, err := s.repo.Get(ctx, trackID)
 	if err != nil {
 		return nil, fmt.Errorf("get playback progress: %w", err)
@@ -30,11 +30,11 @@ func (s *Service) GetProgress(ctx context.Context, trackID string) (*domain.Prog
 	return p, nil
 }
 
-func (s *Service) SaveProgress(ctx context.Context, trackID string, positionSeconds int) (*domain.Progress, error) {
+func (s *Service) SaveProgress(ctx context.Context, trackID string, positionSeconds int) (*model.Progress, error) {
 	if positionSeconds < 0 {
 		return nil, apperr.InvalidInput.New("Position must be nonnegative")
 	}
-	var p *domain.Progress
+	var p *model.Progress
 	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
 		duration, err := s.tracks.DurationSeconds(ctx, trackID)
 		if err != nil {
@@ -43,7 +43,7 @@ func (s *Service) SaveProgress(ctx context.Context, trackID string, positionSeco
 		if positionSeconds > duration {
 			return apperr.InvalidInput.New("Position exceeds track duration")
 		}
-		p = domain.NewProgress(trackID, positionSeconds, time.Now())
+		p = &model.Progress{TrackID: trackID, PositionSeconds: positionSeconds, UpdatedAt: time.Now().UTC()}
 		if err := s.repo.Upsert(ctx, p); err != nil {
 			return fmt.Errorf("save playback progress: %w", err)
 		}

@@ -3,7 +3,7 @@ package http
 import (
 	"time"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/playback/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/playback/model"
 )
 
 type progressResponse struct {
@@ -12,6 +12,6 @@ type progressResponse struct {
 	UpdatedAt       time.Time `json:"updatedAt"`
 }
 
-func toResponse(p *domain.Progress) progressResponse {
-	return progressResponse{TrackID: p.TrackID(), PositionSeconds: p.PositionSeconds(), UpdatedAt: p.UpdatedAt()}
+func toResponse(p *model.Progress) progressResponse {
+	return progressResponse{TrackID: p.TrackID, PositionSeconds: p.PositionSeconds, UpdatedAt: p.UpdatedAt}
 }
