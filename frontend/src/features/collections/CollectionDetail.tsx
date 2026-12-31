@@ -33,16 +33,18 @@ export function CollectionDetail({
 				</h2>
 				{actions}
 			</header>
-			<section aria-labelledby="collection-about-heading">
-				<SectionHeader
-					variant="subsection"
-					id="collection-about-heading"
-					title={`About this ${noun}`}
-				/>
-				<p className="mt-2 text-sm break-words whitespace-pre-wrap text-muted-foreground">
-					{collection.description || `This ${noun} has no description yet.`}
-				</p>
-			</section>
+			{collection.description && (
+				<section aria-labelledby="collection-about-heading">
+					<SectionHeader
+						variant="subsection"
+						id="collection-about-heading"
+						title={`About this ${noun}`}
+					/>
+					<p className="mt-2 text-sm break-words whitespace-pre-wrap text-muted-foreground">
+						{collection.description}
+					</p>
+				</section>
+			)}
 			{children}
 		</div>
 	);

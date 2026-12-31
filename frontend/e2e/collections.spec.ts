@@ -25,7 +25,7 @@ test("creates a show in collections", async ({ page }) => {
 		await expect(
 			page.getByRole("heading", { name: "Night stories" }),
 		).toBeVisible();
-		await expect(page.getByRole("heading", { name: "About this show", level: 3 })).toBeVisible();
+		await expect(page.getByRole("heading", { name: "About this show", level: 3 })).toHaveCount(0);
 		await expect(page.getByRole("heading", { name: "Episodes", level: 3 })).toBeVisible();
 		await page.getByRole("button", { name: "Add episodes" }).click();
 		await expect(page.getByRole("dialog")).toBeVisible();
@@ -95,24 +95,35 @@ test("adds, reorders and removes tracks in an album", async ({ page }) => {
 	});
 });
 
-for (const width of [390, 1024]) test(`collection actions open from the app bar menu at ${width}px`, async ({ page }) => {
- const library = new CollectionsPage(page);
- await page.setViewportSize({ width, height: 844 });
- await openAuthenticated(page, "/collections");
- await library.createShow("Night stories");
- await page.getByRole("link", { name: /Night stories/ }).click();
- await page.getByRole("button", { name: "Collection options" }).click();
- await expect(page.getByRole("menuitem", { name: "Edit show" })).toBeVisible();
- await expect(page.getByRole("menuitem", { name: "Edit cover" })).toBeVisible();
- await expect(page.getByRole("menuitem", { name: "Delete show" })).toBeVisible();
- await page.getByRole("menuitem", { name: "Edit show" }).click();
- await expect(page.getByRole("dialog", { name: "Edit show" })).toBeVisible();
- await page.getByRole("button", { name: "Cancel" }).click();
- await page.getByRole("button", { name: "Collection options" }).click();
- await page.getByRole("menuitem", { name: "Edit cover" }).click();
- await expect(page.getByRole("dialog")).toBeVisible();
- await page.keyboard.press("Escape");
- await page.getByRole("button", { name: "Collection options" }).click();
- await page.getByRole("menuitem", { name: "Delete show" }).click();
- await expect(page.getByRole("dialog", { name: 'Delete "Night stories"?' })).toBeVisible();
-});
+for (const width of [390, 1024]) {
+ test(`collection actions open from the app bar menu at ${width}px`, async ({ page }) => {
+  const library = new CollectionsPage(page);
+  const action = (name: string) => page.getByRole(width < 768 ? "button" : "menuitem", { name, exact: true });
+  await test.step("Create and open a show", async () => {
+   await page.setViewportSize({ width, height: 844 });
+   await openAuthenticated(page, "/collections");
+   await library.createShow("Night stories");
+   await page.getByRole("link", { name: /Night stories/ }).click();
+  });
+  await test.step("Open the edit dialog", async () => {
+   await page.getByRole("button", { name: "Collection options" }).click();
+   await expect(action("Edit show")).toBeVisible();
+   await expect(action("Edit cover")).toBeVisible();
+   await expect(action("Delete show")).toBeVisible();
+   await action("Edit show").click();
+   await expect(page.getByRole("dialog", { name: "Edit show" })).toBeVisible();
+   await page.getByRole("button", { name: "Cancel" }).click();
+  });
+  await test.step("Open the cover dialog", async () => {
+   await page.getByRole("button", { name: "Collection options" }).click();
+   await action("Edit cover").click();
+   await expect(page.getByRole("dialog")).toBeVisible();
+   await page.keyboard.press("Escape");
+  });
+  await test.step("Open the delete dialog", async () => {
+   await page.getByRole("button", { name: "Collection options" }).click();
+   await action("Delete show").click();
+   await expect(page.getByRole("dialog", { name: 'Delete "Night stories"?' })).toBeVisible();
+  });
+ });
+}

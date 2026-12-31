@@ -2,6 +2,7 @@ import { ArrowUpDown, Check, CircleMinus, Play, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SectionHeader } from "#/components/SectionHeader";
 import { Button } from "#/components/ui/button";
+import { toastManager } from "#/components/ui/toaster";
 import { TrackRow } from "#/features/tracks/TrackRow";
 import {
 	useRefreshCollection,
@@ -27,7 +28,6 @@ import {
 import { collectionTypeInfo, countItems } from "./collection-types";
 import { RefreshError } from "./RefreshError";
 import { RemoveCollectionTrackDialog } from "./RemoveCollectionTrackDialog";
-import { SuccessNotice } from "./SuccessNotice";
 
 export function CollectionTracks({
 	collection,
@@ -43,7 +43,6 @@ export function CollectionTracks({
 	const selectTrack = usePlayerStore((state) => state.selectTrack);
 	const [adding, setAdding] = useState(false);
 	const [removing, setRemoving] = useState<CollectionTrack>();
-	const [successNotice, setSuccessNotice] = useState<string>();
 	// Fixed for this visit, so a type change applies on the next opening.
 	const [sort, setSort] = useState(() => defaultSort[collection.type]);
 	const empty = collection.tracks.length === 0;
@@ -89,7 +88,6 @@ export function CollectionTracks({
 			direction: (atEdge ? -offset : offset) < 0 ? "up" : "down",
 			to,
 		};
-		setSuccessNotice(undefined);
 		setMoved(undefined);
 		reorder.mutate(
 			{ track_ids: ids },
@@ -115,25 +113,19 @@ export function CollectionTracks({
 				title={itemsHeading}
 				action={
 					<Button
-						variant="outline"
+						variant="ghost"
+						size="icon"
+						aria-label={`Add ${items}`}
 						disabled={reorder.isPending}
 						onClick={() => {
-							setSuccessNotice(undefined);
 							resetReorderFeedback();
 							setAdding(true);
 						}}
 					>
-						<Plus data-icon="inline-start" aria-hidden="true" />
-						Add {items}
+						<Plus aria-hidden="true" />
 					</Button>
 				}
 			/>
-			{successNotice && (
-				<SuccessNotice
-					message={successNotice}
-					onDismiss={() => setSuccessNotice(undefined)}
-				/>
-			)}
 			{pageRefreshFailed ? (
 				<RefreshError
 					subject={`this ${noun}`}
@@ -258,7 +250,6 @@ export function CollectionTracks({
 											size="icon-lg"
 											aria-label={`Remove ${track.title}`}
 											onClick={() => {
-												setSuccessNotice(undefined);
 												resetReorderFeedback();
 												setRemoving(track);
 											}}
@@ -278,9 +269,9 @@ export function CollectionTracks({
 					onClose={(added) => {
 						setAdding(false);
 						if (added > 0) {
-							setSuccessNotice(
-								`Added ${countItems(collection.type, added)} to "${collection.name}".`,
-							);
+							toastManager.add({
+								title: `Added ${countItems(collection.type, added)} to "${collection.name}".`,
+							});
 						}
 					}}
 				/>
@@ -292,9 +283,9 @@ export function CollectionTracks({
 					onClose={() => setRemoving(undefined)}
 					onRemoved={() => {
 						setRemoving(undefined);
-						setSuccessNotice(
-							`Removed "${removing.title}" from "${collection.name}".`,
-						);
+						toastManager.add({
+							title: `Removed "${removing.title}" from "${collection.name}".`,
+						});
 					}}
 				/>
 			)}
