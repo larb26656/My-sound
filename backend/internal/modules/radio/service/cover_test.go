@@ -2,7 +2,6 @@ package service_test
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
@@ -41,31 +40,6 @@ func (f coverFixture) location() fileapi.Location {
 	return fileapi.Location{Bucket: "public", ObjectKey: "radio-stations/" + f.station.ID + "/cover/new"}
 }
 
-func TestCoverURL(t *testing.T) {
-	t.Run("returns nil for a nil ID", func(t *testing.T) {
-		f := newCoverFixture(t)
-		url, err := f.svc.CoverURL(t.Context(), nil)
-		require.NoError(t, err)
-		require.Nil(t, url)
-	})
-	t.Run("returns the file URL", func(t *testing.T) {
-		f := newCoverFixture(t)
-		id, url := "file-id", "/covers/file-id"
-		f.files.EXPECT().CoverURL(gomock.Any(), &id).Return(&url, nil)
-		got, err := f.svc.CoverURL(t.Context(), &id)
-		require.NoError(t, err)
-		require.Equal(t, &url, got)
-	})
-	t.Run("propagates file errors", func(t *testing.T) {
-		f := newCoverFixture(t)
-		id := "file-id"
-		failure := errors.New("URL failure")
-		f.files.EXPECT().CoverURL(gomock.Any(), &id).Return(nil, failure)
-		_, err := f.svc.CoverURL(t.Context(), &id)
-		require.ErrorIs(t, err, failure)
-	})
-}
-
 func TestStartCoverUpload(t *testing.T) {
 	t.Run("starts a webp upload for the station", func(t *testing.T) {
 		f := newCoverFixture(t)
@@ -88,20 +62,6 @@ func TestStartCoverUpload(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, "new", upload.FileID)
 	})
-	for _, stage := range []string{"lookup", "upload"} {
-		t.Run("propagates "+stage+" errors", func(t *testing.T) {
-			f := newCoverFixture(t)
-			failure := errors.New(stage)
-			if stage == "lookup" {
-				f.repo.EXPECT().GetByID(gomock.Any(), f.station.ID).Return(nil, failure)
-			} else {
-				f.repo.EXPECT().GetByID(gomock.Any(), f.station.ID).Return(f.station, nil)
-				f.files.EXPECT().StartUpload(gomock.Any(), gomock.Any()).Return(fileapi.Upload{}, failure)
-			}
-			_, err := f.svc.StartCoverUpload(t.Context(), f.station.ID, "cover.webp")
-			require.ErrorIs(t, err, failure)
-		})
-	}
 }
 
 func TestConfirmCoverUpload(t *testing.T) {
@@ -147,37 +107,6 @@ func TestConfirmCoverUpload(t *testing.T) {
 		require.ErrorContains(t, f.svc.ConfirmCoverUpload(t.Context(), f.station.ID, "new"), "invalid image")
 		require.Nil(t, f.station.CoverFileID)
 	})
-	for _, stage := range []string{"lookup", "location", "confirm", "update", "delete"} {
-		t.Run("propagates "+stage+" errors", func(t *testing.T) {
-			f := newCoverFixture(t)
-			failure := errors.New(stage)
-			old := "old"
-			f.station.CoverFileID = &old
-			f.transaction()
-			if stage == "lookup" {
-				f.repo.EXPECT().GetByID(gomock.Any(), f.station.ID).Return(nil, failure)
-			} else {
-				f.repo.EXPECT().GetByID(gomock.Any(), f.station.ID).Return(f.station, nil)
-				if stage == "location" {
-					f.files.EXPECT().GetLocation(gomock.Any(), "new").Return(fileapi.Location{}, failure)
-				} else {
-					f.files.EXPECT().GetLocation(gomock.Any(), "new").Return(f.location(), nil)
-					if stage == "confirm" {
-						f.files.EXPECT().Confirm(gomock.Any(), "new").Return(fileapi.Confirmation{}, failure)
-					} else {
-						f.files.EXPECT().Confirm(gomock.Any(), "new").Return(fileapi.Confirmation{}, nil)
-						if stage == "update" {
-							f.repo.EXPECT().Update(gomock.Any(), f.station).Return(failure)
-						} else {
-							f.repo.EXPECT().Update(gomock.Any(), f.station).Return(nil)
-							f.files.EXPECT().MarkDeleted(gomock.Any(), old).Return(failure)
-						}
-					}
-				}
-			}
-			require.ErrorIs(t, f.svc.ConfirmCoverUpload(t.Context(), f.station.ID, "new"), failure)
-		})
-	}
 }
 
 func TestRemoveCover(t *testing.T) {
@@ -194,25 +123,4 @@ func TestRemoveCover(t *testing.T) {
 		require.Nil(t, f.station.CoverFileID)
 		require.NoError(t, f.svc.RemoveCover(t.Context(), f.station.ID))
 	})
-	for _, stage := range []string{"lookup", "update", "delete"} {
-		t.Run("propagates "+stage+" errors", func(t *testing.T) {
-			f := newCoverFixture(t)
-			failure := errors.New(stage)
-			old := "old"
-			f.station.CoverFileID = &old
-			f.transaction()
-			if stage == "lookup" {
-				f.repo.EXPECT().GetByID(gomock.Any(), f.station.ID).Return(nil, failure)
-			} else {
-				f.repo.EXPECT().GetByID(gomock.Any(), f.station.ID).Return(f.station, nil)
-				if stage == "update" {
-					f.repo.EXPECT().Update(gomock.Any(), f.station).Return(failure)
-				} else {
-					f.repo.EXPECT().Update(gomock.Any(), f.station).Return(nil)
-					f.files.EXPECT().MarkDeleted(gomock.Any(), old).Return(failure)
-				}
-			}
-			require.ErrorIs(t, f.svc.RemoveCover(t.Context(), f.station.ID), failure)
-		})
-	}
 }

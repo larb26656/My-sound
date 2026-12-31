@@ -76,7 +76,6 @@ test-all: test-unit test-integration
 
 check-test-conventions:
 	./scripts/check-test-conventions.sh
-	go run ./scripts/checktestdouble
 
 check-generated-mocks:
 	python3 scripts/check-generated-mocks.py

@@ -28,8 +28,6 @@ internal/modules/{module}/
     sqlite/
       {entity}.go        # SQL implementation of the repository port
       repository_test.go # Persistence tests with production Migrations
-  app_test.go            # Assembled-app scenarios for this feature
-  e2e_test.go            # Selected network happy flows, when needed
 ```
 
 A parent module that nests features uses the same packages under each feature, for example `internal/modules/{module}/{feature}/adapter/http/`.
@@ -68,8 +66,7 @@ Add tests with the packages they prove. Choose the level and fixture from the [b
 | `adapter/http/handler_test.go` | Routing, binding, response envelopes, and the client-facing HTTP contract. See [HTTP API pattern](./http.md#verify-at-the-route-boundary). |
 | `adapter/mcp/handler_test.go` | Tool registration, arguments, results, and client-visible MCP errors, when the module exposes tools. |
 | `adapter/sqlite/repository_test.go` | SQL constraints, filtering, ordering, pagination, error translation, and persistence after reopening. |
-| `app_test.go` | Assembled wiring, authentication, File or media mounting, and cross-module flows for this feature, using the application test factory. |
-| `e2e_test.go` | A selected happy flow over a real local HTTP listener in the test process. |
+| `backend/tests/e2e/http/` and `backend/tests/e2e/mcp/` | Critical flows through the assembled application and actual protocol interface. |
 
 HTTP adapter tests use `package http_test` and MCP adapter tests use `package mcp_test`, so they can import the adapter without cycling through bootstrap. Keep bootstrap tests for configuration loading, application construction, route and tool wiring, lifecycle, and startup. Nested features keep the same files under `{module}/{feature}/`.
 

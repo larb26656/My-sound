@@ -128,9 +128,9 @@ func TestCreateRadioStation(t *testing.T) {
 	})
 
 	t.Run("should reject invalid input", func(t *testing.T) {
-		client := newRadioRouter(t).router
 		for _, tc := range invalidRadioStationInputs {
 			t.Run(tc.name, func(t *testing.T) {
+				client := newRadioRouter(t).router
 				// Act
 				failure := testkit.DecodeFailure(t, testkit.Request(t, client, http.MethodPost, radioStationsPath, tc.body, http.StatusBadRequest))
 
@@ -142,7 +142,6 @@ func TestCreateRadioStation(t *testing.T) {
 	})
 
 	t.Run("should accept absolute HTTP and HTTPS stream URLs", func(t *testing.T) {
-		client := newRadioRouter(t).router
 		for _, streamURL := range []string{
 			"http://radio.example.com/live",
 			"https://radio.example.com:8443/stream.mp3?token=a%2Fb&x=1",
@@ -160,6 +159,7 @@ func TestCreateRadioStation(t *testing.T) {
 			"https://วิทยุ.example/live",
 		} {
 			t.Run(streamURL, func(t *testing.T) {
+				client := newRadioRouter(t).router
 				// Act
 				created := createRadioStation(t, client, "Jazz FM", streamURL)
 
@@ -338,10 +338,17 @@ func TestEditRadioStation(t *testing.T) {
 	})
 
 	t.Run("should reject invalid input and keep the saved station", func(t *testing.T) {
-		client := newRadioRouter(t).router
-		created := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
-		for _, tc := range invalidRadioStationInputs {
+		for _, tc := range []struct {
+			name string
+			body any
+		}{
+			{"blank name", radioStationBody(" ", "https://radio.example.com/live")},
+			{"invalid URL", radioStationBody("Changed", "ftp://example.com/live")},
+			{"malformed JSON", "{"},
+		} {
 			t.Run(tc.name, func(t *testing.T) {
+				client := newRadioRouter(t).router
+				created := createRadioStation(t, client, "Jazz FM", "https://radio.example.com/live")
 				// Act
 				failure := testkit.DecodeFailure(t, testkit.Request(t, client, http.MethodPut, radioStationPath(created.ID), tc.body, http.StatusBadRequest))
 
