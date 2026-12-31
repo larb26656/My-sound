@@ -27,7 +27,7 @@ func (s *Service) Views(ctx context.Context, tracks []*domain.Track) ([]TrackVie
 	}
 	ids := make([]string, 0, len(tracks))
 	for _, t := range tracks {
-		ids = append(ids, t.ID())
+		ids = append(ids, t.ID)
 	}
 	records, err := s.views.ListByIDs(ctx, ids)
 	if err != nil {
@@ -35,12 +35,12 @@ func (s *Service) Views(ctx context.Context, tracks []*domain.Track) ([]TrackVie
 	}
 	byID := make(map[string]libraryrepo.TrackView, len(records))
 	for _, record := range records {
-		byID[record.Track.ID()] = record
+		byID[record.Track.ID] = record
 	}
 	for _, t := range tracks {
-		record, ok := byID[t.ID()]
+		record, ok := byID[t.ID]
 		if !ok {
-			return nil, fmt.Errorf("resolve track collections: track %s is missing", t.ID())
+			return nil, fmt.Errorf("resolve track collections: track %s is missing", t.ID)
 		}
 		view, err := s.withCoverURLs(ctx, viewFromRecord(record))
 		if err != nil {
@@ -52,7 +52,7 @@ func (s *Service) Views(ctx context.Context, tracks []*domain.Track) ([]TrackVie
 }
 
 func (s *Service) withCoverURLs(ctx context.Context, view TrackView) (TrackView, error) {
-	coverURL, err := s.coverURL(ctx, view.Track.CoverFileID())
+	coverURL, err := s.coverURL(ctx, view.Track.CoverFileID)
 	if err != nil {
 		return TrackView{}, err
 	}
@@ -77,7 +77,7 @@ func (s *Service) coverURL(ctx context.Context, fileID *string) (*string, error)
 }
 
 func viewFromRecord(record libraryrepo.TrackView) TrackView {
-	view := TrackView{Track: record.Track, Collection: record.Collection, DisplayCoverFileID: record.Track.CoverFileID()}
+	view := TrackView{Track: record.Track, Collection: record.Collection, DisplayCoverFileID: record.Track.CoverFileID}
 	if view.DisplayCoverFileID == nil && record.Collection != nil {
 		view.DisplayCoverFileID = record.Collection.CoverFileID
 	}
@@ -128,7 +128,7 @@ func (s *Service) ListViews(ctx context.Context, token string, pageSize int) ([]
 			return s.views.List(ctx, position, limit)
 		},
 		func(view libraryrepo.TrackView) libraryrepo.TrackViewListCursor {
-			return libraryrepo.TrackViewListCursor{CreatedAt: view.Track.CreatedAt().UnixNano(), ID: view.Track.ID()}
+			return libraryrepo.TrackViewListCursor{CreatedAt: view.Track.CreatedAt.UnixNano(), ID: view.Track.ID}
 		},
 	)
 	if err != nil {

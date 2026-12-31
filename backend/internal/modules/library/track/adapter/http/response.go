@@ -36,7 +36,7 @@ func toResponse(v service.TrackView) trackResponse {
 	if v.Collection != nil {
 		collection = &trackCollectionResponse{ID: v.Collection.ID, Name: v.Collection.Name, Type: v.Collection.Type}
 	}
-	return trackResponse{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverURL: v.CoverURL, DisplayCoverURL: v.DisplayCoverURL, AudioKey: t.AudioKey(), AudioFileID: t.AudioFileID(), DurationSeconds: t.DurationSeconds(), State: t.State(), CreatedAt: t.CreatedAt(), UpdatedAt: t.UpdatedAt(), Collection: collection}
+	return trackResponse{ID: t.ID, Title: t.Title, Artist: t.Artist, CoverURL: v.CoverURL, DisplayCoverURL: v.DisplayCoverURL, AudioKey: t.AudioKey, AudioFileID: t.AudioFileID, DurationSeconds: t.DurationSeconds, State: t.State, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt, Collection: collection}
 }
 
 type uploadResponse struct {

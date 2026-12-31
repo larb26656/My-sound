@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	collectionsqlite "github.com/larb26656/My-sound/backend/internal/modules/library/collection/adapter/sqlite"
 	collectiondomain "github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/repository"
@@ -40,18 +42,17 @@ func newViewFixture(t *testing.T) viewFixture {
 
 func (f viewFixture) track(title string, createdAt time.Time) *trackdomain.Track {
 	f.t.Helper()
-	track := trackdomain.NewTrack(title, "Artist", nil, title, 0, createdAt)
+	track := &trackdomain.Track{ID: uuid.NewString(), Title: title, Artist: "Artist", AudioKey: title, State: trackdomain.Draft, CreatedAt: createdAt, UpdatedAt: createdAt}
 	require.NoError(f.t, f.tracks.Create(f.ctx, track))
 	return track
 }
 
 func (f viewFixture) trackWithID(id, title string, createdAt time.Time) *trackdomain.Track {
 	f.t.Helper()
-	track, err := trackdomain.RestoreTrack(trackdomain.StoredTrack{
+	track := &trackdomain.Track{
 		ID: id, Title: title, Artist: "Artist", AudioKey: title, DurationSeconds: 0,
 		State: trackdomain.Draft, CreatedAt: createdAt, UpdatedAt: createdAt,
-	})
-	require.NoError(f.t, err)
+	}
 	require.NoError(f.t, f.tracks.Create(f.ctx, track))
 	return track
 }
@@ -74,7 +75,7 @@ func (f viewFixture) collection(name, coverFileID string) *collectiondomain.Coll
 func (f viewFixture) member(collection *collectiondomain.Collection, track *trackdomain.Track) {
 	f.t.Helper()
 	membership, err := collectiondomain.RestoreMembership(collectiondomain.StoredMembership{
-		TrackID: track.ID(), CollectionID: collection.ID(), Position: 0, AddedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+		TrackID: track.ID, CollectionID: collection.ID(), Position: 0, AddedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
 	})
 	require.NoError(f.t, err)
 	require.NoError(f.t, f.collections.AddMembership(f.ctx, membership))
@@ -88,10 +89,10 @@ func TestGetByID(t *testing.T) {
 		song := f.track("song", time.Unix(0, 1).UTC())
 		f.member(album, song)
 		// Act
-		got, err := f.repo.GetByID(f.ctx, song.ID())
+		got, err := f.repo.GetByID(f.ctx, song.ID)
 		// Assert
 		require.NoError(t, err)
-		require.Equal(t, song.ID(), got.Track.ID())
+		require.Equal(t, song.ID, got.Track.ID)
 		require.Equal(t, &repository.TrackCollection{ID: album.ID(), Name: "Night Drive", Type: "album", CoverFileID: ptr("cover-1")}, got.Collection)
 	})
 	t.Run("ReturnsTrackWithoutCollection", func(t *testing.T) {
@@ -99,10 +100,10 @@ func TestGetByID(t *testing.T) {
 		f := newViewFixture(t)
 		solo := f.track("solo", time.Unix(0, 1).UTC())
 		// Act
-		got, err := f.repo.GetByID(f.ctx, solo.ID())
+		got, err := f.repo.GetByID(f.ctx, solo.ID)
 		// Assert
 		require.NoError(t, err)
-		require.Equal(t, solo.ID(), got.Track.ID())
+		require.Equal(t, solo.ID, got.Track.ID)
 		require.Nil(t, got.Collection)
 	})
 	t.Run("ReturnsNotFoundWhenTrackDoesNotExist", func(t *testing.T) {
@@ -129,12 +130,12 @@ func TestList(t *testing.T) {
 		// Act
 		first, err := f.repo.List(f.ctx, nil, 1)
 		require.NoError(t, err)
-		second, err := f.repo.List(f.ctx, &repository.TrackViewListCursor{CreatedAt: first[0].Track.CreatedAt().UnixNano(), ID: first[0].Track.ID()}, 2)
+		second, err := f.repo.List(f.ctx, &repository.TrackViewListCursor{CreatedAt: first[0].Track.CreatedAt.UnixNano(), ID: first[0].Track.ID}, 2)
 		// Assert
 		require.NoError(t, err)
-		require.Equal(t, []string{newest.ID()}, viewIDs(first))
+		require.Equal(t, []string{newest.ID}, viewIDs(first))
 		require.Nil(t, first[0].Collection)
-		require.Equal(t, []string{member.ID(), older.ID()}, viewIDs(second))
+		require.Equal(t, []string{member.ID, older.ID}, viewIDs(second))
 		require.Equal(t, album.ID(), second[0].Collection.ID)
 		require.Nil(t, second[1].Collection)
 	})
@@ -148,7 +149,7 @@ func TestList(t *testing.T) {
 		// Act
 		first, err := f.repo.List(f.ctx, nil, 1)
 		require.NoError(t, err)
-		second, err := f.repo.List(f.ctx, &repository.TrackViewListCursor{CreatedAt: now.UnixNano(), ID: first[0].Track.ID()}, 2)
+		second, err := f.repo.List(f.ctx, &repository.TrackViewListCursor{CreatedAt: now.UnixNano(), ID: first[0].Track.ID}, 2)
 		// Assert
 		require.NoError(t, err)
 		require.Equal(t, []string{"a"}, viewIDs(first))
@@ -165,24 +166,24 @@ func TestListByIDs(t *testing.T) {
 		solo := f.track("solo", time.Unix(0, 2).UTC())
 		f.member(album, song)
 		// Act
-		got, err := f.repo.ListByIDs(f.ctx, []string{solo.ID(), "missing", song.ID()})
+		got, err := f.repo.ListByIDs(f.ctx, []string{solo.ID, "missing", song.ID})
 		// Assert
 		require.NoError(t, err)
-		require.ElementsMatch(t, []string{solo.ID(), song.ID()}, viewIDs(got))
+		require.ElementsMatch(t, []string{solo.ID, song.ID}, viewIDs(got))
 		byID := map[string]repository.TrackView{}
 		for _, view := range got {
-			byID[view.Track.ID()] = view
+			byID[view.Track.ID] = view
 		}
-		require.Nil(t, byID[solo.ID()].Collection)
-		require.Equal(t, album.ID(), byID[song.ID()].Collection.ID)
-		require.Equal(t, ptr("cover-1"), byID[song.ID()].Collection.CoverFileID)
+		require.Nil(t, byID[solo.ID].Collection)
+		require.Equal(t, album.ID(), byID[song.ID].Collection.ID)
+		require.Equal(t, ptr("cover-1"), byID[song.ID].Collection.CoverFileID)
 	})
 }
 
 func viewIDs(views []repository.TrackView) []string {
 	ids := make([]string, 0, len(views))
 	for _, view := range views {
-		ids = append(ids, view.Track.ID())
+		ids = append(ids, view.Track.ID)
 	}
 	return ids
 }

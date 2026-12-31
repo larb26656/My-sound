@@ -1,4 +1,4 @@
-package track
+package http_test
 
 import (
 	"net/http"
@@ -17,6 +17,9 @@ func TestTrackAudioUploadHappyFlow(t *testing.T) {
 		created := apptest.DecodeNetworkSuccess[trackData](t, client.JSON(http.MethodPost, "/api/v1/tracks", map[string]any{
 			"title": "Song", "artist": "Artist", "duration_seconds": 42,
 		}, http.StatusCreated))
+		unauthorized := client.Get("/api/v1/tracks/"+created.ID, nil)
+		require.Equal(t, http.StatusUnauthorized, unauthorized.StatusCode)
+		_ = apptest.ReadNetworkBody(t, unauthorized)
 		started := apptest.DecodeNetworkSuccess[audioUploadData](t, client.JSON(http.MethodPost, "/api/v1/tracks/"+created.ID+"/audio/uploads", map[string]string{
 			"filename": "song.wav",
 		}, http.StatusCreated))
@@ -27,7 +30,12 @@ func TestTrackAudioUploadHappyFlow(t *testing.T) {
 		require.Equal(t, http.StatusCreated, put.StatusCode, apptest.ReadNetworkBody(t, put))
 		confirmed := apptest.DecodeNetworkSuccess[trackData](t, client.JSON(http.MethodPost, "/api/v1/tracks/"+created.ID+"/audio/uploads/"+started.FileID+"/confirm", nil, http.StatusOK))
 		got := apptest.DecodeNetworkSuccess[trackData](t, client.JSON(http.MethodGet, "/api/v1/tracks/"+created.ID, nil, http.StatusOK))
-		audio := apptest.DecodeNetworkSuccess[audioData](t, client.JSON(http.MethodGet, "/api/v1/tracks/"+created.ID+"/audio", nil, http.StatusOK))
+		audioResponse := client.JSON(http.MethodGet, "/api/v1/tracks/"+created.ID+"/audio", nil, http.StatusOK)
+		require.Equal(t, "no-store", audioResponse.Header.Get("Cache-Control"))
+		audio := apptest.DecodeNetworkSuccess[audioData](t, audioResponse)
+		private := client.Get("/media/"+started.FileID, nil)
+		require.Equal(t, http.StatusForbidden, private.StatusCode)
+		_ = apptest.ReadNetworkBody(t, private)
 		rangeResponse := client.Get(audio.URL, map[string]string{"Range": "bytes=0-3"})
 
 		// Assert
@@ -45,6 +53,25 @@ func TestTrackAudioUploadHappyFlow(t *testing.T) {
 		require.Equal(t, http.StatusPartialContent, rangeResponse.StatusCode)
 		require.Equal(t, "bytes 0-3/88244", rangeResponse.Header.Get("Content-Range"))
 		require.Equal(t, "RIFF", apptest.ReadNetworkBody(t, rangeResponse))
+
+		// Collection covers are public and serve as the Track display fallback.
+		collection := apptest.DecodeNetworkSuccess[struct {
+			ID string `json:"id"`
+		}](t, client.JSON(http.MethodPost, "/api/v1/collections", map[string]string{"name": "Album", "type": "album"}, http.StatusCreated))
+		cover := apptest.DecodeNetworkSuccess[audioUploadData](t, client.JSON(http.MethodPost, "/api/v1/collections/"+collection.ID+"/cover/uploads", map[string]string{"filename": "cover.webp"}, http.StatusCreated))
+		coverPut := client.Put(cover.UploadURL, testkit.CoverWebPBytes(t))
+		require.Equal(t, http.StatusCreated, coverPut.StatusCode, apptest.ReadNetworkBody(t, coverPut))
+		apptest.DecodeNetworkSuccess[map[string]any](t, client.JSON(http.MethodPost, "/api/v1/collections/"+collection.ID+"/cover/uploads/"+cover.FileID+"/confirm", nil, http.StatusOK))
+		apptest.DecodeNetworkSuccess[map[string]any](t, client.JSON(http.MethodPost, "/api/v1/collections/"+collection.ID+"/tracks", map[string]string{"track_id": created.ID}, http.StatusCreated))
+		view := apptest.DecodeNetworkSuccess[struct {
+			CoverURL        *string `json:"cover_url"`
+			DisplayCoverURL *string `json:"display_cover_url"`
+		}](t, client.JSON(http.MethodGet, "/api/v1/tracks/"+created.ID, nil, http.StatusOK))
+		require.Nil(t, view.CoverURL)
+		require.NotNil(t, view.DisplayCoverURL)
+		public := client.Get(*view.DisplayCoverURL, nil)
+		require.Equal(t, http.StatusOK, public.StatusCode)
+		require.NotEmpty(t, apptest.ReadNetworkBody(t, public))
 	})
 }
 

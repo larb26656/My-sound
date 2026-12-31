@@ -3,6 +3,7 @@ package sqlite
 import (
 	"database/sql"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
@@ -14,7 +15,7 @@ type rowScanner interface{ Scan(dest ...any) error }
 
 // TrackScan holds the nullable Track columns read from SQLite.
 type TrackScan struct {
-	Stored    domain.StoredTrack
+	Stored    domain.Track
 	State     domain.State
 	Cover     sql.NullString
 	AudioFile sql.NullString
@@ -49,11 +50,26 @@ func (s *TrackScan) RestoreTrack() (*domain.Track, error) {
 	}
 	s.Stored.CreatedAt = time.Unix(0, s.CreatedAt).UTC()
 	s.Stored.UpdatedAt = time.Unix(0, s.UpdatedAt).UTC()
-	track, err := domain.RestoreTrack(s.Stored)
-	if err != nil {
-		return nil, fmt.Errorf("restore track: %w", err)
+	t := s.Stored
+	if strings.TrimSpace(t.ID) == "" {
+		return nil, fmt.Errorf("restore track: invalid track ID")
 	}
-	return track, nil
+	if t.DurationSeconds < 0 {
+		return nil, fmt.Errorf("restore track: invalid track duration")
+	}
+	switch t.State {
+	case domain.Draft:
+		if t.AudioFileID != nil {
+			return nil, fmt.Errorf("restore track: draft track has an audio file")
+		}
+	case domain.Ready:
+		if t.AudioFileID == nil || strings.TrimSpace(*t.AudioFileID) == "" {
+			return nil, fmt.Errorf("restore track: ready track has no audio file")
+		}
+	default:
+		return nil, fmt.Errorf("restore track: invalid track state %q", t.State)
+	}
+	return &t, nil
 }
 
 func scanTrack(row rowScanner) (*domain.Track, error) {

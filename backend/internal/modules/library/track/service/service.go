@@ -39,7 +39,8 @@ func (s *Service) Create(ctx context.Context, input CreateTrackInput) (*domain.T
 	if input.DurationSeconds < 0 {
 		return nil, apperr.InvalidInput.New("Duration must not be negative")
 	}
-	track := domain.NewTrack(input.Title, input.Artist, input.CoverKey, input.AudioKey, input.DurationSeconds, s.now())
+	now := s.now().UTC()
+	track := &domain.Track{ID: uuid.NewString(), Title: input.Title, Artist: input.Artist, CoverKey: cloneString(input.CoverKey), AudioKey: input.AudioKey, DurationSeconds: input.DurationSeconds, State: domain.Draft, CreatedAt: now, UpdatedAt: now}
 	if err := s.repo.Create(ctx, track); err != nil {
 		return nil, fmt.Errorf("create track: %w", err)
 	}
@@ -62,7 +63,7 @@ func (s *Service) EditMetadata(ctx context.Context, id string, input EditMetadat
 	if err != nil {
 		return nil, fmt.Errorf("load track for metadata edit: %w", err)
 	}
-	track.EditMetadata(input.Title, input.Artist, s.now())
+	track.Title, track.Artist, track.UpdatedAt = input.Title, input.Artist, s.now().UTC()
 	if err := s.repo.UpdateMetadata(ctx, track); err != nil {
 		return nil, fmt.Errorf("save track metadata: %w", err)
 	}
@@ -79,8 +80,8 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 			if err := s.repo.Delete(ctx, id); err != nil {
 				return err
 			}
-			if track.CoverFileID() != nil {
-				return s.files.MarkDeleted(ctx, *track.CoverFileID())
+			if track.CoverFileID != nil {
+				return s.files.MarkDeleted(ctx, *track.CoverFileID)
 			}
 			return nil
 		})
@@ -119,10 +120,10 @@ func (s *Service) GetAudioURL(ctx context.Context, id string) (fileapi.ReadURL, 
 	if err != nil {
 		return fileapi.ReadURL{}, fmt.Errorf("load track for audio: %w", err)
 	}
-	if track.State() != domain.Ready || track.AudioFileID() == nil {
+	if track.State != domain.Ready || track.AudioFileID == nil {
 		return fileapi.ReadURL{}, apperr.ResourceNotFound.New("Track audio not found")
 	}
-	read, err := s.files.GetReadURL(ctx, fileapi.GetReadURLInput{FileID: *track.AudioFileID()})
+	read, err := s.files.GetReadURL(ctx, fileapi.GetReadURLInput{FileID: *track.AudioFileID})
 	if err != nil {
 		return fileapi.ReadURL{}, fmt.Errorf("get track audio URL: %w", err)
 	}
@@ -172,9 +173,10 @@ func (s *Service) confirmAudioUpload(ctx context.Context, id, fileID string) (*d
 		if closeErr != nil {
 			return fmt.Errorf("close audio: %w", closeErr)
 		}
-		if err := track.AttachAudio(fileID, duration, s.now()); err != nil {
-			return err
+		if strings.TrimSpace(fileID) == "" || duration < 0 {
+			return fmt.Errorf("invalid audio details")
 		}
+		track.AudioFileID, track.DurationSeconds, track.State, track.UpdatedAt = &fileID, duration, domain.Ready, s.now().UTC()
 		return s.repo.UpdateState(ctx, track)
 	})
 	if err != nil {
@@ -190,7 +192,7 @@ func (s *Service) List(ctx context.Context, token string, pageSize int) ([]*doma
 			return s.repo.List(ctx, position, limit)
 		},
 		func(track *domain.Track) repository.TrackListCursor {
-			return repository.TrackListCursor{CreatedAt: track.CreatedAt().UnixNano(), ID: track.ID()}
+			return repository.TrackListCursor{CreatedAt: track.CreatedAt.UnixNano(), ID: track.ID}
 		},
 	)
 }
@@ -204,4 +206,12 @@ func confirmed(track *domain.Track, rejection string, err error) (*domain.Track,
 		return nil, apperr.InvalidInput.New(rejection)
 	}
 	return track, nil
+}
+
+func cloneString(value *string) *string {
+	if value == nil {
+		return nil
+	}
+	v := *value
+	return &v
 }

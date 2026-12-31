@@ -25,9 +25,9 @@ func NewRepository(db database.Executor) *Repository { return &Repository{q: db}
 func (r *Repository) Create(ctx context.Context, track *domain.Track) error {
 	_, err := r.q.ExecContext(ctx, `INSERT INTO tracks
 		(id, title, artist, cover_key, audio_key, duration_seconds, state, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, track.ID(), track.Title(), track.Artist(),
-		track.CoverKey(), track.AudioKey(), track.DurationSeconds(), track.State(),
-		track.CreatedAt().UTC().UnixNano(), track.UpdatedAt().UTC().UnixNano())
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, track.ID, track.Title, track.Artist,
+		track.CoverKey, track.AudioKey, track.DurationSeconds, track.State,
+		track.CreatedAt.UTC().UnixNano(), track.UpdatedAt.UTC().UnixNano())
 	if err != nil {
 		return fmt.Errorf("create track: %w", err)
 	}
@@ -47,17 +47,17 @@ func (r *Repository) GetByID(ctx context.Context, id string) (*domain.Track, err
 
 func (r *Repository) UpdateMetadata(ctx context.Context, track *domain.Track) error {
 	result, err := r.q.ExecContext(ctx, `UPDATE tracks SET title = ?, artist = ?, updated_at = ? WHERE id = ?`,
-		track.Title(), track.Artist(), track.UpdatedAt().UTC().UnixNano(), track.ID())
+		track.Title, track.Artist, track.UpdatedAt.UTC().UnixNano(), track.ID)
 	return database.CheckWrite(result, err, "update track metadata", "Track not found")
 }
 
 func (r *Repository) UpdateState(ctx context.Context, track *domain.Track) error {
-	result, err := r.q.ExecContext(ctx, `UPDATE tracks SET state = ?, audio_file_id = ?, duration_seconds = ?, updated_at = ? WHERE id = ?`, track.State(), track.AudioFileID(), track.DurationSeconds(), track.UpdatedAt().UTC().UnixNano(), track.ID())
+	result, err := r.q.ExecContext(ctx, `UPDATE tracks SET state = ?, audio_file_id = ?, duration_seconds = ?, updated_at = ? WHERE id = ?`, track.State, track.AudioFileID, track.DurationSeconds, track.UpdatedAt.UTC().UnixNano(), track.ID)
 	return database.CheckWrite(result, err, "update track state", "Track not found")
 }
 
 func (r *Repository) UpdateCover(ctx context.Context, track *domain.Track) error {
-	result, err := r.q.ExecContext(ctx, `UPDATE tracks SET cover_file_id = ?, cover_key = NULL, updated_at = ? WHERE id = ?`, track.CoverFileID(), track.UpdatedAt().UTC().UnixNano(), track.ID())
+	result, err := r.q.ExecContext(ctx, `UPDATE tracks SET cover_file_id = ?, cover_key = NULL, updated_at = ? WHERE id = ?`, track.CoverFileID, track.UpdatedAt.UTC().UnixNano(), track.ID)
 	return database.CheckWrite(result, err, "update track cover", "Track not found")
 }
 

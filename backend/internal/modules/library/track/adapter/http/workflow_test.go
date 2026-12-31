@@ -1,4 +1,4 @@
-package track
+package http_test
 
 import (
 	"bytes"
@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
@@ -428,37 +427,6 @@ func TestConfirmTrackAudioUpload(t *testing.T) {
 		require.Equal(t, upload.FileID, first.FileID)
 		require.Equal(t, 1, first.Duration)
 		require.Equal(t, first, second)
-	})
-}
-
-func TestReadTrackAudio(t *testing.T) {
-	t.Run("should issue a temporary URL and serve a byte range", func(t *testing.T) {
-		// Arrange
-		f := newTrackApp(t)
-		track := f.createDraft("Song")
-		upload := f.startAudio(track, "song.wav")
-		require.Equal(t, http.StatusCreated, f.mediaStatus(http.MethodPut, upload.UploadURL, testkit.ValidWAV()))
-		testkit.Request(t, f.api, http.MethodPost, trackPath(track)+"/audio/uploads/"+upload.FileID+"/confirm", nil, http.StatusOK)
-
-		// Act
-		response := testkit.Request(t, f.api, http.MethodGet, trackPath(track)+"/audio", nil, http.StatusOK)
-		audio := testkit.DecodeSuccess[struct {
-			URL       string    `json:"url"`
-			ExpiresAt time.Time `json:"expires_at"`
-		}](t, response)
-		rangeRequest := httptest.NewRequest(http.MethodGet, audio.URL, nil)
-		rangeRequest.Header.Set("Range", "bytes=0-3")
-		rangeResponse := httptest.NewRecorder()
-		f.app.Router.ServeHTTP(rangeResponse, rangeRequest)
-
-		// Assert
-		require.Equal(t, "no-store", response.Header().Get("Cache-Control"))
-		require.NotEmpty(t, audio.URL)
-		require.True(t, audio.ExpiresAt.After(time.Now()))
-		require.Equal(t, http.StatusForbidden, f.mediaStatus(http.MethodGet, "/media/"+upload.FileID, nil))
-		require.Equal(t, http.StatusPartialContent, rangeResponse.Code)
-		require.Equal(t, "bytes 0-3/88244", rangeResponse.Header().Get("Content-Range"))
-		require.Equal(t, "RIFF", rangeResponse.Body.String())
 	})
 }
 

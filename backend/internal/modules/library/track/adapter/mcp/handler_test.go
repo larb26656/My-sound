@@ -116,7 +116,7 @@ func TestCreateTrack(t *testing.T) {
 		require.Equal(t, "draft", content["state"])
 		got, err := f.svc.GetByID(context.Background(), content["track_id"].(string))
 		require.NoError(t, err)
-		require.Equal(t, "Song", got.Title())
+		require.Equal(t, "Song", got.Title)
 	})
 
 	t.Run("should reject missing required arguments", func(t *testing.T) {

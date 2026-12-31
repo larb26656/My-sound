@@ -51,11 +51,11 @@ func (s *Service) confirmCoverUpload(ctx context.Context, id, fileID string) (*d
 			rejection = result.RejectionReason
 			return nil
 		}
-		old := track.CoverFileID()
+		old := track.CoverFileID
 		if old != nil && *old == fileID {
 			return nil
 		}
-		track.SetCover(&fileID, s.now())
+		track.CoverFileID, track.CoverKey, track.UpdatedAt = cloneString(&fileID), nil, s.now().UTC()
 		if err := s.repo.UpdateCover(ctx, track); err != nil {
 			return err
 		}
@@ -76,8 +76,8 @@ func (s *Service) RemoveCover(ctx context.Context, id string) error {
 		if err != nil {
 			return err
 		}
-		old := track.CoverFileID()
-		track.SetCover(nil, s.now())
+		old := track.CoverFileID
+		track.CoverFileID, track.CoverKey, track.UpdatedAt = nil, nil, s.now().UTC()
 		if err := s.repo.UpdateCover(ctx, track); err != nil {
 			return err
 		}
