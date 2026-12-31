@@ -10,8 +10,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ImagePicker } from "./ImagePicker";
 
 vi.mock("react-easy-crop", () => ({
-	default: ({ cropShape }: { cropShape: string }) => (
-		<div data-testid="cropper" data-shape={cropShape} />
+	default: ({
+		cropShape,
+		cropSize,
+	}: {
+		cropShape: string;
+		cropSize: { width: number };
+	}) => (
+		<div
+			data-testid="cropper"
+			data-shape={cropShape}
+			data-width={cropSize.width}
+		/>
 	),
 }));
 
@@ -61,5 +71,39 @@ describe("ImagePicker", () => {
 			),
 		);
 		expect(screen.queryByRole("slider")).toBeNull();
+	});
+	it("allows the crop to reach the full image bounds with the keyboard", async () => {
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				constructor(private callback: ResizeObserverCallback) {}
+				observe() {
+					this.callback(
+						[{ contentRect: { width: 400 } } as ResizeObserverEntry],
+						this as unknown as ResizeObserver,
+					);
+				}
+				disconnect() {}
+			},
+		);
+		vi.stubGlobal("URL", {
+			createObjectURL: () => "blob:test",
+			revokeObjectURL: vi.fn(),
+		});
+		render(<ImagePicker onChange={vi.fn()} />);
+		fireEvent.change(screen.getByLabelText(/add image/i), {
+			target: {
+				files: [new File(["image"], "test.png", { type: "image/png" })],
+			},
+		});
+		const handle = await screen.findByRole("button", {
+			name: "Resize crop area",
+		});
+		await waitFor(() => expect(screen.getByTestId("cropper")).toBeTruthy());
+		fireEvent.keyDown(handle, { key: "ArrowRight" });
+		fireEvent.keyDown(handle, { key: "ArrowRight" });
+		expect(
+			Number(screen.getByTestId("cropper").getAttribute("data-width")),
+		).toBeCloseTo(400);
 	});
 });
