@@ -2493,7 +2493,7 @@ export interface components {
             type?: string;
         };
         /** @enum {string} */
-        "github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type": "album" | "show";
+        "github_com_larb26656_My-sound_backend_internal_modules_library_collection_model.Type": "album" | "show";
         /** @enum {string} */
         "github_com_larb26656_My-sound_backend_internal_modules_library_track_model.State": "draft" | "ready";
         "github_com_larb26656_My-sound_backend_internal_platform_http.ErrorBody": {
@@ -2634,7 +2634,7 @@ export interface components {
             id: string;
             name: string;
             tracks: components["schemas"]["internal_modules_library_collection_adapter_http.collectionTrackResponse"][];
-            type: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type"];
+            type: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_library_collection_model.Type"];
             updated_at: string;
         };
         "internal_modules_library_collection_adapter_http.collectionResponse": {
@@ -2643,7 +2643,7 @@ export interface components {
             description: string | null;
             id: string;
             name: string;
-            type: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type"];
+            type: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_library_collection_model.Type"];
             updated_at: string;
         };
         "internal_modules_library_collection_adapter_http.collectionTrackResponse": {
@@ -2673,13 +2673,13 @@ export interface components {
         "internal_modules_library_collection_adapter_http.createCollectionRequest": {
             description?: string | null;
             name: string;
-            type: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type"];
+            type: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_library_collection_model.Type"];
         };
         "internal_modules_library_collection_adapter_http.editCollectionRequest": {
             /** @description Null or a blank string clears the description. Omit to keep it. */
             description?: string | null;
             name?: string;
-            type?: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type"];
+            type?: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_library_collection_model.Type"];
         };
         "internal_modules_library_collection_adapter_http.reorderTracksRequest": {
             /** @description Every Track ID in the Collection, in the desired manual order. */

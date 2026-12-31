@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
 	trackapi "github.com/larb26656/My-sound/backend/internal/modules/library/track/api"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
@@ -26,21 +25,21 @@ func (s *Service) GetDetail(ctx context.Context, id string, order TrackSort) (*D
 		}
 		ids := make([]string, 0, len(memberships))
 		for _, m := range memberships {
-			ids = append(ids, m.TrackID())
+			ids = append(ids, m.TrackID)
 		}
 		tracks, err := s.tracks.CollectionTracks(ctx, ids)
 		if err != nil {
 			return err
 		}
-		coverURL, err := s.files.CoverURL(ctx, collection.CoverFileID())
+		coverURL, err := s.files.CoverURL(ctx, collection.CoverFileID)
 		if err != nil {
 			return fmt.Errorf("resolve collection cover URL: %w", err)
 		}
 		detail = &Detail{Collection: collection, CoverURL: coverURL, Tracks: make([]MemberTrack, 0, len(memberships))}
 		for _, m := range memberships {
-			track, ok := tracks[m.TrackID()]
+			track, ok := tracks[m.TrackID]
 			if !ok {
-				return fmt.Errorf("member track %s is missing", m.TrackID())
+				return fmt.Errorf("member track %s is missing", m.TrackID)
 			}
 			detail.Tracks = append(detail.Tracks, MemberTrack{Membership: m, Track: track})
 		}
@@ -79,7 +78,7 @@ func (s *Service) AddTrack(ctx context.Context, input AddTrackInput) (MemberTrac
 			return err
 		}
 		current := owners[input.TrackID]
-		membership, err := collection.AdmitTrack(domain.Admission{
+		membership, err := admitTrack(collection, admission{
 			TrackID:    input.TrackID,
 			Ready:      track.State == trackapi.CollectionTrackReady,
 			Current:    current,
@@ -89,7 +88,7 @@ func (s *Service) AddTrack(ctx context.Context, input AddTrackInput) (MemberTrac
 			return err
 		}
 		if current != nil {
-			if err := s.repo.RemoveMembership(ctx, current.ID(), input.TrackID); err != nil {
+			if err := s.repo.RemoveMembership(ctx, current.ID, input.TrackID); err != nil {
 				return err
 			}
 		}

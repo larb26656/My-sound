@@ -41,7 +41,7 @@ func (h *Handler) listCollections(ctx context.Context, _ *mcp.CallToolRequest, _
 	}
 	out := make([]collectionOutput, 0, len(collections))
 	for _, collection := range collections {
-		out = append(out, collectionOutput{ID: collection.ID(), Name: collection.Name(), Type: string(collection.Type())})
+		out = append(out, collectionOutput{ID: collection.ID, Name: collection.Name, Type: string(collection.Type)})
 	}
 	return nil, out, nil
 }

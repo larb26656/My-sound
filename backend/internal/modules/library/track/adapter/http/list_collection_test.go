@@ -9,7 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	librarysqlite "github.com/larb26656/My-sound/backend/internal/modules/library/adapter/sqlite"
 	collectionsqlite "github.com/larb26656/My-sound/backend/internal/modules/library/collection/adapter/sqlite"
-	collectiondomain "github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
+	collectionmodel "github.com/larb26656/My-sound/backend/internal/modules/library/collection/model"
 	trackhttp "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/http"
 	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/sqlite"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/track/service"
@@ -51,13 +51,12 @@ func (f trackListFixture) exec(query string, args ...any) {
 	require.NoError(f.t, err)
 }
 
-func (f trackListFixture) collection(id, name string) *collectiondomain.Collection {
+func (f trackListFixture) collection(id, name string) *collectionmodel.Collection {
 	f.t.Helper()
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	collection, err := collectiondomain.RestoreCollection(collectiondomain.StoredCollection{
-		ID: id, Name: name, Type: collectiondomain.Album, CreatedAt: now, UpdatedAt: now,
-	})
-	require.NoError(f.t, err)
+	collection := &collectionmodel.Collection{
+		ID: id, Name: name, Type: collectionmodel.Album, CreatedAt: now, UpdatedAt: now,
+	}
 	require.NoError(f.t, f.collections.Create(context.Background(), collection))
 	return collection
 }
@@ -70,10 +69,9 @@ func (f trackListFixture) track(id, title string, createdAt int64) {
 
 func (f trackListFixture) member(collectionID, trackID string) {
 	f.t.Helper()
-	membership, err := collectiondomain.RestoreMembership(collectiondomain.StoredMembership{
+	membership := collectionmodel.Membership{
 		TrackID: trackID, CollectionID: collectionID, Position: 0, AddedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
-	})
-	require.NoError(f.t, err)
+	}
 	require.NoError(f.t, f.collections.AddMembership(context.Background(), membership))
 }
 
@@ -86,8 +84,8 @@ func TestListTracksWithCollection(t *testing.T) {
 		f.track(older, "Older", 1)
 		f.track(member, "Member", 2)
 		f.track(newest, "Newest", 3)
-		f.member(album.ID(), member)
-		wantMember := &trackCollectionData{ID: album.ID(), Name: "Night Drive", Type: "album"}
+		f.member(album.ID, member)
+		wantMember := &trackCollectionData{ID: album.ID, Name: "Night Drive", Type: "album"}
 
 		// Act
 		first := testkit.Decode[struct {
@@ -125,8 +123,8 @@ func TestListTracksWithCollection(t *testing.T) {
 		later, earlier := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 		f.track(later, "Later", 5)
 		f.track(earlier, "Earlier", 5)
-		f.member(album.ID(), later)
-		want := &trackCollectionData{ID: album.ID(), Name: "Night Drive", Type: "album"}
+		f.member(album.ID, later)
+		want := &trackCollectionData{ID: album.ID, Name: "Night Drive", Type: "album"}
 
 		// Act
 		listed := testkit.DecodeSuccess[[]trackMembershipData](t, testkit.Request(t, f.router, http.MethodGet, "/api/v1/tracks", nil, http.StatusOK))
@@ -156,8 +154,8 @@ func TestTrackCollection(t *testing.T) {
 		member, solo := "22222222-2222-2222-2222-222222222222", "33333333-3333-3333-3333-333333333333"
 		f.track(member, "Opening", 1)
 		f.track(solo, "Solo", 2)
-		f.member(album.ID(), member)
-		want := &trackCollectionData{ID: album.ID(), Name: "Night Drive", Type: "album"}
+		f.member(album.ID, member)
+		want := &trackCollectionData{ID: album.ID, Name: "Night Drive", Type: "album"}
 		path := "/api/v1/tracks/" + member
 
 		// Act
@@ -177,8 +175,8 @@ func TestTrackCollection(t *testing.T) {
 		album := f.collection("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "Night Drive")
 		member := "22222222-2222-2222-2222-222222222222"
 		f.track(member, "Opening", 1)
-		f.member(album.ID(), member)
-		require.NoError(t, f.collections.RemoveMembership(context.Background(), album.ID(), member))
+		f.member(album.ID, member)
+		require.NoError(t, f.collections.RemoveMembership(context.Background(), album.ID, member))
 
 		// Act
 		got := testkit.DecodeSuccess[map[string]any](t, testkit.Request(t, f.router, http.MethodGet, "/api/v1/tracks/"+member, nil, http.StatusOK))

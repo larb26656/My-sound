@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/model"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
@@ -42,10 +42,9 @@ func (f fixture) exec(query string, args ...any) {
 	require.NoError(f.t, err)
 }
 
-func (f fixture) collection(id string, at time.Time) *domain.Collection {
+func (f fixture) collection(id string, at time.Time) *model.Collection {
 	f.t.Helper()
-	collection, err := domain.RestoreCollection(domain.StoredCollection{ID: id, Name: "Name " + id, Description: ptr("About"), Type: domain.Album, CreatedAt: at, UpdatedAt: at})
-	require.NoError(f.t, err)
+	collection := &model.Collection{ID: id, Name: "Name " + id, Description: ptr("About"), Type: model.Album, CreatedAt: at, UpdatedAt: at}
 	require.NoError(f.t, f.repo.Create(f.ctx, collection))
 	return collection
 }
@@ -56,7 +55,7 @@ func (f fixture) file(id string) *string {
 	return &id
 }
 
-func (f fixture) get(id string) *domain.Collection {
+func (f fixture) get(id string) *model.Collection {
 	f.t.Helper()
 	collection, err := f.repo.GetByID(f.ctx, id)
 	require.NoError(f.t, err)
@@ -67,12 +66,10 @@ func TestGetByID(t *testing.T) {
 	t.Run("ReturnsCreatedCollection", func(t *testing.T) {
 		// Arrange
 		f := newFixture(t)
-		want, err := domain.NewCollection(domain.Details{Name: "Talk", Description: ptr("Weekly"), Type: domain.Show}, createdAt)
-		require.NoError(t, err)
-		want.SetCover(f.file("cover"), createdAt)
+		want := &model.Collection{ID: "id", Name: "Talk", Description: ptr("Weekly"), Type: model.Show, CoverFileID: f.file("cover"), CreatedAt: createdAt, UpdatedAt: createdAt}
 		require.NoError(t, f.repo.Create(f.ctx, want))
 		// Act
-		got, err := f.repo.GetByID(f.ctx, want.ID())
+		got, err := f.repo.GetByID(f.ctx, want.ID)
 		// Assert
 		require.NoError(t, err)
 		require.Equal(t, want, got)
@@ -109,7 +106,7 @@ func TestList(t *testing.T) {
 		got, err := f.repo.List(f.ctx)
 		// Assert
 		require.NoError(t, err)
-		require.Equal(t, []*domain.Collection{first, second, oldest}, got)
+		require.Equal(t, []*model.Collection{first, second, oldest}, got)
 	})
 }
 
@@ -120,18 +117,18 @@ func TestUpdateDetails(t *testing.T) {
 		collection := f.collection("a", createdAt)
 		stale := f.get("a")
 		cover := f.file("cover")
-		collection.SetCover(cover, createdAt)
+		collection.CoverFileID = cover
 		require.NoError(t, f.repo.UpdateCover(f.ctx, collection))
-		details := domain.Details{Name: "Talk", Type: domain.Show}
-		require.NoError(t, stale.Edit(details, createdAt.Add(time.Hour)))
+		stale.Name, stale.Description, stale.Type, stale.UpdatedAt = "Talk", nil, model.Show, createdAt.Add(time.Hour)
 		// Act
 		err := f.repo.UpdateDetails(f.ctx, stale)
 		// Assert
 		require.NoError(t, err)
 		got := f.get("a")
-		require.Equal(t, details, got.Details())
-		require.Equal(t, cover, got.CoverFileID())
-		require.Equal(t, createdAt.Add(time.Hour), got.UpdatedAt())
+		require.Equal(t, "Talk", got.Name)
+		require.Equal(t, model.Show, got.Type)
+		require.Equal(t, cover, got.CoverFileID)
+		require.Equal(t, createdAt.Add(time.Hour), got.UpdatedAt)
 	})
 	t.Run("ReturnsNotFoundWhenMissing", func(t *testing.T) {
 		// Arrange
@@ -151,7 +148,7 @@ func TestUpdateCover(t *testing.T) {
 		f := newFixture(t)
 		collection := f.collection("a", createdAt)
 		for _, cover := range []*string{f.file("cover"), nil} {
-			collection.SetCover(cover, createdAt.Add(time.Hour))
+			collection.CoverFileID, collection.UpdatedAt = cover, createdAt.Add(time.Hour)
 			// Act
 			err := f.repo.UpdateCover(f.ctx, collection)
 			// Assert
@@ -163,7 +160,7 @@ func TestUpdateCover(t *testing.T) {
 		// Arrange
 		f := newFixture(t)
 		collection := f.collection("a", createdAt)
-		collection.SetCover(ptr("missing"), createdAt)
+		collection.CoverFileID = ptr("missing")
 		// Act
 		err := f.repo.UpdateCover(f.ctx, collection)
 		// Assert

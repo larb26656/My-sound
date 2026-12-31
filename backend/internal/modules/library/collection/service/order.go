@@ -15,7 +15,7 @@ import (
 func (s *Service) ReorderTracks(ctx context.Context, input ReorderTracksInput) (*Detail, error) {
 	var detail *Detail
 	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
-		collection, err := s.repo.GetByID(ctx, input.CollectionID)
+		_, err := s.repo.GetByID(ctx, input.CollectionID)
 		if err != nil {
 			return err
 		}
@@ -23,7 +23,7 @@ func (s *Service) ReorderTracks(ctx context.Context, input ReorderTracksInput) (
 		if err != nil {
 			return err
 		}
-		reordered, err := collection.ReorderTracks(members, input.TrackIDs)
+		reordered, err := reorderTracks(members, input.TrackIDs)
 		if err != nil {
 			return err
 		}
@@ -56,7 +56,7 @@ func (o TrackSort) apply(tracks []MemberTrack) {
 	slices.SortFunc(tracks, func(a, b MemberTrack) int {
 		return cmp.Or(
 			directed(o.TitleSort, strings.Compare(strings.ToLower(a.Track.Title), strings.ToLower(b.Track.Title))),
-			directed(o.AddedAtSort, a.Membership.AddedAt().Compare(b.Membership.AddedAt())),
+			directed(o.AddedAtSort, a.Membership.AddedAt.Compare(b.Membership.AddedAt)),
 			directed(o.DurationSort, cmp.Compare(a.Track.DurationSeconds, b.Track.DurationSeconds)),
 			strings.Compare(a.Track.ID, b.Track.ID),
 		)

@@ -5,9 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
@@ -22,25 +23,25 @@ var _ repository.Repository = (*Repository)(nil)
 
 func NewRepository(db database.Executor) *Repository { return &Repository{db: db} }
 
-func (r *Repository) Create(ctx context.Context, c *domain.Collection) error {
+func (r *Repository) Create(ctx context.Context, c *model.Collection) error {
 	_, err := r.db.ExecContext(ctx, `INSERT INTO collections (id, name, description, type, cover_file_id, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`, c.ID(), c.Name(), c.Description(), c.Type(), c.CoverFileID(),
-		c.CreatedAt().UnixNano(), c.UpdatedAt().UnixNano())
+		VALUES (?, ?, ?, ?, ?, ?, ?)`, c.ID, c.Name, c.Description, c.Type, c.CoverFileID,
+		c.CreatedAt.UnixNano(), c.UpdatedAt.UnixNano())
 	if err != nil {
 		return fmt.Errorf("insert collection: %w", err)
 	}
 	return nil
 }
 
-func (r *Repository) UpdateDetails(ctx context.Context, c *domain.Collection) error {
+func (r *Repository) UpdateDetails(ctx context.Context, c *model.Collection) error {
 	result, err := r.db.ExecContext(ctx, `UPDATE collections SET name = ?, description = ?, type = ?, updated_at = ? WHERE id = ?`,
-		c.Name(), c.Description(), c.Type(), c.UpdatedAt().UnixNano(), c.ID())
+		c.Name, c.Description, c.Type, c.UpdatedAt.UnixNano(), c.ID)
 	return database.CheckWrite(result, err, "update collection details", "Collection not found")
 }
 
-func (r *Repository) UpdateCover(ctx context.Context, c *domain.Collection) error {
+func (r *Repository) UpdateCover(ctx context.Context, c *model.Collection) error {
 	result, err := r.db.ExecContext(ctx, `UPDATE collections SET cover_file_id = ?, updated_at = ? WHERE id = ?`,
-		c.CoverFileID(), c.UpdatedAt().UnixNano(), c.ID())
+		c.CoverFileID, c.UpdatedAt.UnixNano(), c.ID)
 	return database.CheckWrite(result, err, "update collection cover", "Collection not found")
 }
 
@@ -56,18 +57,24 @@ const selectCollection = `SELECT ` + collectionColumns + ` FROM collections`
 
 type scanner interface{ Scan(dest ...any) error }
 
-func scanCollection(row scanner) (*domain.Collection, error) {
-	var stored domain.StoredCollection
+func scanCollection(row scanner) (*model.Collection, error) {
+	var stored model.Collection
 	var createdAt, updatedAt int64
 	if err := row.Scan(&stored.ID, &stored.Name, &stored.Description, &stored.Type, &stored.CoverFileID, &createdAt, &updatedAt); err != nil {
 		return nil, err
 	}
 	stored.CreatedAt = time.Unix(0, createdAt).UTC()
 	stored.UpdatedAt = time.Unix(0, updatedAt).UTC()
-	return domain.RestoreCollection(stored)
+	if strings.TrimSpace(stored.ID) == "" {
+		return nil, fmt.Errorf("invalid collection ID")
+	}
+	if stored.Type != model.Album && stored.Type != model.Show {
+		return nil, fmt.Errorf("invalid collection type %q", stored.Type)
+	}
+	return &stored, nil
 }
 
-func (r *Repository) GetByID(ctx context.Context, id string) (*domain.Collection, error) {
+func (r *Repository) GetByID(ctx context.Context, id string) (*model.Collection, error) {
 	collection, err := scanCollection(r.db.QueryRowContext(ctx, selectCollection+` WHERE id = ?`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperr.ResourceNotFound.Wrap(err, "Collection not found")
@@ -78,13 +85,13 @@ func (r *Repository) GetByID(ctx context.Context, id string) (*domain.Collection
 	return collection, nil
 }
 
-func (r *Repository) List(ctx context.Context) ([]*domain.Collection, error) {
+func (r *Repository) List(ctx context.Context) ([]*model.Collection, error) {
 	rows, err := r.db.QueryContext(ctx, selectCollection+` ORDER BY created_at DESC, id ASC`)
 	if err != nil {
 		return nil, fmt.Errorf("query collections: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
-	collections := []*domain.Collection{}
+	collections := []*model.Collection{}
 	for rows.Next() {
 		collection, err := scanCollection(rows)
 		if err != nil {

@@ -1,7 +1,7 @@
 package service
 
 import (
-	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/model"
 	"github.com/larb26656/My-sound/backend/internal/platform/sort"
 )
 
@@ -9,14 +9,14 @@ import (
 type CreateCollectionInput struct {
 	Name        string
 	Description *string
-	Type        domain.Type
+	Type        model.Type
 }
 
 // EditCollectionInput changes a Collection's details. Unset values are kept.
 type EditCollectionInput struct {
 	CollectionID string
 	Name         *string
-	Type         *domain.Type
+	Type         *model.Type
 	// SetDescription applies Description, where nil clears it.
 	SetDescription bool
 	Description    *string

@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
+
 	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
-	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/repository"
 	trackapi "github.com/larb26656/My-sound/backend/internal/modules/library/track/api"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
@@ -25,16 +27,18 @@ func New(repo repository.Repository, tracks trackapi.CollectionTracks, files fil
 	return &Service{repo: repo, tracks: tracks, files: files, tx: tx, now: time.Now}
 }
 
-func (s *Service) view(ctx context.Context, collection *domain.Collection) (View, error) {
-	coverURL, err := s.files.CoverURL(ctx, collection.CoverFileID())
+func (s *Service) view(ctx context.Context, collection *model.Collection) (View, error) {
+	coverURL, err := s.files.CoverURL(ctx, collection.CoverFileID)
 	if err != nil {
 		return View{}, fmt.Errorf("resolve collection cover URL: %w", err)
 	}
 	return View{Collection: collection, CoverURL: coverURL}, nil
 }
 
-func (s *Service) Create(ctx context.Context, input CreateCollectionInput) (*domain.Collection, error) {
-	collection, err := domain.NewCollection(domain.Details{Name: input.Name, Description: input.Description, Type: input.Type}, s.now())
+func (s *Service) Create(ctx context.Context, input CreateCollectionInput) (*model.Collection, error) {
+	now := s.now()
+	collection := &model.Collection{ID: uuid.NewString(), CreatedAt: now.UTC()}
+	err := editCollection(collection, input.Name, input.Description, input.Type, now)
 	if err != nil {
 		return nil, err
 	}
@@ -54,24 +58,24 @@ func (s *Service) CreateView(ctx context.Context, input CreateCollectionInput) (
 }
 
 // Edit changes a Collection's details and leaves its Memberships untouched.
-func (s *Service) Edit(ctx context.Context, input EditCollectionInput) (*domain.Collection, error) {
-	var edited *domain.Collection
+func (s *Service) Edit(ctx context.Context, input EditCollectionInput) (*model.Collection, error) {
+	var edited *model.Collection
 	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
 		collection, err := s.repo.GetByID(ctx, input.CollectionID)
 		if err != nil {
 			return err
 		}
-		details := collection.Details()
+		name, description, kind := collection.Name, collection.Description, collection.Type
 		if input.Name != nil {
-			details.Name = *input.Name
+			name = *input.Name
 		}
 		if input.SetDescription {
-			details.Description = input.Description
+			description = input.Description
 		}
 		if input.Type != nil {
-			details.Type = *input.Type
+			kind = *input.Type
 		}
-		if err := collection.Edit(details, s.now()); err != nil {
+		if err := editCollection(collection, name, description, kind, s.now()); err != nil {
 			return err
 		}
 		edited = collection
@@ -102,7 +106,7 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 		if err := s.repo.Delete(ctx, id); err != nil {
 			return err
 		}
-		return s.deleteCoverFile(ctx, collection.CoverFileID())
+		return s.deleteCoverFile(ctx, collection.CoverFileID)
 	})
 	if err != nil {
 		return fmt.Errorf("delete collection: %w", err)
@@ -111,7 +115,7 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 }
 
 // List returns Collections newest first.
-func (s *Service) List(ctx context.Context) ([]*domain.Collection, error) {
+func (s *Service) List(ctx context.Context) ([]*model.Collection, error) {
 	collections, err := s.repo.List(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list collections: %w", err)
