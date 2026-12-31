@@ -25,14 +25,17 @@ var _ repository.Repository = (*Repository)(nil)
 const columns = `id, bucket, object_key, original_name, allowed_media_types, validator_id, byte_limit, state, created_at, confirmation_deadline, verified_media_type, actual_size, rejection_reason`
 
 func (r *Repository) Create(ctx context.Context, file *domain.File) error {
-	if file == nil || file.State() != domain.Pending {
+	if file == nil || file.State != domain.Pending {
 		return apperr.InvalidInput.New("A pending file is required")
 	}
-	mediaTypes, err := json.Marshal(file.AllowedMediaTypes())
+	if err := validateStoredFile(file); err != nil {
+		return apperr.InvalidInput.Wrap(err, "Invalid file details")
+	}
+	mediaTypes, err := json.Marshal(file.AllowedMediaTypes)
 	if err != nil {
 		return fmt.Errorf("encode allowed media types: %w", err)
 	}
-	_, err = r.q.ExecContext(ctx, `INSERT INTO files (`+columns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, file.ID(), file.Bucket(), file.ObjectKey(), file.OriginalName(), string(mediaTypes), file.ValidatorID(), file.ByteLimit(), file.State(), file.CreatedAt().UnixNano(), file.ConfirmationDeadline().UnixNano(), file.VerifiedMediaType(), file.ActualSize(), file.RejectionReason())
+	_, err = r.q.ExecContext(ctx, `INSERT INTO files (`+columns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, file.ID, file.Bucket, file.ObjectKey, file.OriginalName, string(mediaTypes), file.ValidatorID, file.ByteLimit, file.State, file.CreatedAt.UnixNano(), file.ConfirmationDeadline.UnixNano(), file.VerifiedMediaType, file.ActualSize, file.RejectionReason)
 	if database.IsUniqueConstraintViolation(err, "files.bucket", "files.object_key") {
 		return apperr.ResourceConflict.Wrap(err, "File location is already reserved")
 	}
@@ -45,7 +48,7 @@ func (r *Repository) Create(ctx context.Context, file *domain.File) error {
 type scanner interface{ Scan(dest ...any) error }
 
 func scanFile(row scanner) (*domain.File, error) {
-	var stored domain.StoredFile
+	var stored domain.File
 	var mediaTypes string
 	var created, deadline int64
 	err := row.Scan(&stored.ID, &stored.Bucket, &stored.ObjectKey, &stored.OriginalName, &mediaTypes, &stored.ValidatorID, &stored.ByteLimit, &stored.State, &created, &deadline, &stored.VerifiedMediaType, &stored.ActualSize, &stored.RejectionReason)
@@ -56,11 +59,11 @@ func scanFile(row scanner) (*domain.File, error) {
 		return nil, fmt.Errorf("decode allowed media types: %w", err)
 	}
 	stored.CreatedAt, stored.ConfirmationDeadline = time.Unix(0, created).UTC(), time.Unix(0, deadline).UTC()
-	file, err := domain.RestoreFile(stored)
+	err = validateStoredFile(&stored)
 	if err != nil {
 		return nil, fmt.Errorf("restore stored file: %w", err)
 	}
-	return file, nil
+	return &stored, nil
 }
 
 func (r *Repository) GetByID(ctx context.Context, id string) (*domain.File, error) {
@@ -118,7 +121,10 @@ func (r *Repository) UpdateLocation(ctx context.Context, file *domain.File) erro
 	if file == nil {
 		return apperr.InvalidInput.New("A file is required")
 	}
-	result, err := r.q.ExecContext(ctx, `UPDATE files SET bucket = ?, object_key = ? WHERE id = ?`, file.Bucket(), file.ObjectKey(), file.ID())
+	if err := validateStoredFile(file); err != nil {
+		return apperr.InvalidInput.Wrap(err, "Invalid file details")
+	}
+	result, err := r.q.ExecContext(ctx, `UPDATE files SET bucket = ?, object_key = ? WHERE id = ?`, file.Bucket, file.ObjectKey, file.ID)
 	if database.IsUniqueConstraintViolation(err, "files.bucket", "files.object_key") {
 		return apperr.ResourceConflict.Wrap(err, "File location is already reserved")
 	}
@@ -126,14 +132,17 @@ func (r *Repository) UpdateLocation(ctx context.Context, file *domain.File) erro
 }
 
 func (r *Repository) UpdateState(ctx context.Context, file *domain.File) error {
-	if file == nil || (file.State() != domain.Ready && file.State() != domain.Rejected && file.State() != domain.Deleted) {
+	if file == nil || (file.State != domain.Ready && file.State != domain.Rejected && file.State != domain.Deleted) {
 		return apperr.InvalidInput.New("A ready, rejected or deleted file is required")
 	}
+	if err := validateStoredFile(file); err != nil {
+		return apperr.InvalidInput.Wrap(err, "Invalid file details")
+	}
 	previous := domain.Pending
-	if file.State() == domain.Deleted {
+	if file.State == domain.Deleted {
 		previous = domain.Ready
 	}
-	result, err := r.q.ExecContext(ctx, `UPDATE files SET state = ?, object_key = ?, verified_media_type = ?, actual_size = ?, rejection_reason = ? WHERE id = ? AND state = ?`, file.State(), file.ObjectKey(), file.VerifiedMediaType(), file.ActualSize(), file.RejectionReason(), file.ID(), previous)
+	result, err := r.q.ExecContext(ctx, `UPDATE files SET state = ?, object_key = ?, verified_media_type = ?, actual_size = ?, rejection_reason = ? WHERE id = ? AND state = ?`, file.State, file.ObjectKey, file.VerifiedMediaType, file.ActualSize, file.RejectionReason, file.ID, previous)
 	if database.IsUniqueConstraintViolation(err, "files.bucket", "files.object_key") {
 		return apperr.ResourceConflict.Wrap(err, "File location is already reserved")
 	}
@@ -142,7 +151,7 @@ func (r *Repository) UpdateState(ctx context.Context, file *domain.File) error {
 		return err
 	}
 	if n == 0 {
-		_, err := r.GetByID(ctx, file.ID())
+		_, err := r.GetByID(ctx, file.ID)
 		if err != nil {
 			return err
 		}

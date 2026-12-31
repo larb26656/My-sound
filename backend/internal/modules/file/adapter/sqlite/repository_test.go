@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
@@ -14,9 +15,7 @@ import (
 
 func newFile(t *testing.T, key string, now time.Time) *domain.File {
 	t.Helper()
-	file, err := domain.NewFile(domain.NewFileInput{Bucket: "music", ObjectKey: key, OriginalName: "เพลง.mp3", AllowedMediaTypes: []string{"audio/mpeg", "audio/wav"}, ValidatorID: "audio", ByteLimit: 100, CreatedAt: now, ConfirmationDeadline: now.Add(24 * time.Hour)})
-	require.NoError(t, err)
-	return file
+	return &domain.File{ID: uuid.NewString(), Bucket: "music", ObjectKey: key, OriginalName: "เพลง.mp3", AllowedMediaTypes: []string{"audio/mpeg", "audio/wav"}, ValidatorID: "audio", ByteLimit: 100, CreatedAt: now, ConfirmationDeadline: now.Add(24 * time.Hour), State: domain.Pending}
 }
 
 func requireCode(t *testing.T, err error, code string) {
@@ -38,7 +37,7 @@ func TestCreate(t *testing.T) {
 
 		// Assert
 		require.NoError(t, err)
-		got, err := repo.GetByID(ctx, file.ID())
+		got, err := repo.GetByID(ctx, file.ID)
 		require.NoError(t, err)
 		require.Equal(t, file, got)
 	})
@@ -66,7 +65,7 @@ func TestGetByID(t *testing.T) {
 		require.NoError(t, repo.Create(ctx, file))
 
 		// Act
-		got, err := repo.GetByID(ctx, file.ID())
+		got, err := repo.GetByID(ctx, file.ID)
 
 		// Assert
 		require.NoError(t, err)
@@ -93,7 +92,7 @@ func TestGetByLocation(t *testing.T) {
 		require.NoError(t, repo.Create(ctx, file))
 
 		// Act
-		got, err := repo.GetByLocation(ctx, file.Bucket(), file.ObjectKey())
+		got, err := repo.GetByLocation(ctx, file.Bucket, file.ObjectKey)
 
 		// Assert
 		require.NoError(t, err)
@@ -107,7 +106,7 @@ func TestGetByLocation(t *testing.T) {
 		require.NoError(t, repo.Create(ctx, file))
 
 		// Act
-		_, err := repo.GetByLocation(ctx, file.Bucket(), "missing")
+		_, err := repo.GetByLocation(ctx, file.Bucket, "missing")
 
 		// Assert
 		requireCode(t, err, apperr.ResourceNotFound.Code)
@@ -120,13 +119,13 @@ func TestUpdateState(t *testing.T) {
 		repo := NewRepository(testkit.NewDatabase(t))
 		file := newFile(t, "audio", time.Now().UTC())
 		require.NoError(t, repo.Create(ctx, file))
-		stale, err := repo.GetByID(ctx, file.ID())
+		stale, err := repo.GetByID(ctx, file.ID)
 		require.NoError(t, err)
-		require.NoError(t, file.MarkReady("audio/mpeg", 42))
+		file.State, file.VerifiedMediaType, file.ActualSize = domain.Ready, "audio/mpeg", 42
 		require.NoError(t, repo.UpdateState(ctx, file))
-		require.NoError(t, stale.Reject("invalid content"))
+		stale.State, stale.RejectionReason = domain.Rejected, "invalid content"
 		requireCode(t, repo.UpdateState(ctx, stale), domain.ErrFileNotPending.Code)
-		got, err := repo.GetByID(ctx, file.ID())
+		got, err := repo.GetByID(ctx, file.ID)
 		require.NoError(t, err)
 		require.Equal(t, file, got)
 	})
@@ -135,9 +134,9 @@ func TestUpdateState(t *testing.T) {
 		repo := NewRepository(testkit.NewDatabase(t))
 		file := newFile(t, "audio", time.Now().UTC())
 		require.NoError(t, repo.Create(ctx, file))
-		require.NoError(t, file.Reject("invalid content"))
+		file.State, file.RejectionReason = domain.Rejected, "invalid content"
 		require.NoError(t, repo.UpdateState(ctx, file))
-		got, err := repo.GetByID(ctx, file.ID())
+		got, err := repo.GetByID(ctx, file.ID)
 		require.NoError(t, err)
 		require.Equal(t, file, got)
 	})
@@ -154,27 +153,27 @@ func TestCleanup(t *testing.T) {
 	for _, file := range []*domain.File{pending, rejected, ready, recent} {
 		require.NoError(t, repo.Create(ctx, file))
 	}
-	require.NoError(t, rejected.Reject("invalid"))
+	rejected.State, rejected.RejectionReason = domain.Rejected, "invalid"
 	require.NoError(t, repo.UpdateState(ctx, rejected))
-	require.NoError(t, ready.MarkReady("audio/mpeg", 4))
+	ready.State, ready.VerifiedMediaType, ready.ActualSize = domain.Ready, "audio/mpeg", 4
 	require.NoError(t, repo.UpdateState(ctx, ready))
 	cutoff := now.Add(24 * time.Hour)
 	first, err := repo.ListCleanupCandidates(ctx, cutoff, "", 1)
 	require.NoError(t, err)
 	require.Len(t, first, 1)
-	second, err := repo.ListCleanupCandidates(ctx, cutoff, first[0].ID(), 1)
+	second, err := repo.ListCleanupCandidates(ctx, cutoff, first[0].ID, 1)
 	require.NoError(t, err)
 	require.Len(t, second, 1)
-	require.ElementsMatch(t, []string{pending.ID(), rejected.ID()}, []string{first[0].ID(), second[0].ID()})
-	third, err := repo.ListCleanupCandidates(ctx, cutoff, second[0].ID(), 1)
+	require.ElementsMatch(t, []string{pending.ID, rejected.ID}, []string{first[0].ID, second[0].ID})
+	third, err := repo.ListCleanupCandidates(ctx, cutoff, second[0].ID, 1)
 	require.NoError(t, err)
 	require.Empty(t, third)
-	requireCode(t, repo.DeleteExpired(ctx, ready.ID(), cutoff, cutoff), apperr.ResourceConflict.Code)
-	requireCode(t, repo.DeleteExpired(ctx, recent.ID(), cutoff, cutoff), apperr.ResourceConflict.Code)
-	requireCode(t, repo.DeleteExpired(ctx, rejected.ID(), cutoff, cutoff.Add(-time.Nanosecond)), apperr.ResourceConflict.Code)
-	require.NoError(t, repo.DeleteExpired(ctx, pending.ID(), cutoff, cutoff))
-	require.NoError(t, repo.DeleteExpired(ctx, rejected.ID(), cutoff, cutoff))
-	_, err = repo.GetByID(ctx, pending.ID())
+	requireCode(t, repo.DeleteExpired(ctx, ready.ID, cutoff, cutoff), apperr.ResourceConflict.Code)
+	requireCode(t, repo.DeleteExpired(ctx, recent.ID, cutoff, cutoff), apperr.ResourceConflict.Code)
+	requireCode(t, repo.DeleteExpired(ctx, rejected.ID, cutoff, cutoff.Add(-time.Nanosecond)), apperr.ResourceConflict.Code)
+	require.NoError(t, repo.DeleteExpired(ctx, pending.ID, cutoff, cutoff))
+	require.NoError(t, repo.DeleteExpired(ctx, rejected.ID, cutoff, cutoff))
+	_, err = repo.GetByID(ctx, pending.ID)
 	requireCode(t, err, apperr.ResourceNotFound.Code)
 }
 
@@ -183,8 +182,7 @@ func TestListByBuckets(t *testing.T) {
 		ctx := context.Background()
 		repo := NewRepository(testkit.NewDatabase(t))
 		now := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
-		legacy, err := domain.RestoreFile(domain.StoredFile{ID: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", NewFileInput: domain.NewFileInput{Bucket: "covers", ObjectKey: "legacy", OriginalName: "cover.webp", AllowedMediaTypes: []string{"image/webp"}, ByteLimit: 100, CreatedAt: now, ConfirmationDeadline: now.Add(time.Hour)}, State: domain.Pending})
-		require.NoError(t, err)
+		legacy := &domain.File{ID: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", Bucket: "covers", ObjectKey: "legacy", OriginalName: "cover.webp", AllowedMediaTypes: []string{"image/webp"}, ByteLimit: 100, CreatedAt: now, ConfirmationDeadline: now.Add(time.Hour), State: domain.Pending}
 		current := newFile(t, "current", now)
 		require.NoError(t, repo.Create(ctx, current))
 		require.NoError(t, repo.Create(ctx, legacy))
@@ -192,7 +190,7 @@ func TestListByBuckets(t *testing.T) {
 		got, err := repo.ListByBuckets(ctx, []string{"covers"})
 		require.NoError(t, err)
 		require.Len(t, got, 1)
-		require.Equal(t, legacy.ID(), got[0].ID())
+		require.Equal(t, legacy.ID, got[0].ID)
 	})
 }
 
@@ -202,12 +200,12 @@ func TestUpdateLocation(t *testing.T) {
 		repo := NewRepository(testkit.NewDatabase(t))
 		file := newFile(t, "audio", time.Now().UTC())
 		require.NoError(t, repo.Create(ctx, file))
-		require.NoError(t, file.Relocate("private", "tracks/song.mp3"))
+		file.Bucket, file.ObjectKey = "private", "tracks/song.mp3"
 		require.NoError(t, repo.UpdateLocation(ctx, file))
-		got, err := repo.GetByID(ctx, file.ID())
+		got, err := repo.GetByID(ctx, file.ID)
 		require.NoError(t, err)
-		require.Equal(t, "private", got.Bucket())
-		require.Equal(t, "tracks/song.mp3", got.ObjectKey())
+		require.Equal(t, "private", got.Bucket)
+		require.Equal(t, "tracks/song.mp3", got.ObjectKey)
 	})
 }
 
@@ -219,6 +217,35 @@ func TestRepositoryTransaction(t *testing.T) {
 	rollback := errors.New("rollback")
 	err := db.WithinTransaction(ctx, func(txctx context.Context) error { require.NoError(t, repo.Create(txctx, file)); return rollback })
 	require.ErrorIs(t, err, rollback)
-	_, err = repo.GetByID(ctx, file.ID())
+	_, err = repo.GetByID(ctx, file.ID)
 	requireCode(t, err, apperr.ResourceNotFound.Code)
+}
+
+func TestRejectsCorruptStoredFiles(t *testing.T) {
+	cases := []struct {
+		name, column string
+		value        any
+	}{
+		{"unsafe object key", "object_key", "a/../b"},
+		{"empty media rule", "allowed_media_types", `[]`},
+		{"unknown state", "state", "broken"},
+		{"pending with verified metadata", "verified_media_type", "audio/mpeg"},
+		{"invalid identity", "id", "invalid"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			db := testkit.NewDatabase(t)
+			repo := NewRepository(db)
+			f := newFile(t, "track", time.Now().UTC())
+			require.NoError(t, repo.Create(context.Background(), f))
+			_, err := db.ExecContext(context.Background(), "UPDATE files SET "+tc.column+" = ? WHERE id = ?", tc.value, f.ID)
+			require.NoError(t, err)
+			id := f.ID
+			if tc.column == "id" {
+				id = tc.value.(string)
+			}
+			_, err = repo.GetByID(context.Background(), id)
+			require.Error(t, err)
+		})
+	}
 }

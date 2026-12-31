@@ -307,11 +307,11 @@ func TestMigrateExisting(t *testing.T) {
 		require.NoError(t, f.service.MigrateExisting(context.Background()))
 		file, err := filesqlite.NewRepository(f.db).GetByID(context.Background(), fileID)
 		require.NoError(t, err)
-		require.NoError(t, f.store.Delete(context.Background(), repository.FileLocation{FileID: file.ID(), Bucket: file.Bucket(), ObjectKey: file.ObjectKey()}))
+		require.NoError(t, f.store.Delete(context.Background(), repository.FileLocation{FileID: file.ID, Bucket: file.Bucket, ObjectKey: file.ObjectKey}))
 
 		// Assert
-		require.Equal(t, "public", file.Bucket())
-		_, err = f.store.Open(context.Background(), repository.FileLocation{FileID: file.ID(), Bucket: file.Bucket(), ObjectKey: file.ObjectKey()})
+		require.Equal(t, "public", file.Bucket)
+		_, err = f.store.Open(context.Background(), repository.FileLocation{FileID: file.ID, Bucket: file.Bucket, ObjectKey: file.ObjectKey})
 		require.ErrorIs(t, err, repository.ErrObjectNotFound)
 	})
 
@@ -475,24 +475,15 @@ func seedLegacyFile(t *testing.T, f migrateFixture, file legacyFile) {
 	if file.State == string(domain.Pending) {
 		deadline = time.Now().UTC().Add(time.Hour)
 	}
-	pending, err := domain.RestoreFile(domain.StoredFile{
-		ID: file.ID,
-		NewFileInput: domain.NewFileInput{
-			Bucket: file.Bucket, ObjectKey: file.ObjectKey, OriginalName: file.OriginalName,
-			AllowedMediaTypes: mediaTypes, ValidatorID: file.ValidatorID, ByteLimit: 100,
-			CreatedAt: now, ConfirmationDeadline: deadline,
-		},
-		State: domain.Pending,
-	})
-	require.NoError(t, err)
+	pending := &domain.File{ID: file.ID, Bucket: file.Bucket, ObjectKey: file.ObjectKey, OriginalName: file.OriginalName, AllowedMediaTypes: mediaTypes, ValidatorID: file.ValidatorID, ByteLimit: 100, CreatedAt: now, ConfirmationDeadline: deadline, State: domain.Pending}
 	require.NoError(t, f.repo.Create(context.Background(), pending))
 	switch domain.State(file.State) {
 	case domain.Pending:
 	case domain.Ready, domain.Deleted:
-		require.NoError(t, pending.MarkReady(file.VerifiedMediaType, file.ActualSize))
+		require.NoError(t, markReady(pending, file.VerifiedMediaType, file.ActualSize))
 		require.NoError(t, f.repo.UpdateState(context.Background(), pending))
 		if file.State == string(domain.Deleted) {
-			require.NoError(t, pending.MarkDeleted())
+			require.NoError(t, markDeleted(pending))
 			require.NoError(t, f.repo.UpdateState(context.Background(), pending))
 		}
 	case domain.Rejected:
@@ -500,7 +491,7 @@ func seedLegacyFile(t *testing.T, f migrateFixture, file legacyFile) {
 		if reason == "" {
 			reason = "File content does not match the upload rule"
 		}
-		require.NoError(t, pending.Reject(reason))
+		require.NoError(t, reject(pending, reason))
 		require.NoError(t, f.repo.UpdateState(context.Background(), pending))
 	default:
 		t.Fatalf("unsupported legacy file state %q", file.State)

@@ -30,16 +30,16 @@ func LocationLookupFromRepository(repo repository.Repository, buckets map[string
 }
 
 func fileFromRecord(file *domain.File, buckets map[string]bool) File {
-	bucket := file.Bucket()
+	bucket := file.Bucket
 	return File{
 		Location: repository.FileLocation{
-			FileID:    file.ID(),
+			FileID:    file.ID,
 			Bucket:    bucket,
-			ObjectKey: file.ObjectKey(),
+			ObjectKey: file.ObjectKey,
 		},
-		State:     file.State(),
-		ByteLimit: file.ByteLimit(),
-		MediaType: file.VerifiedMediaType(),
+		State:     file.State,
+		ByteLimit: file.ByteLimit,
+		MediaType: file.VerifiedMediaType,
 		Public:    buckets[bucket],
 	}
 }
