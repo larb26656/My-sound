@@ -25,6 +25,7 @@ func (r *lifecycleRepo) GetByID(context.Context, string) (*domain.File, error) {
 	copy := *r.file
 	return &copy, nil
 }
+
 func (r *lifecycleRepo) UpdateState(_ context.Context, file *domain.File) error {
 	r.updates++
 	r.file = file
