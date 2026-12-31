@@ -256,7 +256,7 @@ export function ImagePicker({
 								type="button"
 								aria-label="Resize crop area"
 								aria-describedby={`${id}-resize-help`}
-								className="pointer-events-auto absolute -right-3 -bottom-3 size-6 touch-none cursor-nwse-resize rounded-full border-2 border-white bg-primary shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+								className="pointer-events-auto absolute right-0 bottom-0 size-6 touch-none cursor-nwse-resize rounded-full border-2 border-white bg-primary shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 								onPointerDown={(event) => {
 									event.preventDefault();
 									event.currentTarget.setPointerCapture(event.pointerId);
@@ -276,7 +276,7 @@ export function ImagePicker({
 									setCropFraction(
 										Math.max(
 											0.3,
-											Math.min(0.9, resizeStart.current.fraction + delta),
+											Math.min(1, resizeStart.current.fraction + delta),
 										),
 									);
 								}}
@@ -301,7 +301,7 @@ export function ImagePicker({
 												? 0.05
 												: -0.05;
 										setCropFraction((value) =>
-											Math.max(0.3, Math.min(0.9, value + delta)),
+											Math.max(0.3, Math.min(1, value + delta)),
 										);
 									}
 								}}
