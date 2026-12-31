@@ -40,7 +40,7 @@ func newCollectionMCP(t *testing.T) collectionMCPFixture {
 		Validators: map[string]filesvc.Validator{"cover-webp": filesvc.ValidateCover},
 	})
 	require.NoError(t, err)
-	tracks := tracksvc.New(tracksqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool))
+	tracks := tracksvc.New(tracksqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool), nil, nil)
 	svc := collectionsvc.New(collectionsqlite.NewRepository(pool), tracks, files, pool)
 
 	server := mcp.NewServer(&mcp.Implementation{Name: "collection-test", Version: "v1"}, nil)

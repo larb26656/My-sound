@@ -28,7 +28,7 @@ type Service struct {
 // New wires Track and Collection inside Library. Combined Track views read
 // Collection membership from the JOIN repository.
 func New(tracks trackrepo.Repository, collections collectionrepo.Repository, views libraryrepo.TrackViews, files fileapi.Files, tx database.Transactor) *Service {
-	trackService := tracksvc.New(tracks, views).WithFiles(files, tx)
+	trackService := tracksvc.New(tracks, views, files, tx)
 	collectionService := collectionsvc.New(collections, trackService, files, tx)
 	return &Service{tracks: trackService, collections: collectionService}
 }

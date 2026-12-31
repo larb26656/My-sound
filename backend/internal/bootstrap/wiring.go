@@ -77,8 +77,8 @@ func wireDependencies(ctx context.Context, cfg Config, pool *database.Pool) (dep
 		media:        store,
 		tracks:       library.Tracks(),
 		playback:     playbacksvc.New(playbacksqlite.NewRepository(pool), library, pool),
-		playlists:    playlistservice.New(playlistsqlite.NewRepository(pool), library, pool).WithFiles(files),
-		radio:        radiosvc.New(radiosqlite.NewRepository(pool)).WithFiles(files, pool),
+		playlists:    playlistservice.New(playlistsqlite.NewRepository(pool), library, files, pool),
+		radio:        radiosvc.New(radiosqlite.NewRepository(pool), files, pool),
 		collections:  library.Collections(),
 		authenticate: middleware.Authenticate(cfg.Auth.JWTSecret, cfg.APIKey),
 	}, nil

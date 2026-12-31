@@ -31,7 +31,7 @@ func TestPlaylistResolvesLibraryCollectionCover(t *testing.T) {
 	url := "/cover.webp"
 	files.EXPECT().CoverURL(gomock.Any(), gomock.Any()).Return(&url, nil).Times(2)
 	library := librarysvc.New(tracksqlite.NewRepository(pool), collectionsqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool), files, pool)
-	svc := service.New(playlistsqlite.NewRepository(pool), library, pool)
+	svc := service.New(playlistsqlite.NewRepository(pool), library, nil, pool)
 	playlist, err := svc.Create(t.Context(), "Mix", nil)
 	require.NoError(t, err)
 	_, err = svc.Add(t.Context(), playlist.ID, "track")

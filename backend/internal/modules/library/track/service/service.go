@@ -27,8 +27,8 @@ type Service struct {
 	views libraryrepo.TrackViews
 }
 
-func New(repo repository.Repository, views libraryrepo.TrackViews) *Service {
-	return &Service{repo: repo, views: views, now: time.Now}
+func New(repo repository.Repository, views libraryrepo.TrackViews, files fileapi.Files, tx database.Transactor) *Service {
+	return &Service{repo: repo, views: views, files: files, tx: tx, now: time.Now}
 }
 
 func (s *Service) Create(ctx context.Context, input CreateTrackInput) (*model.Track, error) {
@@ -97,12 +97,6 @@ func validateMetadata(title, artist string) error {
 		return apperr.InvalidInput.New("Title and artist are required")
 	}
 	return nil
-}
-
-// WithFiles enables the audio upload workflow.
-func (s *Service) WithFiles(files fileapi.Files, tx database.Transactor) *Service {
-	s.files, s.tx = files, tx
-	return s
 }
 
 const audioBucket = "private"

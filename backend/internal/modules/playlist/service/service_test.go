@@ -29,7 +29,7 @@ func TestGet(t *testing.T) {
 			require.NoError(t, err)
 		}
 		tracks.EXPECT().PlaylistTracks(gomock.Any(), ids).Return(trackData, nil)
-		svc := service.New(playlistsqlite.NewRepository(pool), tracks, pool)
+		svc := service.New(playlistsqlite.NewRepository(pool), tracks, nil, pool)
 		playlist, err := svc.Create(ctx, "Mix", nil)
 		require.NoError(t, err)
 		for _, id := range ids {

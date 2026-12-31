@@ -29,7 +29,7 @@ func newPlaylistMCP(t *testing.T) playlistMCPFixture {
 	t.Helper()
 	pool := testkit.NewDatabase(t)
 	library := librarysvc.New(tracksqlite.NewRepository(pool), collectionsqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool), nil, pool)
-	svc := service.New(playlistsqlite.NewRepository(pool), library, pool)
+	svc := service.New(playlistsqlite.NewRepository(pool), library, nil, pool)
 
 	server := mcp.NewServer(&mcp.Implementation{Name: "playlist-test", Version: "v1"}, nil)
 	playlistmcp.NewHandler(svc).RegisterTools(server)

@@ -41,7 +41,7 @@ func newTrackListFixture(t *testing.T) trackListFixture {
 	t.Helper()
 	pool := testkit.NewDatabase(t)
 	router := httpx.NewRouter()
-	trackhttp.NewHandler(service.New(tracksqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool))).RegisterRoutes(router.Group("/api/v1/tracks"))
+	trackhttp.NewHandler(service.New(tracksqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool), nil, nil)).RegisterRoutes(router.Group("/api/v1/tracks"))
 	return trackListFixture{t: t, pool: pool, router: router, collections: collectionsqlite.NewRepository(pool)}
 }
 
