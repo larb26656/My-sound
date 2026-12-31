@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
 	"github.com/stretchr/testify/require"
 )
@@ -27,7 +27,7 @@ import (
 func fixture(t *testing.T) (*Store, *File, string) {
 	t.Helper()
 	root := t.TempDir()
-	file := &File{Location: repository.FileLocation{FileID: uuid.NewString(), Bucket: "public", ObjectKey: "music/เพลง.mp3"}, State: domain.Pending, ByteLimit: 8, MediaType: "audio/mpeg", Public: true}
+	file := &File{Location: repository.FileLocation{FileID: uuid.NewString(), Bucket: "public", ObjectKey: "music/เพลง.mp3"}, State: model.Pending, ByteLimit: 8, MediaType: "audio/mpeg", Public: true}
 	store, err := NewWithLookups(root, lookupFile(file), lookupLocation(file), "")
 	require.NoError(t, err)
 	return store, file, root
@@ -156,7 +156,7 @@ func TestRead(t *testing.T) {
 	public, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location})
 	require.NoError(t, err)
 	require.Equal(t, http.StatusNotFound, request(s, http.MethodGet, public.URL, nil).Code)
-	file.State = domain.Ready
+	file.State = model.Ready
 	req := httptest.NewRequest(http.MethodGet, public.URL, nil)
 	req.Header.Set("Range", "bytes=1-3")
 	w := httptest.NewRecorder()
@@ -200,7 +200,7 @@ func TestAppURL(t *testing.T) {
 	})
 	t.Run("joins a configured origin and base path", func(t *testing.T) {
 		root := t.TempDir()
-		file := &File{Location: repository.FileLocation{FileID: uuid.NewString(), Bucket: "public", ObjectKey: "music/เพลง.mp3"}, State: domain.Ready, ByteLimit: 8, MediaType: "audio/mpeg", Public: true}
+		file := &File{Location: repository.FileLocation{FileID: uuid.NewString(), Bucket: "public", ObjectKey: "music/เพลง.mp3"}, State: model.Ready, ByteLimit: 8, MediaType: "audio/mpeg", Public: true}
 		store, err := NewWithLookups(root, lookupFile(file), lookupLocation(file), "https://music.example.com/sound")
 		require.NoError(t, err)
 
@@ -273,7 +273,7 @@ func TestReadableLayout(t *testing.T) {
 		published.ObjectKey = "music/published.mp3"
 		require.NoError(t, s.Publish(context.Background(), file.Location, published))
 		file.Location = published
-		file.State = domain.Ready
+		file.State = model.Ready
 		opened, err := s.Open(context.Background(), file.Location)
 		require.NoError(t, err)
 		defer func() { _ = opened.Close() }()
@@ -286,7 +286,7 @@ func TestReadableLayout(t *testing.T) {
 	})
 	t.Run("does not open a hashed object as a current file", func(t *testing.T) {
 		s, file, root := fixture(t)
-		file.State = domain.Ready
+		file.State = model.Ready
 		sum := sha256.Sum256([]byte(strconv.Itoa(len(file.Location.Bucket)) + ":" + file.Location.Bucket + file.Location.ObjectKey))
 		require.NoError(t, os.MkdirAll(filepath.Join(root, "objects"), 0o700))
 		require.NoError(t, os.WriteFile(filepath.Join(root, "objects", hex.EncodeToString(sum[:])), []byte("legacy"), 0o600))
@@ -308,4 +308,23 @@ func TestCapability(t *testing.T) {
 	require.Equal(t, http.StatusForbidden, request(s, http.MethodPut, "/media/"+file.Location.FileID+"?"+q.Encode(), strings.NewReader("a")).Code)
 	file.Location.ObjectKey = "other"
 	require.Equal(t, http.StatusForbidden, request(s, http.MethodPut, u, strings.NewReader("a")).Code)
+}
+
+func TestPrivateReadCapabilityBinding(t *testing.T) {
+	s, file, _ := fixture(t)
+	file.Location.Bucket, file.Public = "private", false
+	put := putURL(t, s, file)
+	require.Equal(t, http.StatusCreated, request(s, http.MethodPut, put, strings.NewReader("audio")).Code)
+	file.State = model.Ready
+	read, err := s.CreateReadURL(context.Background(), repository.ReadURLInput{File: file.Location, ExpiresAt: time.Now().Add(time.Hour)})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, request(s, http.MethodGet, read.URL, nil).Code)
+	require.Equal(t, http.StatusForbidden, request(s, http.MethodGet, "/media/"+file.Location.FileID+"?"+mustQuery(t, put), nil).Code)
+	expired := strconv.FormatInt(time.Now().Add(-time.Minute).Unix(), 10)
+	query := url.Values{"expires": {expired}, "signature": {s.sign(http.MethodGet, file.Location, expired, "")}}
+	require.Equal(t, http.StatusForbidden, request(s, http.MethodGet, "/media/"+file.Location.FileID+"?"+query.Encode(), nil).Code)
+	file.Location.ObjectKey = "music/other.mp3"
+	require.Equal(t, http.StatusForbidden, request(s, http.MethodGet, "/media/"+file.Location.FileID+"?"+mustQuery(t, read.URL), nil).Code)
+	file.State = model.Deleted
+	require.Equal(t, http.StatusNotFound, request(s, http.MethodGet, "/media/"+file.Location.FileID+"?"+mustQuery(t, read.URL), nil).Code)
 }
