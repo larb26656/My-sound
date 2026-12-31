@@ -20,17 +20,17 @@ COPY backend/ ./
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o /out/server ./cmd/api
 
 FROM --platform=$BUILDPLATFORM alpine:3.22 AS runtime-files
-RUN apk add --no-cache ca-certificates && mkdir -p /data
+RUN apk add --no-cache ca-certificates && mkdir -p /app/data
 
 FROM alpine:3.22
 RUN apk add --no-cache ffmpeg
 WORKDIR /app
 COPY --from=runtime-files /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-COPY --from=runtime-files /data /data
+COPY --from=runtime-files /app/data /app/data
 COPY --from=backend-build /out/server /usr/local/bin/server
 COPY --from=backend-build /out/goose /usr/local/bin/goose
 COPY --from=frontend-build /src/frontend/dist /app/web
 COPY backend/migrations /app/migrations
-ENV DATABASE_PATH=/data/my-sound.db HTTP_ADDR=:8080 WEB_ROOT=/app/web
+ENV DATABASE_PATH=/app/data/my-sound.db MY_SOUND_FILE_STORAGE_ROOT=/app/data/files HTTP_ADDR=:8080 WEB_ROOT=/app/web
 EXPOSE 8080
-ENTRYPOINT ["/bin/sh", "-c", "/usr/local/bin/goose -dir /app/migrations sqlite3 \"$DATABASE_PATH\" up && exec /usr/local/bin/server"]
+ENTRYPOINT ["/bin/sh", "-c", "mkdir -p \"$(dirname \"$DATABASE_PATH\")\" && /usr/local/bin/goose -dir /app/migrations sqlite3 \"$DATABASE_PATH\" up && exec /usr/local/bin/server"]

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DATABASE_PATH="${DATABASE_PATH:-data/my-sound.db}"
+: "${DATABASE_PATH:?Set DATABASE_PATH before running migrations}"
 GOOSE_VERSION="${GOOSE_VERSION:-v3.27.3}"
 CMD="${1:-up}"
 shift || true

@@ -37,11 +37,15 @@ Open **http://localhost:3000/**.
 ```bash
 cp backend/.env.example backend/.env
 # Update the username, password, and JWT secret in backend/.env.
-DATABASE_PATH=data/my-sound.db make backend:migrate
+make backend:migrate
 make backend:dev
 ```
 
-The migration command above uses the database path from `backend/.env.example`; `make backend:dev` loads `backend/.env`. The migration command does not load that file, so pass the same `DATABASE_PATH` explicitly if you change it.
+The Makefile loads `backend/.env` for migrations and `make backend:dev`. An explicitly supplied `DATABASE_PATH` takes precedence over the file for both commands. Migration requires a nonempty `DATABASE_PATH`; the example file sets it to `data/my-sound.db`.
+
+### Existing `plot.db` databases
+
+The new default does not automatically move or merge an existing `plot.db`. Stop all My Sound processes and back up the database and its `-wal` and `-shm` files together, as well as the file storage directory. With the database cleanly closed, move or copy `plot.db` to `backend/data/my-sound.db` before starting the new version; preserve the existing `backend/data/files` directory. Do not overwrite an existing `my-sound.db`: choose which database to keep and restore from backup if needed. Alternatively, set `DATABASE_PATH` to the old database path for both migrations and the server; in Docker, mount the directory containing it and pass the path through the service environment. SQLite databases cannot be safely merged by renaming files.
 
 ## Configuration
 
@@ -49,7 +53,7 @@ The backend reads environment variables; defaults are in [backend/.env.example](
 
 | Variable                     | Default                 | Purpose                                                                                   |
 | ---------------------------- | ----------------------- | ----------------------------------------------------------------------------------------- |
-| `DATABASE_PATH`              | `data/my-sound.db`      | SQLite path relative to the backend working directory; Compose uses `/data/my-sound.db`   |
+| `DATABASE_PATH`              | `data/my-sound.db`      | SQLite path relative to the backend working directory; Docker sets `/app/data/my-sound.db`   |
 | `HTTP_ADDR`                  | `:8080`                 | HTTP listen address                                                                       |
 | `APP_URL`                    | _(empty)_               | Externally accessible application origin or base URL used to compose local media URLs     |
 | `WEB_ROOT`                   | _(empty)_               | Frontend build directory; the release image sets `/app/web`                               |
@@ -59,7 +63,7 @@ The backend reads environment variables; defaults are in [backend/.env.example](
 | `MY_SOUND_ACCESS_TTL`        | `15m`                   | Access token lifetime                                                                     |
 | `MY_SOUND_REFRESH_TTL`       | `168h`                  | Refresh token / Session lifetime                                                          |
 | `MY_SOUND_API_KEY`           | _(empty)_               | Optional shared Bearer for `/api/v1` (scripts); empty = JWT login only                    |
-| `MY_SOUND_FILE_STORAGE_ROOT` | `data/files`            | Upload storage path relative to the backend working directory; Compose uses `/data/files` |
+| `MY_SOUND_FILE_STORAGE_ROOT` | `data/files`            | Upload storage path relative to the backend working directory; Docker sets `/app/data/files` |
 | `MY_SOUND_FILE_BYTE_LIMIT`   | `52428800`              | Maximum upload size in bytes (50 MiB)                                                     |
 | `MY_SOUND_FILE_MAX_LIFETIME` | `24h`                   | Maximum lifetime for upload links                                                         |
 | `VITE_API_PROXY_TARGET`      | `http://localhost:8080` | Backend target for the Vite development proxy                                             |
