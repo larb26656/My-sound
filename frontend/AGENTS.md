@@ -12,6 +12,10 @@
 - Use TanStack Query for server state. Reuse the application's `QueryClientProvider`, locate query hooks in `src/hooks/queries`, and share key factories in `src/lib/query-keys.ts`. Include every input that changes the result in its query key. Invalidate affected keys after successful mutations.
 - Use React state for state local to a component and Zustand for shared client state. Give data-driven views distinct pending, empty, error, and success states when each is possible.
 
+## Notifications
+
+- Use the shared `toastManager` for transient success feedback, such as a saved cover. Keep actionable errors near the relevant control.
+
 ## Forms
 
 - Use React Hook Form for forms that need validation or submission state. Show submission failures to the user and keep field errors associated with their input.
