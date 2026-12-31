@@ -42,7 +42,7 @@ func (h *Handler) create(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	cover, err := h.svc.CoverURL(c.Request.Context(), station.CoverFileID())
+	cover, err := h.svc.CoverURL(c.Request.Context(), station.CoverFileID)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -72,7 +72,7 @@ func (h *Handler) list(c *gin.Context) {
 	}
 	result := make([]radioStationResponse, 0, len(stations))
 	for _, station := range stations {
-		cover, err := h.svc.CoverURL(c.Request.Context(), station.CoverFileID())
+		cover, err := h.svc.CoverURL(c.Request.Context(), station.CoverFileID)
 		if err != nil {
 			_ = c.Error(err)
 			return
@@ -104,7 +104,7 @@ func (h *Handler) edit(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	cover, err := h.svc.CoverURL(c.Request.Context(), station.CoverFileID())
+	cover, err := h.svc.CoverURL(c.Request.Context(), station.CoverFileID)
 	if err != nil {
 		_ = c.Error(err)
 		return

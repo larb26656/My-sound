@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	domain "github.com/larb26656/My-sound/backend/internal/modules/radio/domain"
+	model "github.com/larb26656/My-sound/backend/internal/modules/radio/model"
 	repository "github.com/larb26656/My-sound/backend/internal/modules/radio/repository"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -43,7 +43,7 @@ func (m *MockRepository) EXPECT() *MockRepositoryMockRecorder {
 }
 
 // Create mocks base method.
-func (m *MockRepository) Create(ctx context.Context, station *domain.RadioStation) error {
+func (m *MockRepository) Create(ctx context.Context, station *model.RadioStation) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Create", ctx, station)
 	ret0, _ := ret[0].(error)
@@ -71,10 +71,10 @@ func (mr *MockRepositoryMockRecorder) Delete(ctx, id any) *gomock.Call {
 }
 
 // GetByID mocks base method.
-func (m *MockRepository) GetByID(ctx context.Context, id string) (*domain.RadioStation, error) {
+func (m *MockRepository) GetByID(ctx context.Context, id string) (*model.RadioStation, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetByID", ctx, id)
-	ret0, _ := ret[0].(*domain.RadioStation)
+	ret0, _ := ret[0].(*model.RadioStation)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -86,10 +86,10 @@ func (mr *MockRepositoryMockRecorder) GetByID(ctx, id any) *gomock.Call {
 }
 
 // List mocks base method.
-func (m *MockRepository) List(ctx context.Context, position *repository.RadioStationListCursor, limit int) ([]*domain.RadioStation, error) {
+func (m *MockRepository) List(ctx context.Context, position *repository.RadioStationListCursor, limit int) ([]*model.RadioStation, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "List", ctx, position, limit)
-	ret0, _ := ret[0].([]*domain.RadioStation)
+	ret0, _ := ret[0].([]*model.RadioStation)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -101,7 +101,7 @@ func (mr *MockRepositoryMockRecorder) List(ctx, position, limit any) *gomock.Cal
 }
 
 // Update mocks base method.
-func (m *MockRepository) Update(ctx context.Context, station *domain.RadioStation) error {
+func (m *MockRepository) Update(ctx context.Context, station *model.RadioStation) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Update", ctx, station)
 	ret0, _ := ret[0].(error)
