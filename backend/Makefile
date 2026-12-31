@@ -38,18 +38,24 @@ check-migrations:
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_*.py'
 	python3 scripts/migrations.py check "$(MIGRATION_BASE)"
 
+# Load local settings while preserving an explicitly supplied database path.
+define load-env
+  database_path_set=$${DATABASE_PATH+x}; database_path=$${DATABASE_PATH-}; \
+  set -a; [ ! -f .env ] || . ./.env; set +a; \
+  if [ "$$database_path_set" = x ]; then DATABASE_PATH=$$database_path; export DATABASE_PATH; fi;
+endef
+
 migrate:
-	./scripts/migrate.sh up
+	$(load-env) ./scripts/migrate.sh up
 
 migrate-status:
-	./scripts/migrate.sh status
+	$(load-env) ./scripts/migrate.sh status
 
 migrate-down:
-	./scripts/migrate.sh down
+	$(load-env) ./scripts/migrate.sh down
 
-# Load backend/.env when present. Go only sees process env (os.Getenv), not dotenv files.
 dev:
-	set -a; [ -f .env ] && . ./.env; set +a; go run ./cmd/api
+	$(load-env) go run ./cmd/api
 
 build:
 	go build -o bin/server ./cmd/api

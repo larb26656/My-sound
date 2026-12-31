@@ -41,7 +41,7 @@ make backend:migrate
 make backend:dev
 ```
 
-The migration command defaults to `data/my-sound.db`; `make backend:dev` loads `backend/.env`. The migration command does not load that file, so pass the same `DATABASE_PATH` explicitly if you change it.
+The Makefile loads `backend/.env` for migrations and `make backend:dev`. An explicitly supplied `DATABASE_PATH` takes precedence over the file for both commands. Migration requires a nonempty `DATABASE_PATH`; the example file sets it to `data/my-sound.db`.
 
 ### Existing `plot.db` databases
 
