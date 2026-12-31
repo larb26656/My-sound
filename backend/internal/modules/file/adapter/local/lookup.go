@@ -3,7 +3,7 @@ package local
 import (
 	"context"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
 )
 
@@ -29,7 +29,7 @@ func LocationLookupFromRepository(repo repository.Repository, buckets map[string
 	}
 }
 
-func fileFromRecord(file *domain.File, buckets map[string]bool) File {
+func fileFromRecord(file *model.File, buckets map[string]bool) File {
 	bucket := file.Bucket
 	return File{
 		Location: repository.FileLocation{

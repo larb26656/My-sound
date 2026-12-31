@@ -7,15 +7,16 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/model"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
 
-func newFile(t *testing.T, key string, now time.Time) *domain.File {
+func newFile(t *testing.T, key string, now time.Time) *model.File {
 	t.Helper()
-	return &domain.File{ID: uuid.NewString(), Bucket: "music", ObjectKey: key, OriginalName: "เพลง.mp3", AllowedMediaTypes: []string{"audio/mpeg", "audio/wav"}, ValidatorID: "audio", ByteLimit: 100, CreatedAt: now, ConfirmationDeadline: now.Add(24 * time.Hour), State: domain.Pending}
+	return &model.File{ID: uuid.NewString(), Bucket: "music", ObjectKey: key, OriginalName: "เพลง.mp3", AllowedMediaTypes: []string{"audio/mpeg", "audio/wav"}, ValidatorID: "audio", ByteLimit: 100, CreatedAt: now, ConfirmationDeadline: now.Add(24 * time.Hour), State: model.Pending}
 }
 
 func requireCode(t *testing.T, err error, code string) {
@@ -121,10 +122,10 @@ func TestUpdateState(t *testing.T) {
 		require.NoError(t, repo.Create(ctx, file))
 		stale, err := repo.GetByID(ctx, file.ID)
 		require.NoError(t, err)
-		file.State, file.VerifiedMediaType, file.ActualSize = domain.Ready, "audio/mpeg", 42
+		file.State, file.VerifiedMediaType, file.ActualSize = model.Ready, "audio/mpeg", 42
 		require.NoError(t, repo.UpdateState(ctx, file))
-		stale.State, stale.RejectionReason = domain.Rejected, "invalid content"
-		requireCode(t, repo.UpdateState(ctx, stale), domain.ErrFileNotPending.Code)
+		stale.State, stale.RejectionReason = model.Rejected, "invalid content"
+		requireCode(t, repo.UpdateState(ctx, stale), repository.ErrFileNotPending.Code)
 		got, err := repo.GetByID(ctx, file.ID)
 		require.NoError(t, err)
 		require.Equal(t, file, got)
@@ -134,7 +135,7 @@ func TestUpdateState(t *testing.T) {
 		repo := NewRepository(testkit.NewDatabase(t))
 		file := newFile(t, "audio", time.Now().UTC())
 		require.NoError(t, repo.Create(ctx, file))
-		file.State, file.RejectionReason = domain.Rejected, "invalid content"
+		file.State, file.RejectionReason = model.Rejected, "invalid content"
 		require.NoError(t, repo.UpdateState(ctx, file))
 		got, err := repo.GetByID(ctx, file.ID)
 		require.NoError(t, err)
@@ -150,12 +151,12 @@ func TestCleanup(t *testing.T) {
 	rejected := newFile(t, "rejected", now)
 	ready := newFile(t, "ready", now)
 	recent := newFile(t, "recent", now.Add(48*time.Hour))
-	for _, file := range []*domain.File{pending, rejected, ready, recent} {
+	for _, file := range []*model.File{pending, rejected, ready, recent} {
 		require.NoError(t, repo.Create(ctx, file))
 	}
-	rejected.State, rejected.RejectionReason = domain.Rejected, "invalid"
+	rejected.State, rejected.RejectionReason = model.Rejected, "invalid"
 	require.NoError(t, repo.UpdateState(ctx, rejected))
-	ready.State, ready.VerifiedMediaType, ready.ActualSize = domain.Ready, "audio/mpeg", 4
+	ready.State, ready.VerifiedMediaType, ready.ActualSize = model.Ready, "audio/mpeg", 4
 	require.NoError(t, repo.UpdateState(ctx, ready))
 	cutoff := now.Add(24 * time.Hour)
 	first, err := repo.ListCleanupCandidates(ctx, cutoff, "", 1)
@@ -182,7 +183,7 @@ func TestListByBuckets(t *testing.T) {
 		ctx := context.Background()
 		repo := NewRepository(testkit.NewDatabase(t))
 		now := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
-		legacy := &domain.File{ID: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", Bucket: "covers", ObjectKey: "legacy", OriginalName: "cover.webp", AllowedMediaTypes: []string{"image/webp"}, ByteLimit: 100, CreatedAt: now, ConfirmationDeadline: now.Add(time.Hour), State: domain.Pending}
+		legacy := &model.File{ID: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", Bucket: "covers", ObjectKey: "legacy", OriginalName: "cover.webp", AllowedMediaTypes: []string{"image/webp"}, ByteLimit: 100, CreatedAt: now, ConfirmationDeadline: now.Add(time.Hour), State: model.Pending}
 		current := newFile(t, "current", now)
 		require.NoError(t, repo.Create(ctx, current))
 		require.NoError(t, repo.Create(ctx, legacy))

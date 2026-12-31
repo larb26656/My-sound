@@ -5,7 +5,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/model"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
 
@@ -21,18 +22,18 @@ type newFileInput struct {
 }
 
 // MarkDeleted makes a ready file unavailable for further reads.
-func markDeleted(f *domain.File) error {
-	if f.State == domain.Deleted {
+func markDeleted(f *model.File) error {
+	if f.State == model.Deleted {
 		return nil
 	}
-	if f.State != domain.Ready {
+	if f.State != model.Ready {
 		return apperr.ResourceConflict.New("Only a ready file can be deleted")
 	}
-	f.State = domain.Deleted
+	f.State = model.Deleted
 	return nil
 }
 
-func newFile(input newFileInput) (*domain.File, error) {
+func newFile(input newFileInput) (*model.File, error) {
 	if strings.TrimSpace(input.Bucket) == "" || !validObjectKey(input.ObjectKey) ||
 		strings.TrimSpace(input.OriginalName) == "" || input.ByteLimit <= 0 ||
 		input.CreatedAt.IsZero() || !input.ConfirmationDeadline.After(input.CreatedAt) || len(input.AllowedMediaTypes) == 0 {
@@ -43,10 +44,10 @@ func newFile(input newFileInput) (*domain.File, error) {
 			return nil, apperr.InvalidInput.New("Allowed media types must not be empty")
 		}
 	}
-	return &domain.File{
+	return &model.File{
 		ID: uuid.NewString(), OriginalName: input.OriginalName, ValidatorID: input.ValidatorID,
 		ByteLimit: input.ByteLimit, CreatedAt: input.CreatedAt.UTC(), ConfirmationDeadline: input.ConfirmationDeadline.UTC(),
-		Bucket: input.Bucket, ObjectKey: input.ObjectKey, AllowedMediaTypes: append([]string(nil), input.AllowedMediaTypes...), State: domain.Pending,
+		Bucket: input.Bucket, ObjectKey: input.ObjectKey, AllowedMediaTypes: append([]string(nil), input.AllowedMediaTypes...), State: model.Pending,
 	}, nil
 }
 
@@ -64,9 +65,9 @@ func validObjectKey(key string) bool {
 
 // AssignVerifiedObjectKey records the extension-bearing key after content
 // verification, while the File is still pending confirmation.
-func assignVerifiedObjectKey(f *domain.File, objectKey string) error {
-	if f.State != domain.Pending {
-		return domain.ErrFileNotPending.New("Only a pending file can receive a verified object key")
+func assignVerifiedObjectKey(f *model.File, objectKey string) error {
+	if f.State != model.Pending {
+		return repository.ErrFileNotPending.New("Only a pending file can receive a verified object key")
 	}
 	if !validObjectKey(objectKey) {
 		return apperr.InvalidInput.New("Invalid file upload details")
@@ -77,9 +78,9 @@ func assignVerifiedObjectKey(f *domain.File, objectKey string) error {
 
 // Relocate moves a stored File to another bucket and object key. Migration uses
 // this after the bytes have been copied to the destination.
-func relocate(f *domain.File, bucket, objectKey string) error {
+func relocate(f *model.File, bucket, objectKey string) error {
 	switch f.State {
-	case domain.Pending, domain.Ready, domain.Rejected, domain.Deleted:
+	case model.Pending, model.Ready, model.Rejected, model.Deleted:
 	default:
 		return apperr.ResourceConflict.New("File cannot be relocated")
 	}
@@ -92,9 +93,9 @@ func relocate(f *domain.File, bucket, objectKey string) error {
 }
 
 // MarkReady records the verified content of a pending upload.
-func markReady(f *domain.File, mediaType string, size int64) error {
-	if f.State != domain.Pending {
-		return domain.ErrFileNotPending.New("Only a pending file can be verified")
+func markReady(f *model.File, mediaType string, size int64) error {
+	if f.State != model.Pending {
+		return repository.ErrFileNotPending.New("Only a pending file can be verified")
 	}
 	if strings.TrimSpace(mediaType) == "" || size < 0 || size > f.ByteLimit {
 		return apperr.InvalidInput.New("Invalid verified file details")
@@ -109,18 +110,18 @@ func markReady(f *domain.File, mediaType string, size int64) error {
 	if !allowed {
 		return apperr.InvalidInput.New("Verified media type is not allowed")
 	}
-	f.VerifiedMediaType, f.ActualSize, f.State = mediaType, size, domain.Ready
+	f.VerifiedMediaType, f.ActualSize, f.State = mediaType, size, model.Ready
 	return nil
 }
 
 // Reject records why a pending upload failed verification.
-func reject(f *domain.File, reason string) error {
-	if f.State != domain.Pending {
-		return domain.ErrFileNotPending.New("Only a pending file can be rejected")
+func reject(f *model.File, reason string) error {
+	if f.State != model.Pending {
+		return repository.ErrFileNotPending.New("Only a pending file can be rejected")
 	}
 	if strings.TrimSpace(reason) == "" {
 		return apperr.InvalidInput.New("Rejection reason is required")
 	}
-	f.RejectionReason, f.State = reason, domain.Rejected
+	f.RejectionReason, f.State = reason, model.Rejected
 	return nil
 }

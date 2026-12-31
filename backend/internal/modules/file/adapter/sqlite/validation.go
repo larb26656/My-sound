@@ -5,11 +5,11 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/model"
 )
 
 // validateStoredFile rejects corrupted rows before they reach the service or storage adapter.
-func validateStoredFile(f *domain.File) error {
+func validateStoredFile(f *model.File) error {
 	if _, err := uuid.Parse(f.ID); err != nil {
 		return fmt.Errorf("invalid file ID: %w", err)
 	}
@@ -27,11 +27,11 @@ func validateStoredFile(f *domain.File) error {
 		}
 	}
 	switch f.State {
-	case domain.Pending:
+	case model.Pending:
 		if f.VerifiedMediaType != "" || f.ActualSize != 0 || f.RejectionReason != "" {
 			return fmt.Errorf("invalid pending file metadata")
 		}
-	case domain.Ready, domain.Deleted:
+	case model.Ready, model.Deleted:
 		allowed := false
 		for _, media := range f.AllowedMediaTypes {
 			if media == f.VerifiedMediaType {
@@ -42,7 +42,7 @@ func validateStoredFile(f *domain.File) error {
 		if f.RejectionReason != "" || strings.TrimSpace(f.VerifiedMediaType) == "" || !allowed || f.ActualSize < 0 || f.ActualSize > f.ByteLimit {
 			return fmt.Errorf("invalid ready file metadata")
 		}
-	case domain.Rejected:
+	case model.Rejected:
 		if f.VerifiedMediaType != "" || f.ActualSize != 0 || strings.TrimSpace(f.RejectionReason) == "" {
 			return fmt.Errorf("invalid rejected file metadata")
 		}

@@ -20,7 +20,7 @@ import (
 	"github.com/larb26656/My-sound/backend/internal/modules/file/adapter/local"
 	filesqlite "github.com/larb26656/My-sound/backend/internal/modules/file/adapter/sqlite"
 	"github.com/larb26656/My-sound/backend/internal/modules/file/api"
-	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
 	storemocks "github.com/larb26656/My-sound/backend/internal/modules/file/repository/mocks"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
@@ -472,21 +472,21 @@ func seedLegacyFile(t *testing.T, f migrateFixture, file legacyFile) {
 	require.NoError(t, json.Unmarshal([]byte(file.AllowedMediaTypes), &mediaTypes))
 	now := time.Unix(0, 1).UTC()
 	deadline := now.Add(time.Hour)
-	if file.State == string(domain.Pending) {
+	if file.State == string(model.Pending) {
 		deadline = time.Now().UTC().Add(time.Hour)
 	}
-	pending := &domain.File{ID: file.ID, Bucket: file.Bucket, ObjectKey: file.ObjectKey, OriginalName: file.OriginalName, AllowedMediaTypes: mediaTypes, ValidatorID: file.ValidatorID, ByteLimit: 100, CreatedAt: now, ConfirmationDeadline: deadline, State: domain.Pending}
+	pending := &model.File{ID: file.ID, Bucket: file.Bucket, ObjectKey: file.ObjectKey, OriginalName: file.OriginalName, AllowedMediaTypes: mediaTypes, ValidatorID: file.ValidatorID, ByteLimit: 100, CreatedAt: now, ConfirmationDeadline: deadline, State: model.Pending}
 	require.NoError(t, f.repo.Create(context.Background(), pending))
-	switch domain.State(file.State) {
-	case domain.Pending:
-	case domain.Ready, domain.Deleted:
+	switch model.State(file.State) {
+	case model.Pending:
+	case model.Ready, model.Deleted:
 		require.NoError(t, markReady(pending, file.VerifiedMediaType, file.ActualSize))
 		require.NoError(t, f.repo.UpdateState(context.Background(), pending))
-		if file.State == string(domain.Deleted) {
+		if file.State == string(model.Deleted) {
 			require.NoError(t, markDeleted(pending))
 			require.NoError(t, f.repo.UpdateState(context.Background(), pending))
 		}
-	case domain.Rejected:
+	case model.Rejected:
 		reason := file.RejectionReason
 		if reason == "" {
 			reason = "File content does not match the upload rule"
