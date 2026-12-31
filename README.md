@@ -22,6 +22,18 @@ curl -f http://localhost:8080/healthz
 
 The image applies Goose migrations and serves the app at **http://localhost:8080/**. SQLite data and uploaded files persist under `backend/data/` on the host. Sign in with the configured username (default `admin`) and password.
 
+For local development with both servers and live reload, install [Process Compose](https://f1bonacc1.github.io/process-compose/installation/) and [Air](https://github.com/air-verse/air#installation), ensure both are on `PATH`, and set up the application once:
+
+```bash
+cp backend/.env.example backend/.env
+# Update the username, password, and JWT secret in backend/.env.
+make backend:migrate
+cd frontend && pnpm install && cd ..
+make dev
+```
+
+Process Compose opens a terminal interface for the API and Vite. The API rebuilds on backend source changes and Vite reloads frontend changes. Press F10 and confirm to stop both processes. The API runs from `backend/` with the same environment loading and `DATABASE_PATH` precedence as `make backend:dev`; Vite runs from `frontend/` and uses its usual environment files. Open **http://localhost:3000/**.
+
 For frontend development with hot reload, start Vite separately (the dev server proxies `/api` to `http://localhost:8080`):
 
 ```bash
@@ -100,6 +112,7 @@ To enable the Git hooks, install [Lefthook](https://lefthook.dev/install/) and r
 | Task                                         | Command                                              |
 | -------------------------------------------- | ---------------------------------------------------- |
 | Start frontend after installing dependencies | `make frontend`                                      |
+| Run both development servers with live reload | `make dev`                                           |
 | Run backend with `.env` loaded               | `make backend:dev`                                   |
 | Build backend binary                         | `make backend:build`                                 |
 | Run backend tests                            | `make backend:test`                                  |

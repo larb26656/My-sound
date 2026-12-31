@@ -1,6 +1,7 @@
-.PHONY: help frontend hooks generate-api-client check-api-client FORCE
+.PHONY: help dev frontend hooks generate-api-client check-api-client FORCE
 
 help:
+	@echo "make dev      - run backend and frontend with live reload"
 	@echo "make frontend - run React dev server"
 	@echo "make hooks    - install Git hooks (requires Lefthook)"
 	@echo "make generate-api-client - regenerate FE OpenAPI types from swagger.json"
@@ -12,6 +13,11 @@ backend\:%: FORCE
 	$(MAKE) -C backend $*
 
 FORCE:
+
+dev:
+	@command -v process-compose >/dev/null || { echo "Install process-compose to run make dev (see README.md)" >&2; exit 1; }
+	@command -v air >/dev/null || { echo "Install air to run make dev (see README.md)" >&2; exit 1; }
+	process-compose up --disable-dotenv --use-uds
 
 frontend:
 	cd frontend && pnpm run dev
