@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
-	"github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/track/model"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
 
@@ -20,14 +20,14 @@ func (s *Service) StartCoverUpload(ctx context.Context, id, name string) (fileap
 	return s.files.StartUpload(ctx, fileapi.StartUploadInput{Bucket: coverBucket, ObjectKey: "tracks/" + id + "/cover/" + uuid.NewString(), OriginalName: name, AllowedMediaTypes: []string{"image/webp"}, ValidatorID: "cover-webp", ByteLimit: 5 << 20})
 }
 
-func (s *Service) ConfirmCoverUpload(ctx context.Context, id, fileID string) (*domain.Track, error) {
+func (s *Service) ConfirmCoverUpload(ctx context.Context, id, fileID string) (*model.Track, error) {
 	return confirmed(s.confirmCoverUpload(ctx, id, fileID))
 }
 
 // confirmCoverUpload returns a rejection reason separately so that an enclosing
 // transaction can commit the rejection.
-func (s *Service) confirmCoverUpload(ctx context.Context, id, fileID string) (*domain.Track, string, error) {
-	var track *domain.Track
+func (s *Service) confirmCoverUpload(ctx context.Context, id, fileID string) (*model.Track, string, error) {
+	var track *model.Track
 	var rejection string
 	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
 		var err error
@@ -51,11 +51,11 @@ func (s *Service) confirmCoverUpload(ctx context.Context, id, fileID string) (*d
 			rejection = result.RejectionReason
 			return nil
 		}
-		old := track.CoverFileID()
+		old := track.CoverFileID
 		if old != nil && *old == fileID {
 			return nil
 		}
-		track.SetCover(&fileID, s.now())
+		track.CoverFileID, track.CoverKey, track.UpdatedAt = cloneString(&fileID), nil, s.now().UTC()
 		if err := s.repo.UpdateCover(ctx, track); err != nil {
 			return err
 		}
@@ -76,8 +76,8 @@ func (s *Service) RemoveCover(ctx context.Context, id string) error {
 		if err != nil {
 			return err
 		}
-		old := track.CoverFileID()
-		track.SetCover(nil, s.now())
+		old := track.CoverFileID
+		track.CoverFileID, track.CoverKey, track.UpdatedAt = nil, nil, s.now().UTC()
 		if err := s.repo.UpdateCover(ctx, track); err != nil {
 			return err
 		}

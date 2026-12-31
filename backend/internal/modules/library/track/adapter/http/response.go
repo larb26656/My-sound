@@ -3,7 +3,7 @@ package http
 import (
 	"time"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/track/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/track/service"
 )
 
@@ -18,7 +18,7 @@ type trackResponse struct {
 	AudioFileID     *string                  `json:"audio_file_id"`
 	AudioKey        string                   `json:"audio_key"`
 	DurationSeconds int                      `json:"duration_seconds"`
-	State           domain.State             `json:"state"`
+	State           model.State              `json:"state"`
 	CreatedAt       time.Time                `json:"created_at"`
 	UpdatedAt       time.Time                `json:"updated_at"`
 	Collection      *trackCollectionResponse `json:"collection" extensions:"x-nullable"`
@@ -36,7 +36,7 @@ func toResponse(v service.TrackView) trackResponse {
 	if v.Collection != nil {
 		collection = &trackCollectionResponse{ID: v.Collection.ID, Name: v.Collection.Name, Type: v.Collection.Type}
 	}
-	return trackResponse{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), CoverURL: v.CoverURL, DisplayCoverURL: v.DisplayCoverURL, AudioKey: t.AudioKey(), AudioFileID: t.AudioFileID(), DurationSeconds: t.DurationSeconds(), State: t.State(), CreatedAt: t.CreatedAt(), UpdatedAt: t.UpdatedAt(), Collection: collection}
+	return trackResponse{ID: t.ID, Title: t.Title, Artist: t.Artist, CoverURL: v.CoverURL, DisplayCoverURL: v.DisplayCoverURL, AudioKey: t.AudioKey, AudioFileID: t.AudioFileID, DurationSeconds: t.DurationSeconds, State: t.State, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt, Collection: collection}
 }
 
 type uploadResponse struct {

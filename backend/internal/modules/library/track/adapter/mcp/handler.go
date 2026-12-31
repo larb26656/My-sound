@@ -54,7 +54,7 @@ func (h *Handler) createTrack(ctx context.Context, _ *mcp.CallToolRequest, in cr
 	if err != nil {
 		return nil, createTrackOutput{}, err
 	}
-	return nil, createTrackOutput{ID: t.ID(), Title: t.Title(), Artist: t.Artist(), State: string(t.State())}, nil
+	return nil, createTrackOutput{ID: t.ID, Title: t.Title, Artist: t.Artist, State: string(t.State)}, nil
 }
 
 func (h *Handler) startUpload(ctx context.Context, _ *mcp.CallToolRequest, in uploadInput) (*mcp.CallToolResult, uploadOutput, error) {
@@ -70,5 +70,5 @@ func (h *Handler) confirmUpload(ctx context.Context, _ *mcp.CallToolRequest, in 
 	if err != nil {
 		return nil, trackOutput{}, err
 	}
-	return nil, trackOutput{ID: t.ID(), State: string(t.State()), DurationSeconds: t.DurationSeconds()}, nil
+	return nil, trackOutput{ID: t.ID, State: string(t.State), DurationSeconds: t.DurationSeconds}, nil
 }

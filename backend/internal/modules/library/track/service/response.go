@@ -2,12 +2,12 @@ package service
 
 import (
 	libraryrepo "github.com/larb26656/My-sound/backend/internal/modules/library/repository"
-	"github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/track/model"
 )
 
 // TrackView is a Track together with its Collection membership and display cover.
 type TrackView struct {
-	Track *domain.Track
+	Track *model.Track
 	// Collection is nil when the Track belongs to no Collection.
 	Collection *libraryrepo.TrackCollection
 	// DisplayCoverFileID is the Track's own cover File, else its Collection's.

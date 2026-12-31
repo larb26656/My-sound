@@ -5,13 +5,13 @@ import (
 	"fmt"
 
 	libraryrepo "github.com/larb26656/My-sound/backend/internal/modules/library/repository"
-	"github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/track/model"
 	"github.com/larb26656/My-sound/backend/internal/platform/cursor"
 )
 
 // View resolves the data presented with one Track.
-func (s *Service) View(ctx context.Context, track *domain.Track) (TrackView, error) {
-	views, err := s.Views(ctx, []*domain.Track{track})
+func (s *Service) View(ctx context.Context, track *model.Track) (TrackView, error) {
+	views, err := s.Views(ctx, []*model.Track{track})
 	if err != nil {
 		return TrackView{}, err
 	}
@@ -20,14 +20,14 @@ func (s *Service) View(ctx context.Context, track *domain.Track) (TrackView, err
 
 // Views resolves the data presented with Tracks, in the same order. Every Track
 // representation should be built from it.
-func (s *Service) Views(ctx context.Context, tracks []*domain.Track) ([]TrackView, error) {
+func (s *Service) Views(ctx context.Context, tracks []*model.Track) ([]TrackView, error) {
 	views := make([]TrackView, 0, len(tracks))
 	if len(tracks) == 0 {
 		return views, nil
 	}
 	ids := make([]string, 0, len(tracks))
 	for _, t := range tracks {
-		ids = append(ids, t.ID())
+		ids = append(ids, t.ID)
 	}
 	records, err := s.views.ListByIDs(ctx, ids)
 	if err != nil {
@@ -35,12 +35,12 @@ func (s *Service) Views(ctx context.Context, tracks []*domain.Track) ([]TrackVie
 	}
 	byID := make(map[string]libraryrepo.TrackView, len(records))
 	for _, record := range records {
-		byID[record.Track.ID()] = record
+		byID[record.Track.ID] = record
 	}
 	for _, t := range tracks {
-		record, ok := byID[t.ID()]
+		record, ok := byID[t.ID]
 		if !ok {
-			return nil, fmt.Errorf("resolve track collections: track %s is missing", t.ID())
+			return nil, fmt.Errorf("resolve track collections: track %s is missing", t.ID)
 		}
 		view, err := s.withCoverURLs(ctx, viewFromRecord(record))
 		if err != nil {
@@ -52,7 +52,7 @@ func (s *Service) Views(ctx context.Context, tracks []*domain.Track) ([]TrackVie
 }
 
 func (s *Service) withCoverURLs(ctx context.Context, view TrackView) (TrackView, error) {
-	coverURL, err := s.coverURL(ctx, view.Track.CoverFileID())
+	coverURL, err := s.coverURL(ctx, view.Track.CoverFileID)
 	if err != nil {
 		return TrackView{}, err
 	}
@@ -77,7 +77,7 @@ func (s *Service) coverURL(ctx context.Context, fileID *string) (*string, error)
 }
 
 func viewFromRecord(record libraryrepo.TrackView) TrackView {
-	view := TrackView{Track: record.Track, Collection: record.Collection, DisplayCoverFileID: record.Track.CoverFileID()}
+	view := TrackView{Track: record.Track, Collection: record.Collection, DisplayCoverFileID: record.Track.CoverFileID}
 	if view.DisplayCoverFileID == nil && record.Collection != nil {
 		view.DisplayCoverFileID = record.Collection.CoverFileID
 	}
@@ -89,27 +89,27 @@ func viewFromRecord(record libraryrepo.TrackView) TrackView {
 // leaves nothing saved.
 
 func (s *Service) CreateView(ctx context.Context, input CreateTrackInput) (TrackView, error) {
-	return s.writeView(ctx, func(ctx context.Context) (*domain.Track, string, error) {
+	return s.writeView(ctx, func(ctx context.Context) (*model.Track, string, error) {
 		track, err := s.Create(ctx, input)
 		return track, "", err
 	})
 }
 
 func (s *Service) EditMetadataView(ctx context.Context, id string, input EditMetadataInput) (TrackView, error) {
-	return s.writeView(ctx, func(ctx context.Context) (*domain.Track, string, error) {
+	return s.writeView(ctx, func(ctx context.Context) (*model.Track, string, error) {
 		track, err := s.EditMetadata(ctx, id, input)
 		return track, "", err
 	})
 }
 
 func (s *Service) ConfirmAudioUploadView(ctx context.Context, id, fileID string) (TrackView, error) {
-	return s.writeView(ctx, func(ctx context.Context) (*domain.Track, string, error) {
+	return s.writeView(ctx, func(ctx context.Context) (*model.Track, string, error) {
 		return s.confirmAudioUpload(ctx, id, fileID)
 	})
 }
 
 func (s *Service) ConfirmCoverUploadView(ctx context.Context, id, fileID string) (TrackView, error) {
-	return s.writeView(ctx, func(ctx context.Context) (*domain.Track, string, error) {
+	return s.writeView(ctx, func(ctx context.Context) (*model.Track, string, error) {
 		return s.confirmCoverUpload(ctx, id, fileID)
 	})
 }
@@ -128,7 +128,7 @@ func (s *Service) ListViews(ctx context.Context, token string, pageSize int) ([]
 			return s.views.List(ctx, position, limit)
 		},
 		func(view libraryrepo.TrackView) libraryrepo.TrackViewListCursor {
-			return libraryrepo.TrackViewListCursor{CreatedAt: view.Track.CreatedAt().UnixNano(), ID: view.Track.ID()}
+			return libraryrepo.TrackViewListCursor{CreatedAt: view.Track.CreatedAt.UnixNano(), ID: view.Track.ID}
 		},
 	)
 	if err != nil {
@@ -147,7 +147,7 @@ func (s *Service) ListViews(ctx context.Context, token string, pageSize int) ([]
 
 // writeView runs write and resolves the written Track's view atomically. A
 // rejection returned by write is committed and then reported.
-func (s *Service) writeView(ctx context.Context, write func(context.Context) (*domain.Track, string, error)) (TrackView, error) {
+func (s *Service) writeView(ctx context.Context, write func(context.Context) (*model.Track, string, error)) (TrackView, error) {
 	var view TrackView
 	var rejection string
 	run := func(ctx context.Context) error {
