@@ -1,6 +1,7 @@
 package service
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -24,6 +25,12 @@ func TestEditCollectionValidationAndOwnership(t *testing.T) {
 	require.Equal(t, before, *c)
 	require.Error(t, editCollection(c, "Name", nil, "invalid", now))
 	require.Equal(t, before, *c)
+	require.Error(t, editCollection(c, strings.Repeat("界", 201), nil, model.Album, now))
+	long := strings.Repeat("界", 1001)
+	require.Error(t, editCollection(c, "Name", &long, model.Album, now))
+	blank := "  "
+	require.NoError(t, editCollection(c, strings.Repeat("界", 200), &blank, model.Album, now))
+	require.Nil(t, c.Description)
 }
 
 func TestAdmissionAndReorder(t *testing.T) {
@@ -32,6 +39,10 @@ func TestAdmissionAndReorder(t *testing.T) {
 	current := &model.Collection{ID: "a", Name: "Album", Type: model.Album}
 	members := []model.Membership{{TrackID: "one", CollectionID: "b", Position: 3, AddedAt: now}}
 	_, err := admitTrack(dest, admission{TrackID: "two"}, members, now)
+	require.Error(t, err)
+	_, err = admitTrack(dest, admission{TrackID: "two", Ready: true, MoveFromID: "old"}, members, now)
+	require.Error(t, err)
+	_, err = admitTrack(dest, admission{TrackID: "two", Ready: true, Current: dest}, members, now)
 	require.Error(t, err)
 	_, err = admitTrack(dest, admission{TrackID: "two", Ready: true, Current: current}, members, now)
 	var failure *apperr.AppError

@@ -195,3 +195,14 @@ func TestDelete(t *testing.T) {
 		requireCode(t, err, apperr.ResourceNotFound)
 	})
 }
+
+func TestRejectsInvalidPersistedCollection(t *testing.T) {
+	f := newFixture(t)
+	f.exec(`PRAGMA ignore_check_constraints = ON`)
+	f.exec(`INSERT INTO collections(id,name,type,created_at,updated_at) VALUES ('bad','Name','invalid',1,1)`)
+	_, err := f.repo.GetByID(f.ctx, "bad")
+	require.ErrorContains(t, err, "invalid collection type")
+	f.exec(`INSERT INTO collections(id,name,type,created_at,updated_at) VALUES ('  ','Name','album',1,1)`)
+	_, err = f.repo.GetByID(f.ctx, "  ")
+	require.ErrorContains(t, err, "invalid collection ID")
+}

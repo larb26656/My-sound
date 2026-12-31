@@ -180,3 +180,13 @@ func TestUpdateMembershipPositions(t *testing.T) {
 		requireCode(t, err, apperr.ResourceConflict)
 	})
 }
+
+func TestRejectsInvalidPersistedMembership(t *testing.T) {
+	f := newFixture(t)
+	f.collection("a", createdAt)
+	f.track("t1")
+	f.exec(`PRAGMA ignore_check_constraints = ON`)
+	f.exec(`INSERT INTO collection_tracks(track_id,collection_id,position,added_at) VALUES ('t1','a',-1,1)`)
+	_, err := f.repo.ListMemberships(f.ctx, "a")
+	require.ErrorContains(t, err, "invalid membership position")
+}
