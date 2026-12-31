@@ -72,6 +72,23 @@ func TestTrackAudioUploadHappyFlow(t *testing.T) {
 		public := client.Get(*view.DisplayCoverURL, nil)
 		require.Equal(t, http.StatusOK, public.StatusCode)
 		require.NotEmpty(t, apptest.ReadNetworkBody(t, public))
+
+		own := apptest.DecodeNetworkSuccess[audioUploadData](t, client.JSON(http.MethodPost, "/api/v1/tracks/"+created.ID+"/cover/uploads", map[string]string{"filename": "own.webp"}, http.StatusCreated))
+		ownPut := client.Put(own.UploadURL, testkit.CoverWebPBytes(t))
+		require.Equal(t, http.StatusCreated, ownPut.StatusCode, apptest.ReadNetworkBody(t, ownPut))
+		ownView := apptest.DecodeNetworkSuccess[struct {
+			CoverURL        *string `json:"cover_url"`
+			DisplayCoverURL *string `json:"display_cover_url"`
+		}](t, client.JSON(http.MethodPost, "/api/v1/tracks/"+created.ID+"/cover/uploads/"+own.FileID+"/confirm", nil, http.StatusOK))
+		require.NotNil(t, ownView.CoverURL)
+		require.Equal(t, ownView.CoverURL, ownView.DisplayCoverURL)
+		require.NotEqual(t, view.DisplayCoverURL, ownView.DisplayCoverURL)
+		removed := client.JSON(http.MethodDelete, "/api/v1/tracks/"+created.ID+"/cover", nil, http.StatusNoContent)
+		require.NoError(t, removed.Body.Close())
+		after := apptest.DecodeNetworkSuccess[struct {
+			DisplayCoverURL *string `json:"display_cover_url"`
+		}](t, client.JSON(http.MethodGet, "/api/v1/tracks/"+created.ID, nil, http.StatusOK))
+		require.Equal(t, view.DisplayCoverURL, after.DisplayCoverURL)
 	})
 }
 

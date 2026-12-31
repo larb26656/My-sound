@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/track/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/track/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
@@ -68,7 +68,7 @@ func TestUpdateMetadata(t *testing.T) {
 
 		// Act
 		fileID := "file-1"
-		stateTrack.AudioFileID, stateTrack.DurationSeconds, stateTrack.State, stateTrack.UpdatedAt = &fileID, 17, domain.Ready, now
+		stateTrack.AudioFileID, stateTrack.DurationSeconds, stateTrack.State, stateTrack.UpdatedAt = &fileID, 17, model.Ready, now
 		require.NoError(t, repo.UpdateState(ctx, stateTrack))
 		metadataTrack.Title, metadataTrack.Artist, metadataTrack.UpdatedAt = "updated", "new artist", now.Add(time.Hour)
 		require.NoError(t, repo.UpdateMetadata(ctx, metadataTrack))
@@ -76,7 +76,7 @@ func TestUpdateMetadata(t *testing.T) {
 
 		// Assert
 		require.NoError(t, err)
-		require.Equal(t, domain.Ready, got.State)
+		require.Equal(t, model.Ready, got.State)
 		require.Equal(t, "updated", got.Title)
 		require.Equal(t, "new artist", got.Artist)
 		require.Equal(t, now.Add(time.Hour), got.UpdatedAt)
@@ -146,7 +146,7 @@ func TestListTracksWithTiedCreationTimes(t *testing.T) {
 	repo := NewRepository(testkit.NewDatabase(t))
 	now := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
 	for _, id := range []string{"c", "a", "b"} {
-		track := &domain.Track{ID: id, Title: "title", Artist: "artist", AudioKey: "audio", DurationSeconds: 1, State: domain.Draft, CreatedAt: now, UpdatedAt: now}
+		track := &model.Track{ID: id, Title: "title", Artist: "artist", AudioKey: "audio", DurationSeconds: 1, State: model.Draft, CreatedAt: now, UpdatedAt: now}
 		require.NoError(t, repo.Create(ctx, track))
 	}
 	// Act
@@ -159,8 +159,8 @@ func TestListTracksWithTiedCreationTimes(t *testing.T) {
 	require.Equal(t, []string{"b", "c"}, []string{second[0].ID, second[1].ID})
 }
 
-func newTestTrack(title, artist string, cover *string, audio string, duration int, now time.Time) *domain.Track {
-	return &domain.Track{ID: uuid.NewString(), Title: title, Artist: artist, CoverKey: cover, AudioKey: audio, DurationSeconds: duration, State: domain.Draft, CreatedAt: now.UTC(), UpdatedAt: now.UTC()}
+func newTestTrack(title, artist string, cover *string, audio string, duration int, now time.Time) *model.Track {
+	return &model.Track{ID: uuid.NewString(), Title: title, Artist: artist, CoverKey: cover, AudioKey: audio, DurationSeconds: duration, State: model.Draft, CreatedAt: now.UTC(), UpdatedAt: now.UTC()}
 }
 
 func TestRejectInvalidPersistedTrack(t *testing.T) {
@@ -189,16 +189,16 @@ func ptr(value string) *string { return &value }
 func TestScanRejectsInvalidState(t *testing.T) {
 	for _, tc := range []struct {
 		name, id string
-		state    domain.State
+		state    model.State
 		audio    *string
 		duration int
 	}{
-		{name: "blank ID", id: " ", state: domain.Draft},
+		{name: "blank ID", id: " ", state: model.Draft},
 		{name: "unknown state", id: "id", state: "unknown"},
-		{name: "ready with blank audio ID", id: "id", state: domain.Ready, audio: ptr(" ")},
+		{name: "ready with blank audio ID", id: "id", state: model.Ready, audio: ptr(" ")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			scanned := TrackScan{Stored: domain.Track{ID: tc.id}, State: tc.state, Duration: tc.duration}
+			scanned := TrackScan{Stored: model.Track{ID: tc.id}, State: tc.state, Duration: tc.duration}
 			if tc.audio != nil {
 				scanned.AudioFile.Valid = true
 				scanned.AudioFile.String = *tc.audio

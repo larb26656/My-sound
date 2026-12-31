@@ -8,7 +8,7 @@ import (
 
 	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
 	filemocks "github.com/larb26656/My-sound/backend/internal/modules/file/api/mocks"
-	"github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/track/model"
 	repomocks "github.com/larb26656/My-sound/backend/internal/modules/library/track/repository/mocks"
 	txmocks "github.com/larb26656/My-sound/backend/internal/platform/database/mocks"
 	"github.com/stretchr/testify/require"
@@ -36,7 +36,7 @@ func TestConfirmCoverOwnershipAndReplacement(t *testing.T) {
 			files := filemocks.NewMockFiles(ctrl)
 			tx := txmocks.NewMockTransactor(ctrl)
 			tx.EXPECT().WithinTransaction(ctx, gomock.Any()).DoAndReturn(func(ctx context.Context, f func(context.Context) error) error { return f(ctx) })
-			track := &domain.Track{ID: "track", State: domain.Draft}
+			track := &model.Track{ID: "track", State: model.Draft}
 			if tc.old != "" {
 				track.CoverFileID = &tc.old
 			}
@@ -46,7 +46,7 @@ func TestConfirmCoverOwnershipAndReplacement(t *testing.T) {
 				files.EXPECT().Confirm(ctx, "file").Return(fileapi.Confirmation{}, nil)
 			}
 			if tc.wantSave {
-				repo.EXPECT().UpdateCover(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, saved *domain.Track) error {
+				repo.EXPECT().UpdateCover(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, saved *model.Track) error {
 					require.Equal(t, "file", *saved.CoverFileID)
 					require.Nil(t, saved.CoverKey)
 					return tc.saveError

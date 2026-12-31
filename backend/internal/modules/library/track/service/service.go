@@ -11,7 +11,7 @@ import (
 	libraryrepo "github.com/larb26656/My-sound/backend/internal/modules/library/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/track/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/track/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/platform/cursor"
@@ -31,7 +31,7 @@ func New(repo repository.Repository, views libraryrepo.TrackViews) *Service {
 	return &Service{repo: repo, views: views, now: time.Now}
 }
 
-func (s *Service) Create(ctx context.Context, input CreateTrackInput) (*domain.Track, error) {
+func (s *Service) Create(ctx context.Context, input CreateTrackInput) (*model.Track, error) {
 	if err := validateMetadata(input.Title, input.Artist); err != nil {
 		return nil, err
 	}
@@ -40,14 +40,14 @@ func (s *Service) Create(ctx context.Context, input CreateTrackInput) (*domain.T
 		return nil, apperr.InvalidInput.New("Duration must not be negative")
 	}
 	now := s.now().UTC()
-	track := &domain.Track{ID: uuid.NewString(), Title: input.Title, Artist: input.Artist, CoverKey: cloneString(input.CoverKey), AudioKey: input.AudioKey, DurationSeconds: input.DurationSeconds, State: domain.Draft, CreatedAt: now, UpdatedAt: now}
+	track := &model.Track{ID: uuid.NewString(), Title: input.Title, Artist: input.Artist, CoverKey: cloneString(input.CoverKey), AudioKey: input.AudioKey, DurationSeconds: input.DurationSeconds, State: model.Draft, CreatedAt: now, UpdatedAt: now}
 	if err := s.repo.Create(ctx, track); err != nil {
 		return nil, fmt.Errorf("create track: %w", err)
 	}
 	return track, nil
 }
 
-func (s *Service) GetByID(ctx context.Context, id string) (*domain.Track, error) {
+func (s *Service) GetByID(ctx context.Context, id string) (*model.Track, error) {
 	track, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("get track: %w", err)
@@ -55,7 +55,7 @@ func (s *Service) GetByID(ctx context.Context, id string) (*domain.Track, error)
 	return track, nil
 }
 
-func (s *Service) EditMetadata(ctx context.Context, id string, input EditMetadataInput) (*domain.Track, error) {
+func (s *Service) EditMetadata(ctx context.Context, id string, input EditMetadataInput) (*model.Track, error) {
 	if err := validateMetadata(input.Title, input.Artist); err != nil {
 		return nil, err
 	}
@@ -120,7 +120,7 @@ func (s *Service) GetAudioURL(ctx context.Context, id string) (fileapi.ReadURL, 
 	if err != nil {
 		return fileapi.ReadURL{}, fmt.Errorf("load track for audio: %w", err)
 	}
-	if track.State != domain.Ready || track.AudioFileID == nil {
+	if track.State != model.Ready || track.AudioFileID == nil {
 		return fileapi.ReadURL{}, apperr.ResourceNotFound.New("Track audio not found")
 	}
 	read, err := s.files.GetReadURL(ctx, fileapi.GetReadURLInput{FileID: *track.AudioFileID})
@@ -130,14 +130,14 @@ func (s *Service) GetAudioURL(ctx context.Context, id string) (fileapi.ReadURL, 
 	return read, nil
 }
 
-func (s *Service) ConfirmAudioUpload(ctx context.Context, id, fileID string) (*domain.Track, error) {
+func (s *Service) ConfirmAudioUpload(ctx context.Context, id, fileID string) (*model.Track, error) {
 	return confirmed(s.confirmAudioUpload(ctx, id, fileID))
 }
 
 // confirmAudioUpload returns a rejection reason separately so that an enclosing
 // transaction can commit the rejection.
-func (s *Service) confirmAudioUpload(ctx context.Context, id, fileID string) (*domain.Track, string, error) {
-	var track *domain.Track
+func (s *Service) confirmAudioUpload(ctx context.Context, id, fileID string) (*model.Track, string, error) {
+	var track *model.Track
 	var rejection string
 	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
 		var err error
@@ -176,7 +176,7 @@ func (s *Service) confirmAudioUpload(ctx context.Context, id, fileID string) (*d
 		if strings.TrimSpace(fileID) == "" || duration < 0 {
 			return fmt.Errorf("invalid audio details")
 		}
-		track.AudioFileID, track.DurationSeconds, track.State, track.UpdatedAt = &fileID, duration, domain.Ready, s.now().UTC()
+		track.AudioFileID, track.DurationSeconds, track.State, track.UpdatedAt = &fileID, duration, model.Ready, s.now().UTC()
 		return s.repo.UpdateState(ctx, track)
 	})
 	if err != nil {
@@ -186,19 +186,19 @@ func (s *Service) confirmAudioUpload(ctx context.Context, id, fileID string) (*d
 }
 
 // List returns tracks newest first, using ID to break creation-time ties.
-func (s *Service) List(ctx context.Context, token string, pageSize int) ([]*domain.Track, string, error) {
+func (s *Service) List(ctx context.Context, token string, pageSize int) ([]*model.Track, string, error) {
 	return cursor.Paginate(token, pageSize,
-		func(position *repository.TrackListCursor, limit int) ([]*domain.Track, error) {
+		func(position *repository.TrackListCursor, limit int) ([]*model.Track, error) {
 			return s.repo.List(ctx, position, limit)
 		},
-		func(track *domain.Track) repository.TrackListCursor {
+		func(track *model.Track) repository.TrackListCursor {
 			return repository.TrackListCursor{CreatedAt: track.CreatedAt.UnixNano(), ID: track.ID}
 		},
 	)
 }
 
 // confirmed reports a committed File rejection as invalid input.
-func confirmed(track *domain.Track, rejection string, err error) (*domain.Track, error) {
+func confirmed(track *model.Track, rejection string, err error) (*model.Track, error) {
 	if err != nil {
 		return nil, err
 	}

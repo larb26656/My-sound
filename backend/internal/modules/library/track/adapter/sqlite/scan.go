@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/track/model"
 )
 
 const trackColumns = `id, title, artist, cover_key, audio_key, duration_seconds, state, created_at, updated_at, audio_file_id, cover_file_id`
@@ -15,8 +15,8 @@ type rowScanner interface{ Scan(dest ...any) error }
 
 // TrackScan holds the nullable Track columns read from SQLite.
 type TrackScan struct {
-	Stored    domain.Track
-	State     domain.State
+	Stored    model.Track
+	State     model.State
 	Cover     sql.NullString
 	AudioFile sql.NullString
 	CoverFile sql.NullString
@@ -34,7 +34,7 @@ func (s *TrackScan) Dest() []any {
 }
 
 // RestoreTrack rebuilds a Track from scanned SQLite columns.
-func (s *TrackScan) RestoreTrack() (*domain.Track, error) {
+func (s *TrackScan) RestoreTrack() (*model.Track, error) {
 	if s.AudioFile.Valid {
 		fileID := s.AudioFile.String
 		s.Stored.AudioFileID = &fileID
@@ -58,11 +58,11 @@ func (s *TrackScan) RestoreTrack() (*domain.Track, error) {
 		return nil, fmt.Errorf("restore track: invalid track duration")
 	}
 	switch t.State {
-	case domain.Draft:
+	case model.Draft:
 		if t.AudioFileID != nil {
 			return nil, fmt.Errorf("restore track: draft track has an audio file")
 		}
-	case domain.Ready:
+	case model.Ready:
 		if t.AudioFileID == nil || strings.TrimSpace(*t.AudioFileID) == "" {
 			return nil, fmt.Errorf("restore track: ready track has no audio file")
 		}
@@ -72,7 +72,7 @@ func (s *TrackScan) RestoreTrack() (*domain.Track, error) {
 	return &t, nil
 }
 
-func scanTrack(row rowScanner) (*domain.Track, error) {
+func scanTrack(row rowScanner) (*model.Track, error) {
 	var scanned TrackScan
 	if err := row.Scan(scanned.Dest()...); err != nil {
 		return nil, err

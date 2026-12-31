@@ -2495,7 +2495,7 @@ export interface components {
         /** @enum {string} */
         "github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type": "album" | "show";
         /** @enum {string} */
-        "github_com_larb26656_My-sound_backend_internal_modules_library_track_domain.State": "draft" | "ready";
+        "github_com_larb26656_My-sound_backend_internal_modules_library_track_model.State": "draft" | "ready";
         "github_com_larb26656_My-sound_backend_internal_platform_http.ErrorBody": {
             code?: string;
             detail?: unknown;
@@ -2720,7 +2720,7 @@ export interface components {
             display_cover_url?: string | null;
             duration_seconds?: number;
             id?: string;
-            state?: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_library_track_domain.State"];
+            state?: components["schemas"]["github_com_larb26656_My-sound_backend_internal_modules_library_track_model.State"];
             title?: string;
             updated_at?: string;
         };

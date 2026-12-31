@@ -11,7 +11,7 @@ import (
 	collectiondomain "github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/repository"
 	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/sqlite"
-	trackdomain "github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
+	trackmodel "github.com/larb26656/My-sound/backend/internal/modules/library/track/model"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
@@ -40,18 +40,18 @@ func newViewFixture(t *testing.T) viewFixture {
 	}
 }
 
-func (f viewFixture) track(title string, createdAt time.Time) *trackdomain.Track {
+func (f viewFixture) track(title string, createdAt time.Time) *trackmodel.Track {
 	f.t.Helper()
-	track := &trackdomain.Track{ID: uuid.NewString(), Title: title, Artist: "Artist", AudioKey: title, State: trackdomain.Draft, CreatedAt: createdAt, UpdatedAt: createdAt}
+	track := &trackmodel.Track{ID: uuid.NewString(), Title: title, Artist: "Artist", AudioKey: title, State: trackmodel.Draft, CreatedAt: createdAt, UpdatedAt: createdAt}
 	require.NoError(f.t, f.tracks.Create(f.ctx, track))
 	return track
 }
 
-func (f viewFixture) trackWithID(id, title string, createdAt time.Time) *trackdomain.Track {
+func (f viewFixture) trackWithID(id, title string, createdAt time.Time) *trackmodel.Track {
 	f.t.Helper()
-	track := &trackdomain.Track{
+	track := &trackmodel.Track{
 		ID: id, Title: title, Artist: "Artist", AudioKey: title, DurationSeconds: 0,
-		State: trackdomain.Draft, CreatedAt: createdAt, UpdatedAt: createdAt,
+		State: trackmodel.Draft, CreatedAt: createdAt, UpdatedAt: createdAt,
 	}
 	require.NoError(f.t, f.tracks.Create(f.ctx, track))
 	return track
@@ -72,7 +72,7 @@ func (f viewFixture) collection(name, coverFileID string) *collectiondomain.Coll
 	return collection
 }
 
-func (f viewFixture) member(collection *collectiondomain.Collection, track *trackdomain.Track) {
+func (f viewFixture) member(collection *collectiondomain.Collection, track *trackmodel.Track) {
 	f.t.Helper()
 	membership, err := collectiondomain.RestoreMembership(collectiondomain.StoredMembership{
 		TrackID: track.ID, CollectionID: collection.ID(), Position: 0, AddedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),

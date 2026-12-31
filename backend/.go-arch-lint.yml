@@ -14,6 +14,7 @@ components:
   api: { in: 'modules/**/api/**' }
   domain: { in: 'modules/**/domain/**' }
   radio_model: { in: 'modules/radio/model/**' }
+  track_model: { in: 'modules/library/track/model/**' }
   repository: { in: 'modules/**/repository/**' }
   service: { in: 'modules/**/service/**' }
   adapter: { in: 'modules/**/adapter/**' }
@@ -30,12 +31,14 @@ deps:
     mayDependOn: [domain, platform]
   radio_model:
     mayDependOn: [radio_model]
+  track_model:
+    mayDependOn: [track_model]
   repository:
-    mayDependOn: [repository, domain, radio_model, platform]
+    mayDependOn: [repository, domain, radio_model, track_model, platform]
   service:
-    mayDependOn: [service, api, domain, radio_model, repository, platform]
+    mayDependOn: [service, api, domain, radio_model, track_model, repository, platform]
   adapter:
-    mayDependOn: [adapter, api, domain, radio_model, repository, service, platform]
+    mayDependOn: [adapter, api, domain, radio_model, track_model, repository, service, platform]
   bootstrap:
     anyProjectDeps: true
   testkit:

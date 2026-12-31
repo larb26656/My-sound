@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	domain "github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
+	model "github.com/larb26656/My-sound/backend/internal/modules/library/track/model"
 	repository "github.com/larb26656/My-sound/backend/internal/modules/library/track/repository"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -43,7 +43,7 @@ func (m *MockRepository) EXPECT() *MockRepositoryMockRecorder {
 }
 
 // Create mocks base method.
-func (m *MockRepository) Create(ctx context.Context, track *domain.Track) error {
+func (m *MockRepository) Create(ctx context.Context, track *model.Track) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Create", ctx, track)
 	ret0, _ := ret[0].(error)
@@ -71,10 +71,10 @@ func (mr *MockRepositoryMockRecorder) Delete(ctx, id any) *gomock.Call {
 }
 
 // GetByID mocks base method.
-func (m *MockRepository) GetByID(ctx context.Context, id string) (*domain.Track, error) {
+func (m *MockRepository) GetByID(ctx context.Context, id string) (*model.Track, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetByID", ctx, id)
-	ret0, _ := ret[0].(*domain.Track)
+	ret0, _ := ret[0].(*model.Track)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -86,10 +86,10 @@ func (mr *MockRepositoryMockRecorder) GetByID(ctx, id any) *gomock.Call {
 }
 
 // List mocks base method.
-func (m *MockRepository) List(ctx context.Context, position *repository.TrackListCursor, limit int) ([]*domain.Track, error) {
+func (m *MockRepository) List(ctx context.Context, position *repository.TrackListCursor, limit int) ([]*model.Track, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "List", ctx, position, limit)
-	ret0, _ := ret[0].([]*domain.Track)
+	ret0, _ := ret[0].([]*model.Track)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -101,10 +101,10 @@ func (mr *MockRepositoryMockRecorder) List(ctx, position, limit any) *gomock.Cal
 }
 
 // ListByIDs mocks base method.
-func (m *MockRepository) ListByIDs(ctx context.Context, ids []string) ([]*domain.Track, error) {
+func (m *MockRepository) ListByIDs(ctx context.Context, ids []string) ([]*model.Track, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ListByIDs", ctx, ids)
-	ret0, _ := ret[0].([]*domain.Track)
+	ret0, _ := ret[0].([]*model.Track)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -116,7 +116,7 @@ func (mr *MockRepositoryMockRecorder) ListByIDs(ctx, ids any) *gomock.Call {
 }
 
 // UpdateCover mocks base method.
-func (m *MockRepository) UpdateCover(ctx context.Context, track *domain.Track) error {
+func (m *MockRepository) UpdateCover(ctx context.Context, track *model.Track) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateCover", ctx, track)
 	ret0, _ := ret[0].(error)
@@ -130,7 +130,7 @@ func (mr *MockRepositoryMockRecorder) UpdateCover(ctx, track any) *gomock.Call {
 }
 
 // UpdateMetadata mocks base method.
-func (m *MockRepository) UpdateMetadata(ctx context.Context, track *domain.Track) error {
+func (m *MockRepository) UpdateMetadata(ctx context.Context, track *model.Track) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateMetadata", ctx, track)
 	ret0, _ := ret[0].(error)
@@ -144,7 +144,7 @@ func (mr *MockRepositoryMockRecorder) UpdateMetadata(ctx, track any) *gomock.Cal
 }
 
 // UpdateState mocks base method.
-func (m *MockRepository) UpdateState(ctx context.Context, track *domain.Track) error {
+func (m *MockRepository) UpdateState(ctx context.Context, track *model.Track) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateState", ctx, track)
 	ret0, _ := ret[0].(error)

@@ -1,7 +1,7 @@
 package repository
 
 import (
-	trackdomain "github.com/larb26656/My-sound/backend/internal/modules/library/track/domain"
+	trackmodel "github.com/larb26656/My-sound/backend/internal/modules/library/track/model"
 )
 
 // TrackCollection is the Collection a combined Track view belongs to.
@@ -14,7 +14,7 @@ type TrackCollection struct {
 
 // TrackView is a Track together with its Collection, if any.
 type TrackView struct {
-	Track *trackdomain.Track
+	Track *trackmodel.Track
 	// Collection is nil when the Track belongs to no Collection.
 	Collection *TrackCollection
 }
