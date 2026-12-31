@@ -3,6 +3,7 @@ import { AdaptiveMenu } from "#/components/AdaptiveMenu";
 import { AlbumArt } from "#/components/AlbumArt";
 import { Button } from "#/components/ui/button";
 import type { RadioStation } from "#/lib/api/radio";
+import { RadioStationRowSkeleton } from "./RadioStationRow.Skeleton";
 
 type RadioStationRowProps = {
 	station: RadioStation;
@@ -68,3 +69,5 @@ export function RadioStationRow(props: RadioStationRowProps) {
 		</li>
 	);
 }
+
+RadioStationRow.Skeleton = RadioStationRowSkeleton;

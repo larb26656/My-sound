@@ -67,11 +67,25 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
 
 	if (playlistQuery.isPending) {
 		return (
-			<p className="p-6 text-sm text-muted-foreground">Loading playlist...</p>
+			<>
+				<AppBar
+					title="Playlist"
+					persistent
+					left={<AppBarBackButton to="/playlists" />}
+				/>
+				<PageContainer className="py-6">
+					<div>
+						<output className="sr-only">Loading playlist...</output>
+						<div aria-hidden="true">
+							<PlaylistDetail.Skeleton />
+						</div>
+					</div>
+				</PageContainer>
+			</>
 		);
 	}
 
-	if (playlistQuery.isError || !playlistQuery.data) {
+	if (!playlistQuery.data) {
 		return (
 			<>
 				<AppBar

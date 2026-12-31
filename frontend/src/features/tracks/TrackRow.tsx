@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AlbumArt } from "#/components/AlbumArt";
 import type { Track } from "#/lib/api/tracks";
+import { TrackRowSkeleton } from "./TrackRow.Skeleton";
 
 export function TrackRow({
 	track,
@@ -31,3 +32,5 @@ export function TrackRow({
 		</li>
 	);
 }
+
+TrackRow.Skeleton = TrackRowSkeleton;

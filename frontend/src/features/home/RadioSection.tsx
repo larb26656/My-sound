@@ -38,9 +38,14 @@ export function RadioSection({
 				}
 			/>
 			{isPending ? (
-				<p className="text-sm text-muted-foreground">
-					Loading radio stations...
-				</p>
+				<div>
+					<output className="sr-only">Loading radio stations...</output>
+					<ul aria-hidden="true" className="space-y-2">
+						{["one", "two", "three", "four"].map((i) => (
+							<RadioStationRow.Skeleton key={i} playOnly />
+						))}
+					</ul>
+				</div>
 			) : isError ? (
 				<ErrorState
 					size="compact"

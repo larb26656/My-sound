@@ -16,6 +16,7 @@ import {
 	DialogTitle,
 } from "#/components/ui/dialog";
 import { LibraryPanel } from "#/features/library/LibraryPanel";
+import { TrackRow } from "#/features/tracks/TrackRow";
 import { useDeleteTrack, useEditTrack, useTracks } from "#/hooks/queries";
 import type { Track } from "#/lib/api/tracks";
 import { usePlayerStore } from "#/stores/player";
@@ -54,9 +55,14 @@ export function TracksPage({ libraryTabs }: { libraryTabs?: ReactNode } = {}) {
 			<LibraryPanel value="tracks" enabled={!!libraryTabs}>
 				<PageContainer>
 					{query.isPending ? (
-						<output className="block text-sm text-muted-foreground">
-							Loading tracks...
-						</output>
+						<div>
+							<output className="sr-only">Loading tracks...</output>
+							<ul aria-hidden="true" className="space-y-2">
+								{["one", "two", "three", "four", "five", "six"].map((i) => (
+									<TrackRow.Skeleton key={i} />
+								))}
+							</ul>
+						</div>
 					) : query.isError && !query.data ? (
 						<ErrorState
 							error={query.error}

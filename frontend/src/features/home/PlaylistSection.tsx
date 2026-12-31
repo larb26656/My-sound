@@ -42,7 +42,14 @@ export function PlaylistSection({
 				}
 			/>
 			{isPending ? (
-				<p className="text-sm text-muted-foreground">Loading playlists...</p>
+				<div>
+					<output className="sr-only">Loading playlists...</output>
+					<ul aria-hidden="true" className="space-y-2">
+						{["one", "two", "three", "four"].map((i) => (
+							<PlaylistRow.Skeleton key={i} />
+						))}
+					</ul>
+				</div>
 			) : isError ? (
 				<ErrorState
 					size="compact"

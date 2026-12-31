@@ -61,3 +61,11 @@ export const PlayStation: Story = {
 		await expect(action).toHaveBeenCalledWith(station);
 	},
 };
+
+export const Loading: Story = {
+	render: () => (
+		<ul>
+			<RadioStationRow.Skeleton />
+		</ul>
+	),
+};

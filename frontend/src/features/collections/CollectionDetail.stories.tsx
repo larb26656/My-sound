@@ -29,3 +29,5 @@ export const ShowWithoutDescription: Story = {
 		<CollectionDetail collection={{ ...show, description: null }} />
 	),
 };
+
+export const Loading: Story = { render: () => <CollectionDetail.Skeleton /> };

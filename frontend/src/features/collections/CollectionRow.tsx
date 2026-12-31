@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { Collection } from "#/lib/api/collections";
 import { CollectionArt } from "./CollectionArt";
+import { CollectionRowSkeleton } from "./CollectionRow.Skeleton";
 import { collectionTypeInfo } from "./collection-types";
 
 export function CollectionRow({ collection }: { collection: Collection }) {
@@ -25,3 +26,5 @@ export function CollectionRow({ collection }: { collection: Collection }) {
 		</li>
 	);
 }
+
+CollectionRow.Skeleton = CollectionRowSkeleton;

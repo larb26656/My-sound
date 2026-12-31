@@ -54,7 +54,14 @@ export function CollectionSection({
 				}
 			/>
 			{isPending ? (
-				<p className="text-sm text-muted-foreground">Loading collections...</p>
+				<div>
+					<output className="sr-only">Loading collections...</output>
+					<ul aria-hidden="true" className="space-y-2">
+						{["one", "two", "three", "four"].map((i) => (
+							<CollectionRow.Skeleton key={i} />
+						))}
+					</ul>
+				</div>
 			) : isError ? (
 				<ErrorState
 					size="compact"

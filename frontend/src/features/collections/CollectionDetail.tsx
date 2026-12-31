@@ -3,6 +3,7 @@ import { SectionHeader } from "#/components/SectionHeader";
 import { Badge } from "#/components/ui/badge";
 import type { Collection } from "#/lib/api/collections";
 import { CollectionArt } from "./CollectionArt";
+import { CollectionDetailSkeleton } from "./CollectionDetail.Skeleton";
 import { collectionTypeInfo } from "./collection-types";
 
 export function CollectionDetail({
@@ -46,3 +47,5 @@ export function CollectionDetail({
 		</div>
 	);
 }
+
+CollectionDetail.Skeleton = CollectionDetailSkeleton;

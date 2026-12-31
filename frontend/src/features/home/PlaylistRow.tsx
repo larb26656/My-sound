@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { AlbumArt } from "#/components/AlbumArt";
 import type { components } from "#/lib/api/schema";
+import { PlaylistRowSkeleton } from "./PlaylistRow.Skeleton";
 
 type Playlist =
 	components["schemas"]["internal_modules_playlist_adapter_http.playlistResponse"];
@@ -35,3 +36,5 @@ export function PlaylistRow({ playlist }: { playlist: Playlist }) {
 		</li>
 	);
 }
+
+PlaylistRow.Skeleton = PlaylistRowSkeleton;

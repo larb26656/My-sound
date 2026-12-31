@@ -46,3 +46,5 @@ export const Select: Story = {
 		await expect(action).toHaveBeenCalledWith(track);
 	},
 };
+
+export const Loading: Story = { render: () => <SoundCard.Skeleton /> };

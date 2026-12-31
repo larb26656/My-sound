@@ -29,3 +29,11 @@ export const AlbumAndShow: Story = {
 		</ul>
 	),
 };
+
+export const Loading: Story = {
+	render: () => (
+		<ul>
+			<CollectionRow.Skeleton />
+		</ul>
+	),
+};

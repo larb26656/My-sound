@@ -7,6 +7,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "#/components/ui/dialog";
+import { PlaylistRow } from "#/features/home/PlaylistRow";
 import {
 	useAddTrackToPlaylist,
 	usePlaylists,
@@ -43,10 +44,15 @@ export function AddTrackToPlaylistDialog({
 				</DialogHeader>
 				<div className="max-h-72 space-y-1 overflow-y-auto">
 					{playlistsQuery.isPending ? (
-						<p className="p-3 text-sm text-muted-foreground">
-							Loading playlists...
-						</p>
-					) : playlistsQuery.isError ? (
+						<div>
+							<output className="sr-only">Loading playlists...</output>
+							<ul aria-hidden="true" className="space-y-2 p-3">
+								{["one", "two", "three", "four"].map((i) => (
+									<PlaylistRow.Skeleton key={i} />
+								))}
+							</ul>
+						</div>
+					) : !playlistsQuery.data ? (
 						<ErrorState
 							size="compact"
 							error={playlistsQuery.error}

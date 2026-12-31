@@ -42,7 +42,17 @@ export function RecentSoundsSection({
 				}
 			/>
 			{isPending ? (
-				<p className="text-sm text-muted-foreground">Loading sounds...</p>
+				<div>
+					<output className="sr-only">Loading sounds...</output>
+					<div
+						aria-hidden="true"
+						className="-mx-4 flex gap-4 overflow-hidden px-4 pb-2 sm:-mx-6 sm:px-6 md:mx-0 md:px-0"
+					>
+						{["one", "two", "three", "four"].map((i) => (
+							<SoundCard.Skeleton key={i} />
+						))}
+					</div>
+				</div>
 			) : isError ? (
 				<ErrorState
 					size="compact"

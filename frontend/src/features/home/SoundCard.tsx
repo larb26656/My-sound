@@ -1,5 +1,6 @@
 import { AlbumArt } from "#/components/AlbumArt";
 import type { Track } from "#/lib/api/tracks";
+import { SoundCardSkeleton } from "./SoundCard.Skeleton";
 
 type SoundCardProps = {
 	sound: Track;
@@ -26,3 +27,5 @@ export function SoundCard({ sound, onSelect }: SoundCardProps) {
 		</button>
 	);
 }
+
+SoundCard.Skeleton = SoundCardSkeleton;

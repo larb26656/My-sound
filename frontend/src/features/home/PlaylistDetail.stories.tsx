@@ -61,3 +61,5 @@ export const PlaybackControls: Story = {
 		await expect(action).toHaveBeenCalledWith(track);
 	},
 };
+
+export const Loading: Story = { render: () => <PlaylistDetail.Skeleton /> };
