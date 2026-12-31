@@ -11,7 +11,7 @@ import (
 	librarysqlite "github.com/larb26656/My-sound/backend/internal/modules/library/adapter/sqlite"
 	collectionmcp "github.com/larb26656/My-sound/backend/internal/modules/library/collection/adapter/mcp"
 	collectionsqlite "github.com/larb26656/My-sound/backend/internal/modules/library/collection/adapter/sqlite"
-	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/model"
 	collectionsvc "github.com/larb26656/My-sound/backend/internal/modules/library/collection/service"
 	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/sqlite"
 	tracksvc "github.com/larb26656/My-sound/backend/internal/modules/library/track/service"
@@ -64,9 +64,9 @@ func (f collectionMCPFixture) collection(name string) string {
 
 func (f collectionMCPFixture) collectionOfType(name, kind string) string {
 	f.t.Helper()
-	created, err := f.svc.Create(context.Background(), collectionsvc.CreateCollectionInput{Name: name, Type: domain.Type(kind)})
+	created, err := f.svc.Create(context.Background(), collectionsvc.CreateCollectionInput{Name: name, Type: model.Type(kind)})
 	require.NoError(f.t, err)
-	return created.ID()
+	return created.ID
 }
 
 func (f collectionMCPFixture) track(title string) string {

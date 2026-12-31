@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
-	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/model"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
 
@@ -39,8 +39,8 @@ func (s *Service) StartCoverUpload(ctx context.Context, id, name string) (fileap
 
 // ConfirmCoverUpload attaches an uploaded File as the Collection's cover and
 // deletes the cover it replaces.
-func (s *Service) ConfirmCoverUpload(ctx context.Context, id, fileID string) (*domain.Collection, error) {
-	var collection *domain.Collection
+func (s *Service) ConfirmCoverUpload(ctx context.Context, id, fileID string) (*model.Collection, error) {
+	var collection *model.Collection
 	var rejection string
 	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
 		var err error
@@ -64,7 +64,7 @@ func (s *Service) ConfirmCoverUpload(ctx context.Context, id, fileID string) (*d
 			rejection = result.RejectionReason
 			return nil
 		}
-		if current := collection.CoverFileID(); current != nil && *current == fileID {
+		if current := collection.CoverFileID; current != nil && *current == fileID {
 			return nil
 		}
 		return s.replaceCover(ctx, collection, &fileID)
@@ -102,9 +102,10 @@ func (s *Service) RemoveCover(ctx context.Context, id string) error {
 	return nil
 }
 
-func (s *Service) replaceCover(ctx context.Context, collection *domain.Collection, fileID *string) error {
-	previous := collection.CoverFileID()
-	collection.SetCover(fileID, s.now())
+func (s *Service) replaceCover(ctx context.Context, collection *model.Collection, fileID *string) error {
+	previous := collection.CoverFileID
+	collection.CoverFileID = cloneString(fileID)
+	collection.UpdatedAt = s.now().UTC()
 	if err := s.repo.UpdateCover(ctx, collection); err != nil {
 		return err
 	}

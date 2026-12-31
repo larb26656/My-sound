@@ -66,4 +66,30 @@ func TestTrackUploadOverMCP(t *testing.T) {
 	result := call("confirm_track_audio_upload", map[string]string{"track_id": id, "file_id": upload["file_id"].(string)})
 	require.Equal(t, "ready", result["state"])
 	require.Equal(t, "1", result["duration_seconds"].(json.Number).String())
+	// Collections are created over HTTP; membership is managed through MCP.
+	create := func(name string) string {
+		t.Helper()
+		req, err := http.NewRequest(http.MethodPost, server.URL+"/api/v1/collections", bytes.NewBufferString(`{"name":"`+name+`","type":"album"}`))
+		require.NoError(t, err)
+		req.Header.Set("Authorization", "Bearer "+app.Config.APIKey)
+		req.Header.Set("Content-Type", "application/json")
+		response, err := http.DefaultClient.Do(req)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusCreated, response.StatusCode)
+		data := apptest.DecodeNetworkSuccess[struct {
+			ID string `json:"id"`
+		}](t, response)
+		return data.ID
+	}
+	first, second := create("First"), create("Second")
+	added := call("add_track_to_collection", map[string]string{"collection_id": first, "track_id": id})
+	require.Equal(t, true, added["added"])
+	conflict, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "add_track_to_collection", Arguments: map[string]string{"collection_id": second, "track_id": id}})
+	require.NoError(t, err)
+	require.True(t, conflict.IsError)
+	moved := call("add_track_to_collection", map[string]string{"collection_id": second, "track_id": id, "move_from_collection_id": first})
+	require.Equal(t, second, moved["collection_id"])
+	listed, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "list_collections", Arguments: map[string]string{}})
+	require.NoError(t, err)
+	require.False(t, listed.IsError)
 }

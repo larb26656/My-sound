@@ -3,30 +3,30 @@ package http
 import (
 	"time"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/service"
 )
 
 type collectionResponse struct {
-	ID          string      `json:"id" binding:"required"`
-	Name        string      `json:"name" binding:"required"`
-	Description *string     `json:"description" binding:"required" extensions:"x-nullable"`
-	Type        domain.Type `json:"type" binding:"required"`
-	CoverURL    *string     `json:"cover_url" binding:"required" extensions:"x-nullable"`
-	CreatedAt   time.Time   `json:"created_at" binding:"required"`
-	UpdatedAt   time.Time   `json:"updated_at" binding:"required"`
+	ID          string     `json:"id" binding:"required"`
+	Name        string     `json:"name" binding:"required"`
+	Description *string    `json:"description" binding:"required" extensions:"x-nullable"`
+	Type        model.Type `json:"type" binding:"required"`
+	CoverURL    *string    `json:"cover_url" binding:"required" extensions:"x-nullable"`
+	CreatedAt   time.Time  `json:"created_at" binding:"required"`
+	UpdatedAt   time.Time  `json:"updated_at" binding:"required"`
 }
 
 func toResponse(v service.View) collectionResponse {
 	c := v.Collection
 	return collectionResponse{
-		ID:          c.ID(),
-		Name:        c.Name(),
-		Description: c.Description(),
-		Type:        c.Type(),
+		ID:          c.ID,
+		Name:        c.Name,
+		Description: c.Description,
+		Type:        c.Type,
 		CoverURL:    v.CoverURL,
-		CreatedAt:   c.CreatedAt(),
-		UpdatedAt:   c.UpdatedAt(),
+		CreatedAt:   c.CreatedAt,
+		UpdatedAt:   c.UpdatedAt,
 	}
 }
 
@@ -74,7 +74,7 @@ func toTrackResponse(t service.MemberTrack) collectionTrackResponse {
 		DisplayCoverURL: t.Track.DisplayCoverURL,
 		DurationSeconds: t.Track.DurationSeconds,
 		State:           t.Track.State,
-		Position:        t.Membership.Position(),
-		AddedAt:         t.Membership.AddedAt(),
+		Position:        t.Membership.Position,
+		AddedAt:         t.Membership.AddedAt,
 	}
 }

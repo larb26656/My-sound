@@ -3,21 +3,21 @@ package http
 import (
 	"encoding/json"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/model"
 	"github.com/larb26656/My-sound/backend/internal/platform/sort"
 )
 
 type createCollectionRequest struct {
-	Name        string      `json:"name" binding:"required"`
-	Description *string     `json:"description" extensions:"x-nullable"`
-	Type        domain.Type `json:"type" binding:"required"`
+	Name        string     `json:"name" binding:"required"`
+	Description *string    `json:"description" extensions:"x-nullable"`
+	Type        model.Type `json:"type" binding:"required"`
 }
 
 type editCollectionRequest struct {
 	Name *string `json:"name"`
 	// Null or a blank string clears the description. Omit to keep it.
 	Description json.RawMessage `json:"description" swaggertype:"string" extensions:"x-nullable"`
-	Type        *domain.Type    `json:"type"`
+	Type        *model.Type     `json:"type"`
 }
 
 type addTrackRequest struct {

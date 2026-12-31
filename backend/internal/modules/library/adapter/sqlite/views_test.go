@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	collectionsqlite "github.com/larb26656/My-sound/backend/internal/modules/library/collection/adapter/sqlite"
-	collectiondomain "github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
+	collectionmodel "github.com/larb26656/My-sound/backend/internal/modules/library/collection/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/repository"
 	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/sqlite"
 	trackmodel "github.com/larb26656/My-sound/backend/internal/modules/library/track/model"
@@ -57,27 +57,25 @@ func (f viewFixture) trackWithID(id, title string, createdAt time.Time) *trackmo
 	return track
 }
 
-func (f viewFixture) collection(name, coverFileID string) *collectiondomain.Collection {
+func (f viewFixture) collection(name, coverFileID string) *collectionmodel.Collection {
 	f.t.Helper()
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	collection, err := collectiondomain.NewCollection(collectiondomain.Details{Name: name, Type: collectiondomain.Album}, now)
-	require.NoError(f.t, err)
+	collection := &collectionmodel.Collection{ID: uuid.NewString(), Name: name, Type: collectionmodel.Album, CreatedAt: now, UpdatedAt: now}
 	require.NoError(f.t, f.collections.Create(f.ctx, collection))
 	if coverFileID != "" {
 		_, err := f.db.Exec(`INSERT INTO files(id,bucket,object_key,original_name,allowed_media_types,byte_limit,created_at,confirmation_deadline) VALUES(?,'covers',?,?,'[]',100,1,1)`, coverFileID, coverFileID, coverFileID)
 		require.NoError(f.t, err)
-		collection.SetCover(&coverFileID, now)
+		collection.CoverFileID = &coverFileID
 		require.NoError(f.t, f.collections.UpdateCover(f.ctx, collection))
 	}
 	return collection
 }
 
-func (f viewFixture) member(collection *collectiondomain.Collection, track *trackmodel.Track) {
+func (f viewFixture) member(collection *collectionmodel.Collection, track *trackmodel.Track) {
 	f.t.Helper()
-	membership, err := collectiondomain.RestoreMembership(collectiondomain.StoredMembership{
-		TrackID: track.ID, CollectionID: collection.ID(), Position: 0, AddedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
-	})
-	require.NoError(f.t, err)
+	membership := collectionmodel.Membership{
+		TrackID: track.ID, CollectionID: collection.ID, Position: 0, AddedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+	}
 	require.NoError(f.t, f.collections.AddMembership(f.ctx, membership))
 }
 
@@ -93,7 +91,7 @@ func TestGetByID(t *testing.T) {
 		// Assert
 		require.NoError(t, err)
 		require.Equal(t, song.ID, got.Track.ID)
-		require.Equal(t, &repository.TrackCollection{ID: album.ID(), Name: "Night Drive", Type: "album", CoverFileID: ptr("cover-1")}, got.Collection)
+		require.Equal(t, &repository.TrackCollection{ID: album.ID, Name: "Night Drive", Type: "album", CoverFileID: ptr("cover-1")}, got.Collection)
 	})
 	t.Run("ReturnsTrackWithoutCollection", func(t *testing.T) {
 		// Arrange
@@ -136,7 +134,7 @@ func TestList(t *testing.T) {
 		require.Equal(t, []string{newest.ID}, viewIDs(first))
 		require.Nil(t, first[0].Collection)
 		require.Equal(t, []string{member.ID, older.ID}, viewIDs(second))
-		require.Equal(t, album.ID(), second[0].Collection.ID)
+		require.Equal(t, album.ID, second[0].Collection.ID)
 		require.Nil(t, second[1].Collection)
 	})
 	t.Run("BreaksCreationTimeTiesByTrackID", func(t *testing.T) {
@@ -175,7 +173,7 @@ func TestListByIDs(t *testing.T) {
 			byID[view.Track.ID] = view
 		}
 		require.Nil(t, byID[solo.ID].Collection)
-		require.Equal(t, album.ID(), byID[song.ID].Collection.ID)
+		require.Equal(t, album.ID, byID[song.ID].Collection.ID)
 		require.Equal(t, ptr("cover-1"), byID[song.ID].Collection.CoverFileID)
 	})
 }

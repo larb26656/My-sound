@@ -58,6 +58,9 @@ func TestTrackAudioUploadHappyFlow(t *testing.T) {
 		collection := apptest.DecodeNetworkSuccess[struct {
 			ID string `json:"id"`
 		}](t, client.JSON(http.MethodPost, "/api/v1/collections", map[string]string{"name": "Album", "type": "album"}, http.StatusCreated))
+		unauthorizedCollection := client.Get("/api/v1/collections/"+collection.ID, nil)
+		require.Equal(t, http.StatusUnauthorized, unauthorizedCollection.StatusCode)
+		_ = apptest.ReadNetworkBody(t, unauthorizedCollection)
 		cover := apptest.DecodeNetworkSuccess[audioUploadData](t, client.JSON(http.MethodPost, "/api/v1/collections/"+collection.ID+"/cover/uploads", map[string]string{"filename": "cover.webp"}, http.StatusCreated))
 		coverPut := client.Put(cover.UploadURL, testkit.CoverWebPBytes(t))
 		require.Equal(t, http.StatusCreated, coverPut.StatusCode, apptest.ReadNetworkBody(t, coverPut))
@@ -89,6 +92,27 @@ func TestTrackAudioUploadHappyFlow(t *testing.T) {
 			DisplayCoverURL *string `json:"display_cover_url"`
 		}](t, client.JSON(http.MethodGet, "/api/v1/tracks/"+created.ID, nil, http.StatusOK))
 		require.Equal(t, view.DisplayCoverURL, after.DisplayCoverURL)
+
+		playlist := apptest.DecodeNetworkSuccess[struct {
+			ID string `json:"id"`
+		}](t, client.JSON(http.MethodPost, "/api/v1/playlists", map[string]string{"name": "Mix"}, http.StatusCreated))
+		apptest.DecodeNetworkSuccess[map[string]any](t, client.JSON(http.MethodPost, "/api/v1/playlists/"+playlist.ID+"/tracks", map[string]string{"track_id": created.ID}, http.StatusCreated))
+		destination := apptest.DecodeNetworkSuccess[struct {
+			ID string `json:"id"`
+		}](t, client.JSON(http.MethodPost, "/api/v1/collections", map[string]string{"name": "Show", "type": "show"}, http.StatusCreated))
+		conflict := client.JSON(http.MethodPost, "/api/v1/collections/"+destination.ID+"/tracks", map[string]string{"track_id": created.ID}, http.StatusConflict)
+		_ = apptest.ReadNetworkBody(t, conflict)
+		apptest.DecodeNetworkSuccess[map[string]any](t, client.JSON(http.MethodPost, "/api/v1/collections/"+destination.ID+"/tracks", map[string]string{"track_id": created.ID, "move_from_collection_id": collection.ID}, http.StatusCreated))
+		deleted := client.JSON(http.MethodDelete, "/api/v1/collections/"+destination.ID, nil, http.StatusNoContent)
+		require.NoError(t, deleted.Body.Close())
+		retained := apptest.DecodeNetworkSuccess[struct {
+			Tracks []struct {
+				ID string `json:"id"`
+			} `json:"tracks"`
+		}](t, client.JSON(http.MethodGet, "/api/v1/playlists/"+playlist.ID, nil, http.StatusOK))
+		require.Len(t, retained.Tracks, 1)
+		require.Equal(t, created.ID, retained.Tracks[0].ID)
+		apptest.DecodeNetworkSuccess[trackData](t, client.JSON(http.MethodGet, "/api/v1/tracks/"+created.ID, nil, http.StatusOK))
 	})
 }
 

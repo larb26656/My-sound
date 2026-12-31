@@ -60,7 +60,7 @@
                 },
                 "type": "object"
             },
-            "github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type": {
+            "github_com_larb26656_My-sound_backend_internal_modules_library_collection_model.Type": {
                 "enum": [
                     "album",
                     "show"
@@ -465,7 +465,7 @@
                         "uniqueItems": false
                     },
                     "type": {
-                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type"
+                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_collection_model.Type"
                     },
                     "updated_at": {
                         "type": "string"
@@ -507,7 +507,7 @@
                         "type": "string"
                     },
                     "type": {
-                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type"
+                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_collection_model.Type"
                     },
                     "updated_at": {
                         "type": "string"
@@ -623,7 +623,7 @@
                         "type": "string"
                     },
                     "type": {
-                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type"
+                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_collection_model.Type"
                     }
                 },
                 "required": [
@@ -645,7 +645,7 @@
                         "type": "string"
                     },
                     "type": {
-                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_collection_domain.Type"
+                        "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_collection_model.Type"
                     }
                 },
                 "type": "object"

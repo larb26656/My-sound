@@ -15,7 +15,7 @@ import (
 	librarysqlite "github.com/larb26656/My-sound/backend/internal/modules/library/adapter/sqlite"
 	collectionhttp "github.com/larb26656/My-sound/backend/internal/modules/library/collection/adapter/http"
 	collectionsqlite "github.com/larb26656/My-sound/backend/internal/modules/library/collection/adapter/sqlite"
-	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/model"
 	collectionsvc "github.com/larb26656/My-sound/backend/internal/modules/library/collection/service"
 	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/sqlite"
 	tracksvc "github.com/larb26656/My-sound/backend/internal/modules/library/track/service"
@@ -89,10 +89,9 @@ func (f collectionHTTPFixture) exec(query string, args ...any) {
 
 func (f collectionHTTPFixture) persistCollection(id, name string, createdAt time.Time) {
 	f.t.Helper()
-	collection, err := domain.RestoreCollection(domain.StoredCollection{
-		ID: id, Name: name, Type: domain.Album, CreatedAt: createdAt, UpdatedAt: createdAt,
-	})
-	require.NoError(f.t, err)
+	collection := &model.Collection{
+		ID: id, Name: name, Type: model.Album, CreatedAt: createdAt, UpdatedAt: createdAt,
+	}
 	require.NoError(f.t, f.repo.Create(context.Background(), collection))
 }
 
