@@ -272,3 +272,40 @@ func TestConfirm(t *testing.T) {
 		}
 	})
 }
+
+func TestStartUploadRejectsUnsafeRules(t *testing.T) {
+	cases := []struct {
+		name   string
+		mutate func(*api.StartUploadInput)
+	}{
+		{"dot segment", func(i *api.StartUploadInput) { i.ObjectKey = "a/../b" }},
+		{"backslash", func(i *api.StartUploadInput) { i.ObjectKey = `a\b` }},
+		{"empty segment", func(i *api.StartUploadInput) { i.ObjectKey = "a//b" }},
+		{"empty name", func(i *api.StartUploadInput) { i.OriginalName = " " }},
+		{"empty media rule", func(i *api.StartUploadInput) { i.AllowedMediaTypes = nil }},
+		{"blank media type", func(i *api.StartUploadInput) { i.AllowedMediaTypes = []string{" "} }},
+		{"unknown validator", func(i *api.StartUploadInput) { i.ValidatorID = "missing" }},
+		{"excessive limit", func(i *api.StartUploadInput) { i.ByteLimit = 51 << 20 }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t)
+			input := api.StartUploadInput{Bucket: "public", ObjectKey: "track/file", OriginalName: "file", AllowedMediaTypes: []string{"image/png"}}
+			tc.mutate(&input)
+			_, err := f.service.StartUpload(context.Background(), input)
+			errorCode(t, err, apperr.InvalidInput.Code)
+		})
+	}
+}
+
+func TestUploadRuleIsCopied(t *testing.T) {
+	f := newFixture(t)
+	allowed := []string{"image/png"}
+	u, err := f.service.StartUpload(context.Background(), api.StartUploadInput{Bucket: "public", ObjectKey: "cover/copy", OriginalName: "cover", AllowedMediaTypes: allowed, ValidatorID: "example"})
+	require.NoError(t, err)
+	allowed[0] = "image/jpeg"
+	require.Equal(t, http.StatusCreated, upload(f, u, "valid"))
+	result, err := f.service.Confirm(context.Background(), u.FileID)
+	require.NoError(t, err)
+	require.Equal(t, "image/png", result.File.MediaType)
+}

@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
 )
 
@@ -46,14 +46,14 @@ func (s *Store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == http.MethodPut {
 		limit, ok := s.authorized(r, file.Location)
-		if !ok || file.State != domain.Pending || limit <= 0 || file.ByteLimit <= 0 || limit > file.ByteLimit {
+		if !ok || file.State != model.Pending || limit <= 0 || file.ByteLimit <= 0 || limit > file.ByteLimit {
 			http.Error(w, "upload not authorized", http.StatusForbidden)
 			return
 		}
 		s.put(w, r, file.Location, limit)
 		return
 	}
-	if file.State != domain.Ready {
+	if file.State != model.Ready {
 		http.NotFound(w, r)
 		return
 	}

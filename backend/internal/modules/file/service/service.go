@@ -12,7 +12,7 @@ import (
 
 	"github.com/gabriel-vasile/mimetype"
 	"github.com/larb26656/My-sound/backend/internal/modules/file/api"
-	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
@@ -89,8 +89,8 @@ func (s *Service) lifetime(requested time.Duration) (time.Duration, error) {
 	return requested, nil
 }
 
-func location(file *domain.File) repository.FileLocation {
-	return repository.FileLocation{FileID: file.ID(), Bucket: file.Bucket(), ObjectKey: file.ObjectKey()}
+func location(file *model.File) repository.FileLocation {
+	return repository.FileLocation{FileID: file.ID, Bucket: file.Bucket, ObjectKey: file.ObjectKey}
 }
 
 var legacyBuckets = map[string]string{
@@ -110,7 +110,7 @@ func (s *Service) MigrateExisting(ctx context.Context) error {
 	}
 	for _, file := range files {
 		if err := s.migrateFile(ctx, file); err != nil {
-			return fmt.Errorf("migrate file %s: %w", file.ID(), err)
+			return fmt.Errorf("migrate file %s: %w", file.ID, err)
 		}
 	}
 	if err := s.store.DiscardHashedObjects(ctx); err != nil {
@@ -119,21 +119,21 @@ func (s *Service) MigrateExisting(ctx context.Context) error {
 	return nil
 }
 
-func (s *Service) migrateFile(ctx context.Context, file *domain.File) error {
-	targetBucket, ok := legacyBuckets[file.Bucket()]
+func (s *Service) migrateFile(ctx context.Context, file *model.File) error {
+	targetBucket, ok := legacyBuckets[file.Bucket]
 	if !ok {
 		return nil
 	}
-	targetKey := file.ObjectKey()
+	targetKey := file.ObjectKey
 	from := location(file)
-	switch file.State() {
-	case domain.Ready, domain.Deleted:
-		extension, ok := extensionFor(file.VerifiedMediaType())
+	switch file.State {
+	case model.Ready, model.Deleted:
+		extension, ok := extensionFor(file.VerifiedMediaType)
 		if !ok {
-			return fmt.Errorf("verified media type %q has no published extension", file.VerifiedMediaType())
+			return fmt.Errorf("verified media type %q has no published extension", file.VerifiedMediaType)
 		}
-		targetKey = objectKeyWithExtension(file.ObjectKey(), extension)
-		published := repository.FileLocation{FileID: file.ID(), Bucket: targetBucket, ObjectKey: targetKey}
+		targetKey = objectKeyWithExtension(file.ObjectKey, extension)
+		published := repository.FileLocation{FileID: file.ID, Bucket: targetBucket, ObjectKey: targetKey}
 		if err := s.store.Publish(ctx, from, published); err != nil {
 			return fmt.Errorf("publish migrated file: %w", err)
 		}
@@ -144,7 +144,7 @@ func (s *Service) migrateFile(ctx context.Context, file *domain.File) error {
 			return fmt.Errorf("stage migrated file: %w", err)
 		}
 	}
-	if err := file.Relocate(targetBucket, targetKey); err != nil {
+	if err := relocate(file, targetBucket, targetKey); err != nil {
 		return err
 	}
 	if err := s.repo.UpdateLocation(ctx, file); err != nil {
@@ -153,8 +153,8 @@ func (s *Service) migrateFile(ctx context.Context, file *domain.File) error {
 	return nil
 }
 
-func result(file *domain.File) api.File {
-	return api.File{ID: file.ID(), OriginalName: file.OriginalName(), MediaType: file.VerifiedMediaType(), Size: file.ActualSize()}
+func result(file *model.File) api.File {
+	return api.File{ID: file.ID, OriginalName: file.OriginalName, MediaType: file.VerifiedMediaType, Size: file.ActualSize}
 }
 
 func (s *Service) StartUpload(ctx context.Context, input api.StartUploadInput) (api.Upload, error) {
@@ -178,7 +178,7 @@ func (s *Service) StartUpload(ctx context.Context, input api.StartUploadInput) (
 		return api.Upload{}, err
 	}
 	now := s.now().UTC().Truncate(time.Second)
-	file, err := domain.NewFile(domain.NewFileInput{Bucket: input.Bucket, ObjectKey: input.ObjectKey, OriginalName: input.OriginalName, AllowedMediaTypes: input.AllowedMediaTypes, ValidatorID: input.ValidatorID, ByteLimit: limit, CreatedAt: now, ConfirmationDeadline: now.Add(24 * time.Hour)})
+	file, err := newFile(newFileInput{Bucket: input.Bucket, ObjectKey: input.ObjectKey, OriginalName: input.OriginalName, AllowedMediaTypes: input.AllowedMediaTypes, ValidatorID: input.ValidatorID, ByteLimit: limit, CreatedAt: now, ConfirmationDeadline: now.Add(24 * time.Hour)})
 	if err != nil {
 		return api.Upload{}, fmt.Errorf("create pending file: %w", err)
 	}
@@ -192,12 +192,12 @@ func (s *Service) StartUpload(ctx context.Context, input api.StartUploadInput) (
 	return upload, nil
 }
 
-func (s *Service) putURL(ctx context.Context, file *domain.File, expiry time.Time) (api.Upload, error) {
-	u, err := s.store.CreatePutURL(ctx, repository.PutURLInput{File: location(file), ExpiresAt: expiry, ByteLimit: file.ByteLimit()})
+func (s *Service) putURL(ctx context.Context, file *model.File, expiry time.Time) (api.Upload, error) {
+	u, err := s.store.CreatePutURL(ctx, repository.PutURLInput{File: location(file), ExpiresAt: expiry, ByteLimit: file.ByteLimit})
 	if err != nil {
 		return api.Upload{}, fmt.Errorf("create upload URL: %w", err)
 	}
-	return api.Upload{FileID: file.ID(), PutURL: u, ExpiresAt: expiry}, nil
+	return api.Upload{FileID: file.ID, PutURL: u, ExpiresAt: expiry}, nil
 }
 
 func (s *Service) RenewUpload(ctx context.Context, input api.RenewUploadInput) (api.Upload, error) {
@@ -210,7 +210,7 @@ func (s *Service) RenewUpload(ctx context.Context, input api.RenewUploadInput) (
 		return api.Upload{}, fmt.Errorf("load file for renewal: %w", err)
 	}
 	now := s.now().UTC().Truncate(time.Second)
-	if file.State() != domain.Pending || !now.Before(file.ConfirmationDeadline()) {
+	if file.State != model.Pending || !now.Before(file.ConfirmationDeadline) {
 		return api.Upload{}, apperr.ResourceConflict.New("File cannot be renewed")
 	}
 	stream, err := s.store.Open(ctx, location(file))
@@ -231,16 +231,16 @@ func (s *Service) Confirm(ctx context.Context, id string) (api.Confirmation, err
 	if err != nil {
 		return api.Confirmation{}, fmt.Errorf("load file for confirmation: %w", err)
 	}
-	switch file.State() {
-	case domain.Ready:
+	switch file.State {
+	case model.Ready:
 		return api.Confirmation{File: result(file)}, nil
-	case domain.Rejected:
-		return api.Confirmation{RejectionReason: file.RejectionReason()}, nil
-	case domain.Pending:
+	case model.Rejected:
+		return api.Confirmation{RejectionReason: file.RejectionReason}, nil
+	case model.Pending:
 	default:
 		return api.Confirmation{}, apperr.ResourceConflict.New("Invalid file state")
 	}
-	if !s.now().Before(file.ConfirmationDeadline()) {
+	if !s.now().Before(file.ConfirmationDeadline) {
 		return api.Confirmation{}, apperr.ResourceConflict.New("File confirmation window expired")
 	}
 	mediaType, size, err := s.verify(ctx, file)
@@ -252,7 +252,7 @@ func (s *Service) Confirm(ctx context.Context, id string) (api.Confirmation, err
 	}
 	if errors.Is(err, ErrInvalidContent) {
 		const reason = "File content does not match the upload rule"
-		if err := file.Reject(reason); err != nil {
+		if err := reject(file, reason); err != nil {
 			return api.Confirmation{}, fmt.Errorf("reject file: %w", err)
 		}
 		if err := s.repo.UpdateState(ctx, file); err != nil {
@@ -265,14 +265,14 @@ func (s *Service) Confirm(ctx context.Context, id string) (api.Confirmation, err
 		return api.Confirmation{}, fmt.Errorf("verified media type %q has no published extension", mediaType)
 	}
 	published := location(file)
-	published.ObjectKey = objectKeyWithExtension(file.ObjectKey(), extension)
+	published.ObjectKey = objectKeyWithExtension(file.ObjectKey, extension)
 	if err := s.store.Publish(ctx, location(file), published); err != nil {
 		return api.Confirmation{}, fmt.Errorf("publish verified file: %w", err)
 	}
-	if err := file.AssignVerifiedObjectKey(published.ObjectKey); err != nil {
+	if err := assignVerifiedObjectKey(file, published.ObjectKey); err != nil {
 		return api.Confirmation{}, fmt.Errorf("assign verified object key: %w", err)
 	}
-	if err := file.MarkReady(mediaType, size); err != nil {
+	if err := markReady(file, mediaType, size); err != nil {
 		return api.Confirmation{}, fmt.Errorf("mark file ready: %w", err)
 	}
 	if err := s.repo.UpdateState(ctx, file); err != nil {
@@ -281,18 +281,18 @@ func (s *Service) Confirm(ctx context.Context, id string) (api.Confirmation, err
 	return api.Confirmation{File: result(file)}, nil
 }
 
-func (s *Service) verify(ctx context.Context, file *domain.File) (string, int64, error) {
+func (s *Service) verify(ctx context.Context, file *model.File) (string, int64, error) {
 	stream, err := s.store.Open(ctx, location(file))
 	if err != nil {
 		return "", 0, err
 	}
 	defer func() { _ = stream.Close() }()
-	counter := &countingReader{reader: io.LimitReader(stream, file.ByteLimit()+1)}
+	counter := &countingReader{reader: io.LimitReader(stream, file.ByteLimit+1)}
 	var mediaType string
-	if file.ValidatorID() != "" {
-		validator, ok := s.config.Validators[file.ValidatorID()]
+	if file.ValidatorID != "" {
+		validator, ok := s.config.Validators[file.ValidatorID]
 		if !ok {
-			return "", 0, fmt.Errorf("validator %q is unavailable", file.ValidatorID())
+			return "", 0, fmt.Errorf("validator %q is unavailable", file.ValidatorID)
 		}
 		mediaType, err = validator(ctx, counter)
 	} else {
@@ -308,10 +308,10 @@ func (s *Service) verify(ctx context.Context, file *domain.File) (string, int64,
 	if _, err = io.Copy(io.Discard, counter); err != nil {
 		return "", 0, err
 	}
-	if counter.n > file.ByteLimit() {
+	if counter.n > file.ByteLimit {
 		return "", 0, ErrInvalidContent
 	}
-	for _, allowed := range file.AllowedMediaTypes() {
+	for _, allowed := range file.AllowedMediaTypes {
 		if allowed == mediaType {
 			return mediaType, counter.n, nil
 		}
@@ -330,10 +330,10 @@ func (s *Service) MarkDeleted(ctx context.Context, id string) error {
 	if err != nil {
 		return fmt.Errorf("load file for deletion: %w", err)
 	}
-	if file.State() == domain.Deleted {
+	if file.State == model.Deleted {
 		return nil
 	}
-	if err := file.MarkDeleted(); err != nil {
+	if err := markDeleted(file); err != nil {
 		return err
 	}
 	if err := s.repo.UpdateState(ctx, file); err != nil {
@@ -353,11 +353,11 @@ func (s *Service) GetReadURL(ctx context.Context, input api.GetReadURLInput) (ap
 	if err != nil {
 		return api.ReadURL{}, fmt.Errorf("load file for read: %w", err)
 	}
-	if file.State() != domain.Ready {
+	if file.State != model.Ready {
 		return api.ReadURL{}, apperr.ResourceNotFound.New("File not found")
 	}
-	if _, ok := s.config.Buckets[file.Bucket()]; !ok {
-		return api.ReadURL{}, fmt.Errorf("file bucket %q is not configured", file.Bucket())
+	if _, ok := s.config.Buckets[file.Bucket]; !ok {
+		return api.ReadURL{}, fmt.Errorf("file bucket %q is not configured", file.Bucket)
 	}
 	lifetime, err := s.lifetime(input.GetLifetime)
 	if err != nil {
@@ -389,7 +389,7 @@ func (s *Service) GetLocation(ctx context.Context, id string) (api.Location, err
 	if err != nil {
 		return api.Location{}, fmt.Errorf("load file location: %w", err)
 	}
-	return api.Location{Bucket: file.Bucket(), ObjectKey: file.ObjectKey()}, nil
+	return api.Location{Bucket: file.Bucket, ObjectKey: file.ObjectKey}, nil
 }
 
 // Open returns the contents of a confirmed file to an authorized feature.
@@ -398,7 +398,7 @@ func (s *Service) Open(ctx context.Context, id string) (io.ReadCloser, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load file: %w", err)
 	}
-	if file.State() != domain.Ready {
+	if file.State != model.Ready {
 		return nil, apperr.ResourceNotFound.New("File not found")
 	}
 	return s.store.Open(ctx, location(file))

@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/file/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/file/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/file/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/appurl"
 )
@@ -18,7 +18,7 @@ import (
 // File describes the current File record and its bucket's read policy.
 type File struct {
 	Location  repository.FileLocation
-	State     domain.State
+	State     model.State
 	ByteLimit int64
 	MediaType string
 	Public    bool
