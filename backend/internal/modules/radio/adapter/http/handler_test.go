@@ -11,7 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	radiohttp "github.com/larb26656/My-sound/backend/internal/modules/radio/adapter/http"
 	radiosqlite "github.com/larb26656/My-sound/backend/internal/modules/radio/adapter/sqlite"
-	"github.com/larb26656/My-sound/backend/internal/modules/radio/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/radio/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/radio/service"
 	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
@@ -51,9 +51,9 @@ func radioStationIDs(stations []radioStationData) []string {
 
 func persistRadioStation(t *testing.T, repo *radiosqlite.Repository, id string, createdAt time.Time) {
 	t.Helper()
-	station := domain.RestoreRadioStation(domain.StoredRadioStation{
+	station := &model.RadioStation{
 		ID: id, Name: id, StreamURL: "https://radio.example.com/" + id, CreatedAt: createdAt,
-	})
+	}
 	require.NoError(t, repo.Create(context.Background(), station))
 }
 

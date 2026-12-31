@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/radio/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/radio/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/radio/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
@@ -23,14 +23,14 @@ func requireCode(t *testing.T, err error, want apperr.Definition) {
 	require.Equal(t, want.Code, failure.Code)
 }
 
-func restoreStation(t *testing.T, id, name, streamURL string, at time.Time, cover *string) *domain.RadioStation {
+func restoreStation(t *testing.T, id, name, streamURL string, at time.Time, cover *string) *model.RadioStation {
 	t.Helper()
-	return domain.RestoreRadioStation(domain.StoredRadioStation{
+	return &model.RadioStation{
 		ID: id, Name: name, StreamURL: streamURL, CreatedAt: at, CoverFileID: cover,
-	})
+	}
 }
 
-func persistStation(t *testing.T, repo *Repository, station *domain.RadioStation) {
+func persistStation(t *testing.T, repo *Repository, station *model.RadioStation) {
 	t.Helper()
 	require.NoError(t, repo.Create(context.Background(), station))
 }
@@ -42,10 +42,10 @@ func insertFile(t *testing.T, pool *database.Pool, id string) *string {
 	return &id
 }
 
-func stationIDs(stations []*domain.RadioStation) []string {
+func stationIDs(stations []*model.RadioStation) []string {
 	ids := make([]string, 0, len(stations))
 	for _, station := range stations {
-		ids = append(ids, station.ID())
+		ids = append(ids, station.ID)
 	}
 	return ids
 }
@@ -55,15 +55,14 @@ func TestCreate(t *testing.T) {
 		// Arrange
 		ctx := context.Background()
 		repo := NewRepository(testkit.NewDatabase(t))
-		station, err := domain.NewRadioStation("Jazz FM", "https://radio.example.com/live", createdAt)
-		require.NoError(t, err)
+		station := restoreStation(t, "station", "Jazz FM", "https://radio.example.com/live", createdAt, nil)
 
 		// Act
-		err = repo.Create(ctx, station)
+		err := repo.Create(ctx, station)
 
 		// Assert
 		require.NoError(t, err)
-		got, err := repo.GetByID(ctx, station.ID())
+		got, err := repo.GetByID(ctx, station.ID)
 		require.NoError(t, err)
 		require.Equal(t, station, got)
 	})
@@ -81,9 +80,9 @@ func TestCreate(t *testing.T) {
 
 		// Assert
 		require.NoError(t, err)
-		gotFirst, err := repo.GetByID(ctx, first.ID())
+		gotFirst, err := repo.GetByID(ctx, first.ID)
 		require.NoError(t, err)
-		gotSecond, err := repo.GetByID(ctx, second.ID())
+		gotSecond, err := repo.GetByID(ctx, second.ID)
 		require.NoError(t, err)
 		require.Equal(t, first, gotFirst)
 		require.Equal(t, second, gotSecond)
@@ -99,16 +98,16 @@ func TestGetByID(t *testing.T) {
 		station := restoreStation(t, "station", "Jazz FM", "https://radio.example.com/live", createdAt, nil)
 		persistStation(t, repo, station)
 		cover := insertFile(t, pool, "cover-file")
-		station.SetCoverFileID(cover)
+		station.CoverFileID = cover
 		require.NoError(t, repo.Update(ctx, station))
 
 		// Act
-		got, err := repo.GetByID(ctx, station.ID())
+		got, err := repo.GetByID(ctx, station.ID)
 
 		// Assert
 		require.NoError(t, err)
 		require.Equal(t, station, got)
-		require.Equal(t, cover, got.CoverFileID())
+		require.Equal(t, cover, got.CoverFileID)
 	})
 
 	t.Run("should return not found when the station does not exist", func(t *testing.T) {
@@ -183,7 +182,7 @@ func TestList(t *testing.T) {
 		// Act
 		first, err := repo.List(ctx, nil, 1)
 		require.NoError(t, err)
-		rest, err := repo.List(ctx, &repository.RadioStationListCursor{CreatedAt: createdAt.UnixNano(), ID: first[0].ID()}, 2)
+		rest, err := repo.List(ctx, &repository.RadioStationListCursor{CreatedAt: createdAt.UnixNano(), ID: first[0].ID}, 2)
 
 		// Assert
 		require.NoError(t, err)
@@ -201,20 +200,20 @@ func TestUpdate(t *testing.T) {
 		station := restoreStation(t, "station", "Jazz FM", "https://radio.example.com/live", createdAt, nil)
 		persistStation(t, repo, station)
 		cover := insertFile(t, pool, "cover-file")
-		require.NoError(t, station.Edit("Late Jazz", "http://radio.example.com:8000/new"))
-		station.SetCoverFileID(cover)
+		station.Name, station.StreamURL = "Late Jazz", "http://radio.example.com:8000/new"
+		station.CoverFileID = cover
 
 		// Act
 		err := repo.Update(ctx, station)
 
 		// Assert
 		require.NoError(t, err)
-		got, err := repo.GetByID(ctx, station.ID())
+		got, err := repo.GetByID(ctx, station.ID)
 		require.NoError(t, err)
-		require.Equal(t, "Late Jazz", got.Name())
-		require.Equal(t, "http://radio.example.com:8000/new", got.StreamURL())
-		require.Equal(t, createdAt, got.CreatedAt())
-		require.Equal(t, cover, got.CoverFileID())
+		require.Equal(t, "Late Jazz", got.Name)
+		require.Equal(t, "http://radio.example.com:8000/new", got.StreamURL)
+		require.Equal(t, createdAt, got.CreatedAt)
+		require.Equal(t, cover, got.CoverFileID)
 	})
 
 	t.Run("should return not found when the station does not exist", func(t *testing.T) {
@@ -236,7 +235,7 @@ func TestUpdate(t *testing.T) {
 		station := restoreStation(t, "station", "Jazz FM", "https://radio.example.com/live", createdAt, nil)
 		persistStation(t, repo, station)
 		missing := "missing-file"
-		station.SetCoverFileID(&missing)
+		station.CoverFileID = &missing
 
 		// Act
 		err := repo.Update(ctx, station)
@@ -257,13 +256,13 @@ func TestDelete(t *testing.T) {
 		persistStation(t, repo, kept)
 
 		// Act
-		err := repo.Delete(ctx, removed.ID())
+		err := repo.Delete(ctx, removed.ID)
 
 		// Assert
 		require.NoError(t, err)
-		_, err = repo.GetByID(ctx, removed.ID())
+		_, err = repo.GetByID(ctx, removed.ID)
 		requireCode(t, err, apperr.ResourceNotFound)
-		got, err := repo.GetByID(ctx, kept.ID())
+		got, err := repo.GetByID(ctx, kept.ID)
 		require.NoError(t, err)
 		require.Equal(t, kept, got)
 	})
@@ -291,7 +290,7 @@ func TestRadioStationPersistsAfterReopeningTheDatabase(t *testing.T) {
 	station := restoreStation(t, "station", "Jazz FM", "https://radio.example.com/live", createdAt, nil)
 	persistStation(t, repo, station)
 	cover := insertFile(t, pool, "cover-file")
-	station.SetCoverFileID(cover)
+	station.CoverFileID = cover
 	require.NoError(t, repo.Update(ctx, station))
 	require.NoError(t, pool.Close())
 
@@ -299,13 +298,13 @@ func TestRadioStationPersistsAfterReopeningTheDatabase(t *testing.T) {
 	pool, err = database.NewPool(ctx, path)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, pool.Close()) })
-	got, err := NewRepository(pool).GetByID(ctx, station.ID())
+	got, err := NewRepository(pool).GetByID(ctx, station.ID)
 
 	// Assert
 	require.NoError(t, err)
-	require.Equal(t, station.ID(), got.ID())
-	require.Equal(t, station.Name(), got.Name())
-	require.Equal(t, station.StreamURL(), got.StreamURL())
-	require.Equal(t, station.CreatedAt().UnixNano(), got.CreatedAt().UnixNano())
-	require.Equal(t, cover, got.CoverFileID())
+	require.Equal(t, station.ID, got.ID)
+	require.Equal(t, station.Name, got.Name)
+	require.Equal(t, station.StreamURL, got.StreamURL)
+	require.Equal(t, station.CreatedAt.UnixNano(), got.CreatedAt.UnixNano())
+	require.Equal(t, cover, got.CoverFileID)
 }

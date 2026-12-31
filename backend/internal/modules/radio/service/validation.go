@@ -1,51 +1,16 @@
-package domain
+package service
 
 import (
 	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/google/uuid"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"golang.org/x/net/idna"
 )
-
-// RadioStation is a named live audio source saved by a user.
-type RadioStation struct {
-	id          string
-	name        string
-	streamURL   string
-	createdAt   time.Time
-	coverFileID *string
-}
-
-func NewRadioStation(name, streamURL string, now time.Time) (*RadioStation, error) {
-	name, streamURL, err := normalizeDetails(name, streamURL)
-	if err != nil {
-		return nil, err
-	}
-	return &RadioStation{
-		id:        uuid.NewString(),
-		name:      name,
-		streamURL: streamURL,
-		createdAt: now.UTC(),
-	}, nil
-}
-
-// Edit replaces the station's name and stream URL, applying the same rules as creation.
-func (s *RadioStation) Edit(name, streamURL string) error {
-	name, streamURL, err := normalizeDetails(name, streamURL)
-	if err != nil {
-		return err
-	}
-	s.name = name
-	s.streamURL = streamURL
-	return nil
-}
 
 // normalizeDetails trims and validates the details a user supplies.
 func normalizeDetails(name, streamURL string) (string, string, error) {
@@ -146,24 +111,3 @@ func isNumericLabel(label string) bool {
 	}
 	return strings.Trim(label, digits) == ""
 }
-
-// StoredRadioStation holds persisted radio station state.
-type StoredRadioStation struct {
-	ID          string
-	Name        string
-	StreamURL   string
-	CreatedAt   time.Time
-	CoverFileID *string
-}
-
-func RestoreRadioStation(stored StoredRadioStation) *RadioStation {
-	return &RadioStation{id: stored.ID, name: stored.Name, streamURL: stored.StreamURL, createdAt: stored.CreatedAt, coverFileID: stored.CoverFileID}
-}
-
-func (s *RadioStation) ID() string           { return s.id }
-func (s *RadioStation) Name() string         { return s.name }
-func (s *RadioStation) StreamURL() string    { return s.streamURL }
-func (s *RadioStation) CreatedAt() time.Time { return s.createdAt }
-
-func (s *RadioStation) CoverFileID() *string      { return s.coverFileID }
-func (s *RadioStation) SetCoverFileID(id *string) { s.coverFileID = id }

@@ -3,7 +3,7 @@ package http
 import (
 	"time"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/radio/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/radio/model"
 )
 
 // The validate tags only mark these always-present fields as required in OpenAPI.
@@ -15,6 +15,6 @@ type radioStationResponse struct {
 	CoverURL  *string   `json:"cover_url" extensions:"x-nullable"`
 }
 
-func toResponse(s *domain.RadioStation, coverURL *string) radioStationResponse {
-	return radioStationResponse{ID: s.ID(), Name: s.Name(), StreamURL: s.StreamURL(), CreatedAt: s.CreatedAt(), CoverURL: coverURL}
+func toResponse(s *model.RadioStation, coverURL *string) radioStationResponse {
+	return radioStationResponse{ID: s.ID, Name: s.Name, StreamURL: s.StreamURL, CreatedAt: s.CreatedAt, CoverURL: coverURL}
 }
