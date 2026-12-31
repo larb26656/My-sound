@@ -17,6 +17,7 @@ components:
   track_model: { in: 'modules/library/track/model/**' }
   collection_model: { in: 'modules/library/collection/model/**' }
   file_model: { in: 'modules/file/model/**' }
+  playlist_model: { in: 'modules/playlist/model/**' }
   repository: { in: 'modules/**/repository/**' }
   service: { in: 'modules/**/service/**' }
   adapter: { in: 'modules/**/adapter/**' }
@@ -39,12 +40,14 @@ deps:
     mayDependOn: [collection_model]
   file_model:
     mayDependOn: [file_model]
+  playlist_model:
+    mayDependOn: [playlist_model]
   repository:
-    mayDependOn: [repository, domain, radio_model, track_model, collection_model, file_model, platform]
+    mayDependOn: [repository, domain, radio_model, track_model, collection_model, file_model, playlist_model, platform]
   service:
-    mayDependOn: [service, api, domain, radio_model, track_model, collection_model, file_model, repository, platform]
+    mayDependOn: [service, api, domain, radio_model, track_model, collection_model, file_model, playlist_model, repository, platform]
   adapter:
-    mayDependOn: [adapter, api, domain, radio_model, track_model, collection_model, file_model, repository, service, platform]
+    mayDependOn: [adapter, api, domain, radio_model, track_model, collection_model, file_model, playlist_model, repository, service, platform]
   bootstrap:
     anyProjectDeps: true
   testkit:

@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
-	"github.com/larb26656/My-sound/backend/internal/modules/playlist/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/playlist/model"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 )
 
@@ -19,8 +19,8 @@ func (s *Service) StartCoverUpload(ctx context.Context, id, name string) (fileap
 	return s.files.StartUpload(ctx, fileapi.StartUploadInput{Bucket: "public", ObjectKey: "playlists/" + id + "/cover/" + uuid.NewString(), OriginalName: name, AllowedMediaTypes: []string{"image/webp"}, ValidatorID: "cover-webp", ByteLimit: 5 << 20})
 }
 
-func (s *Service) ConfirmCoverUpload(ctx context.Context, id, fileID string) (*domain.Playlist, error) {
-	var p *domain.Playlist
+func (s *Service) ConfirmCoverUpload(ctx context.Context, id, fileID string) (*model.Playlist, error) {
+	var p *model.Playlist
 	var rejection string
 	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
 		var err error

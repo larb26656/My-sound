@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/playlist/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/playlist/model"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 )
@@ -16,13 +16,13 @@ import (
 type Repository struct{ db database.Executor }
 
 func NewRepository(db database.Executor) *Repository { return &Repository{db: db} }
-func (r *Repository) Create(ctx context.Context, p *domain.Playlist) error {
+func (r *Repository) Create(ctx context.Context, p *model.Playlist) error {
 	_, err := r.db.ExecContext(ctx, `INSERT INTO playlists(id,name,description,created_at,updated_at) VALUES(?,?,?,?,?)`, p.ID, p.Name, p.Description, p.CreatedAt.UnixNano(), p.UpdatedAt.UnixNano())
 	return err
 }
 
-func (r *Repository) Get(ctx context.Context, id string) (*domain.Playlist, error) {
-	p := &domain.Playlist{TrackIDs: []string{}}
+func (r *Repository) Get(ctx context.Context, id string) (*model.Playlist, error) {
+	p := &model.Playlist{TrackIDs: []string{}}
 	var created, updated int64
 	err := r.db.QueryRowContext(ctx, `SELECT id,name,description,created_at,updated_at,cover_file_id FROM playlists WHERE id=?`, id).Scan(&p.ID, &p.Name, &p.Description, &created, &updated, &p.CoverFileID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -48,15 +48,15 @@ func (r *Repository) Get(ctx context.Context, id string) (*domain.Playlist, erro
 	return p, rows.Err()
 }
 
-func (r *Repository) List(ctx context.Context) ([]*domain.Playlist, error) {
+func (r *Repository) List(ctx context.Context) ([]*model.Playlist, error) {
 	rows, err := r.db.QueryContext(ctx, `SELECT id,name,description,created_at,updated_at,cover_file_id FROM playlists ORDER BY created_at DESC,id ASC`)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = rows.Close() }()
-	result := []*domain.Playlist{}
+	result := []*model.Playlist{}
 	for rows.Next() {
-		p := &domain.Playlist{}
+		p := &model.Playlist{}
 		var a, b int64
 		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &a, &b, &p.CoverFileID); err != nil {
 			return nil, err
@@ -68,7 +68,7 @@ func (r *Repository) List(ctx context.Context) ([]*domain.Playlist, error) {
 	return result, rows.Err()
 }
 
-func (r *Repository) Save(ctx context.Context, p *domain.Playlist) error {
+func (r *Repository) Save(ctx context.Context, p *model.Playlist) error {
 	if _, err := r.db.ExecContext(ctx, `UPDATE playlists SET name=?,description=?,updated_at=?,cover_file_id=? WHERE id=?`, p.Name, p.Description, p.UpdatedAt.UnixNano(), p.CoverFileID, p.ID); err != nil {
 		return err
 	}

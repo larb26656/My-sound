@@ -1,4 +1,4 @@
-package playlist
+package http_test
 
 import (
 	"net/http"
@@ -14,6 +14,10 @@ func TestPlaylistHappyFlow(t *testing.T) {
 		// Arrange
 		client := apptest.NewNetworkClient(t)
 		track := readyTrack(t, client)
+		other := readyTrack(t, client)
+		unauthorized := client.Get("/api/v1/playlists", nil)
+		require.Equal(t, http.StatusUnauthorized, unauthorized.StatusCode)
+		require.NoError(t, unauthorized.Body.Close())
 		created := apptest.DecodeNetworkSuccess[playlistData](t, client.JSON(http.MethodPost, "/api/v1/playlists", map[string]string{
 			"name": "Mix",
 		}, http.StatusCreated))
@@ -22,6 +26,8 @@ func TestPlaylistHappyFlow(t *testing.T) {
 		added := apptest.DecodeNetworkSuccess[playlistData](t, client.JSON(http.MethodPost, "/api/v1/playlists/"+created.ID+"/tracks", map[string]string{
 			"track_id": track.ID,
 		}, http.StatusCreated))
+		require.NoError(t, client.JSON(http.MethodPost, "/api/v1/playlists/"+created.ID+"/tracks", map[string]string{"track_id": other.ID}, http.StatusCreated).Body.Close())
+		require.NoError(t, client.JSON(http.MethodPut, "/api/v1/playlists/"+created.ID+"/track-order", map[string]any{"track_ids": []string{other.ID, track.ID}}, http.StatusOK).Body.Close())
 		got := apptest.DecodeNetworkSuccess[playlistDetailData](t, client.JSON(http.MethodGet, "/api/v1/playlists/"+created.ID, nil, http.StatusOK))
 
 		// Assert
@@ -29,9 +35,9 @@ func TestPlaylistHappyFlow(t *testing.T) {
 		require.Equal(t, "Mix", added.Name)
 		require.Equal(t, created.ID, got.ID)
 		require.Equal(t, "Mix", got.Name)
-		require.Equal(t, []playlistTrackData{{
-			ID: track.ID, Title: "Song", Artist: "Artist", DurationSeconds: 1, State: "ready",
-		}}, got.Tracks)
+		require.Len(t, got.Tracks, 2)
+		require.Equal(t, other.ID, got.Tracks[0].ID)
+		require.Equal(t, track.ID, got.Tracks[1].ID)
 	})
 }
 

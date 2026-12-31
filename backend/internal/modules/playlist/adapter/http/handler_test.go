@@ -13,7 +13,7 @@ import (
 	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/sqlite"
 	playlisthttp "github.com/larb26656/My-sound/backend/internal/modules/playlist/adapter/http"
 	playlistsqlite "github.com/larb26656/My-sound/backend/internal/modules/playlist/adapter/sqlite"
-	"github.com/larb26656/My-sound/backend/internal/modules/playlist/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/playlist/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/playlist/service"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
@@ -59,8 +59,7 @@ func newPlaylistRouter(t *testing.T) playlistHTTPFixture {
 
 func persistPlaylist(t *testing.T, repo *playlistsqlite.Repository, id, name string, createdAt time.Time) {
 	t.Helper()
-	playlist, err := domain.New(name, nil, createdAt)
-	require.NoError(t, err)
+	playlist := &model.Playlist{Name: name}
 	playlist.ID = id
 	playlist.CreatedAt = createdAt
 	playlist.UpdatedAt = createdAt
