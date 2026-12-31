@@ -37,7 +37,7 @@ func newRadioRouter(t *testing.T) radioHTTPFixture {
 	pool := testkit.NewDatabase(t)
 	repo := radiosqlite.NewRepository(pool)
 	router := httpx.NewRouter()
-	radiohttp.NewHandler(service.New(repo)).RegisterRoutes(router.Group("/api/v1/radio-stations"))
+	radiohttp.NewHandler(service.New(repo, nil, nil)).RegisterRoutes(router.Group("/api/v1/radio-stations"))
 	return radioHTTPFixture{router: router, repo: repo}
 }
 

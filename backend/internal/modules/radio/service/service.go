@@ -21,14 +21,8 @@ type Service struct {
 	tx    database.Transactor
 }
 
-func New(repo repository.Repository) *Service {
-	return &Service{repo: repo}
-}
-
-func (s *Service) WithFiles(files fileapi.Files, tx database.Transactor) *Service {
-	s.files = files
-	s.tx = tx
-	return s
+func New(repo repository.Repository, files fileapi.Files, tx database.Transactor) *Service {
+	return &Service{repo: repo, files: files, tx: tx}
 }
 
 func (s *Service) Create(ctx context.Context, input CreateRadioStationInput) (*model.RadioStation, error) {

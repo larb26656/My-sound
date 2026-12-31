@@ -20,7 +20,7 @@ func TestCreate(t *testing.T) {
 		// Arrange
 		ctx := context.Background()
 		repo := mocks.NewMockRepository(gomock.NewController(t))
-		svc := New(repo, nil)
+		svc := New(repo, nil, nil, nil)
 		now := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
 		svc.now = func() time.Time { return now }
 		coverKey := "cover"
@@ -62,7 +62,7 @@ func TestCreate(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				// Arrange
 				repo := mocks.NewMockRepository(gomock.NewController(t))
-				svc := New(repo, nil)
+				svc := New(repo, nil, nil, nil)
 
 				// Act
 				_, err := svc.Create(context.Background(), tc.input)
@@ -80,7 +80,7 @@ func TestCreate(t *testing.T) {
 		repo := mocks.NewMockRepository(gomock.NewController(t))
 		failure := errors.New("repository failure")
 		repo.EXPECT().Create(ctx, gomock.Any()).Return(failure)
-		svc := New(repo, nil)
+		svc := New(repo, nil, nil, nil)
 
 		// Act
 		_, err := svc.Create(ctx, CreateTrackInput{Title: "Title", Artist: "Artist", AudioKey: "audio"})
@@ -104,7 +104,7 @@ func TestEditMetadata(t *testing.T) {
 			require.Equal(t, now.Add(time.Hour), got.UpdatedAt)
 			return nil
 		})
-		svc := New(repo, nil)
+		svc := New(repo, nil, nil, nil)
 		svc.now = func() time.Time { return now.Add(time.Hour) }
 
 		// Act
@@ -121,7 +121,7 @@ func TestEditMetadata(t *testing.T) {
 		notFound := apperr.ResourceNotFound.New("Track not found")
 		repo.EXPECT().GetByID(ctx, "missing-track").Return(nil, notFound)
 		repo.EXPECT().UpdateMetadata(gomock.Any(), gomock.Any()).Times(0)
-		svc := New(repo, nil)
+		svc := New(repo, nil, nil, nil)
 
 		// Act
 		updated, err := svc.EditMetadata(ctx, "missing-track", EditMetadataInput{Title: "New title", Artist: "New artist"})
@@ -147,7 +147,7 @@ func TestEditMetadata(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				// Arrange
 				repo := mocks.NewMockRepository(gomock.NewController(t))
-				svc := New(repo, nil)
+				svc := New(repo, nil, nil, nil)
 
 				// Act
 				updated, err := svc.EditMetadata(context.Background(), "track-id", tc.input)
@@ -168,7 +168,7 @@ func TestEditMetadata(t *testing.T) {
 		failure := errors.New("repository failure")
 		repo.EXPECT().GetByID(ctx, track.ID).Return(track, nil)
 		repo.EXPECT().UpdateMetadata(ctx, track).Return(failure)
-		svc := New(repo, nil)
+		svc := New(repo, nil, nil, nil)
 
 		// Act
 		updated, err := svc.EditMetadata(ctx, track.ID, EditMetadataInput{Title: "New title", Artist: "New artist"})

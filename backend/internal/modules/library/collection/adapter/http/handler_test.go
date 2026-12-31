@@ -54,7 +54,7 @@ func newCollectionRouter(t *testing.T) collectionHTTPFixture {
 		Validators: map[string]filesvc.Validator{"cover-webp": filesvc.ValidateCover},
 	})
 	require.NoError(t, err)
-	tracks := tracksvc.New(tracksqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool))
+	tracks := tracksvc.New(tracksqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool), nil, nil)
 	repo := collectionsqlite.NewRepository(pool)
 	router := httpx.NewRouter()
 	collectionhttp.NewHandler(collectionsvc.New(repo, tracks, files, pool)).RegisterRoutes(router.Group(collectionsPath))

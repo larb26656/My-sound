@@ -41,7 +41,7 @@ func newWorkflow(t *testing.T) workflow {
 	require.NoError(t, err)
 	files, err := filesvc.New(filesRepo, store, filesvc.Config{Buckets: buckets, Validators: map[string]filesvc.Validator{"cover-webp": filesvc.ValidateCover}})
 	require.NoError(t, err)
-	tracks := tracksvc.New(tracksqlite.NewRepository(db), librarysqlite.NewTrackViews(db))
+	tracks := tracksvc.New(tracksqlite.NewRepository(db), librarysqlite.NewTrackViews(db), files, db)
 	return workflow{t, context.Background(), db, store, svc.New(collectionsqlite.NewRepository(db), tracks, files, db)}
 }
 

@@ -35,8 +35,8 @@ type Detail struct {
 	Tracks   []libraryapi.PlaylistTrack
 }
 
-func New(repo repository.Repository, tracks libraryapi.PlaylistTracks, tx database.Transactor) *Service {
-	return &Service{repo: repo, tracks: tracks, tx: tx}
+func New(repo repository.Repository, tracks libraryapi.PlaylistTracks, files fileapi.Files, tx database.Transactor) *Service {
+	return &Service{repo: repo, tracks: tracks, files: files, tx: tx}
 }
 
 func (s *Service) Create(ctx context.Context, name string, description *string) (*model.Playlist, error) {
@@ -186,8 +186,6 @@ func (s *Service) ReorderView(ctx context.Context, id string, ids []string) (Vie
 	}
 	return s.view(ctx, p)
 }
-
-func (s *Service) WithFiles(files fileapi.Files) *Service { s.files = files; return s }
 
 func (s *Service) view(ctx context.Context, p *model.Playlist) (View, error) {
 	coverURL, err := s.coverURL(ctx, p.CoverFileID)

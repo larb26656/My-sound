@@ -39,7 +39,7 @@ func newTrackMCP(t *testing.T) trackMCPFixture {
 	require.NoError(t, err)
 	files, err := filesvc.New(fileRepo, store, filesvc.Config{Buckets: buckets})
 	require.NoError(t, err)
-	svc := tracksvc.New(tracksqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool)).WithFiles(files, pool)
+	svc := tracksvc.New(tracksqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool), files, pool)
 
 	server := mcp.NewServer(&mcp.Implementation{Name: "track-test", Version: "v1"}, nil)
 	trackmcp.NewHandler(svc).RegisterTools(server)

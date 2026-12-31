@@ -53,7 +53,7 @@ func newPlaylistRouter(t *testing.T) playlistHTTPFixture {
 	library := librarysvc.New(tracksqlite.NewRepository(pool), collectionsqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool), nil, pool)
 	repo := playlistsqlite.NewRepository(pool)
 	router := httpx.NewRouter()
-	playlisthttp.NewHandler(service.New(repo, library, pool)).RegisterRoutes(router.Group(playlistsPath))
+	playlisthttp.NewHandler(service.New(repo, library, nil, pool)).RegisterRoutes(router.Group(playlistsPath))
 	return playlistHTTPFixture{router: router, pool: pool, repo: repo}
 }
 

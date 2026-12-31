@@ -29,7 +29,7 @@ func newCoverFixture(t *testing.T) coverFixture {
 	ctrl := gomock.NewController(t)
 	station := &model.RadioStation{ID: uuid.NewString(), Name: "Jazz", StreamURL: "https://example.com/live", CreatedAt: time.Unix(0, 0)}
 	repo, files, tx := repomocks.NewMockRepository(ctrl), filemocks.NewMockFiles(ctrl), txmocks.NewMockTransactor(ctrl)
-	return coverFixture{service.New(repo).WithFiles(files, tx), station, repo, files, tx}
+	return coverFixture{service.New(repo, files, tx), station, repo, files, tx}
 }
 
 func (f coverFixture) transaction() {

@@ -55,7 +55,7 @@ func TestConfirmCoverOwnershipAndReplacement(t *testing.T) {
 			if tc.wantDelete {
 				files.EXPECT().MarkDeleted(ctx, "old").Return(nil)
 			}
-			svc := New(repo, nil).WithFiles(files, tx)
+			svc := New(repo, nil, files, tx)
 			svc.now = func() time.Time { return time.Unix(1, 0) }
 			_, err := svc.ConfirmCoverUpload(ctx, "track", "file")
 			if tc.wantError {
