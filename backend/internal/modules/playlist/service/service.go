@@ -3,11 +3,14 @@ package service
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
+
+	"github.com/google/uuid"
 
 	fileapi "github.com/larb26656/My-sound/backend/internal/modules/file/api"
 	libraryapi "github.com/larb26656/My-sound/backend/internal/modules/library/api"
-	"github.com/larb26656/My-sound/backend/internal/modules/playlist/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/playlist/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/playlist/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
@@ -22,12 +25,12 @@ type Service struct {
 
 // View is a Playlist with its resolved cover URL.
 type View struct {
-	Playlist *domain.Playlist
+	Playlist *model.Playlist
 	CoverURL *string
 }
 
 type Detail struct {
-	Playlist *domain.Playlist
+	Playlist *model.Playlist
 	CoverURL *string
 	Tracks   []libraryapi.PlaylistTrack
 }
@@ -36,9 +39,10 @@ func New(repo repository.Repository, tracks libraryapi.PlaylistTracks, tx databa
 	return &Service{repo: repo, tracks: tracks, tx: tx}
 }
 
-func (s *Service) Create(ctx context.Context, name string, description *string) (*domain.Playlist, error) {
-	p, err := domain.New(name, description, time.Now())
-	if err != nil {
+func (s *Service) Create(ctx context.Context, name string, description *string) (*model.Playlist, error) {
+	now := time.Now().UTC()
+	p := &model.Playlist{ID: uuid.NewString(), CreatedAt: now, TrackIDs: []string{}}
+	if err := editPlaylist(p, name, description, now); err != nil {
 		return nil, err
 	}
 	return p, s.repo.Create(ctx, p)
@@ -53,7 +57,7 @@ func (s *Service) CreateView(ctx context.Context, name string, description *stri
 	return s.view(ctx, p)
 }
 
-func (s *Service) List(ctx context.Context) ([]*domain.Playlist, error) { return s.repo.List(ctx) }
+func (s *Service) List(ctx context.Context) ([]*model.Playlist, error) { return s.repo.List(ctx) }
 
 // ListViews returns Playlists with resolved cover URLs.
 func (s *Service) ListViews(ctx context.Context) ([]View, error) {
@@ -93,8 +97,8 @@ func (s *Service) Get(ctx context.Context, id string) (*Detail, error) {
 	return result, err
 }
 
-func (s *Service) mutate(ctx context.Context, id string, fn func(context.Context, *domain.Playlist) error) (*domain.Playlist, error) {
-	var p *domain.Playlist
+func (s *Service) mutate(ctx context.Context, id string, fn func(context.Context, *model.Playlist) error) (*model.Playlist, error) {
+	var p *model.Playlist
 	err := s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
 		var err error
 		p, err = s.repo.Get(ctx, id)
@@ -109,8 +113,8 @@ func (s *Service) mutate(ctx context.Context, id string, fn func(context.Context
 	return p, err
 }
 
-func (s *Service) Edit(ctx context.Context, id string, name *string, description *string, setDescription bool) (*domain.Playlist, error) {
-	return s.mutate(ctx, id, func(_ context.Context, p *domain.Playlist) error {
+func (s *Service) Edit(ctx context.Context, id string, name *string, description *string, setDescription bool) (*model.Playlist, error) {
+	return s.mutate(ctx, id, func(_ context.Context, p *model.Playlist) error {
 		updatedName := p.Name
 		if name != nil {
 			updatedName = *name
@@ -119,7 +123,7 @@ func (s *Service) Edit(ctx context.Context, id string, name *string, description
 		if setDescription {
 			updatedDescription = description
 		}
-		return p.Edit(updatedName, updatedDescription, time.Now())
+		return editPlaylist(p, updatedName, updatedDescription, time.Now())
 	})
 }
 
@@ -132,16 +136,19 @@ func (s *Service) EditView(ctx context.Context, id string, name *string, descrip
 	return s.view(ctx, p)
 }
 
-func (s *Service) Add(ctx context.Context, id, trackID string) (*domain.Playlist, error) {
-	return s.mutate(ctx, id, func(ctx context.Context, p *domain.Playlist) error {
+func (s *Service) Add(ctx context.Context, id, trackID string) (*model.Playlist, error) {
+	return s.mutate(ctx, id, func(ctx context.Context, p *model.Playlist) error {
 		tracks, err := s.tracks.PlaylistTracks(ctx, []string{trackID})
 		if err != nil {
 			return err
 		}
+		if len(tracks) != 1 || tracks[0].ID != trackID {
+			return fmt.Errorf("resolve playlist track %q: unexpected provider result", trackID)
+		}
 		if tracks[0].State != "ready" {
 			return apperr.ResourceConflict.New("Track is not ready")
 		}
-		return p.Add(trackID, time.Now())
+		return addTrack(p, trackID, time.Now())
 	})
 }
 
@@ -154,8 +161,8 @@ func (s *Service) AddView(ctx context.Context, id, trackID string) (View, error)
 	return s.view(ctx, p)
 }
 
-func (s *Service) Remove(ctx context.Context, id, trackID string) (*domain.Playlist, error) {
-	return s.mutate(ctx, id, func(_ context.Context, p *domain.Playlist) error { return p.Remove(trackID, time.Now()) })
+func (s *Service) Remove(ctx context.Context, id, trackID string) (*model.Playlist, error) {
+	return s.mutate(ctx, id, func(_ context.Context, p *model.Playlist) error { return removeTrack(p, trackID, time.Now()) })
 }
 
 // RemoveView removes a Track and resolves the Playlist cover URL.
@@ -167,8 +174,8 @@ func (s *Service) RemoveView(ctx context.Context, id, trackID string) (View, err
 	return s.view(ctx, p)
 }
 
-func (s *Service) Reorder(ctx context.Context, id string, ids []string) (*domain.Playlist, error) {
-	return s.mutate(ctx, id, func(_ context.Context, p *domain.Playlist) error { return p.Reorder(ids, time.Now()) })
+func (s *Service) Reorder(ctx context.Context, id string, ids []string) (*model.Playlist, error) {
+	return s.mutate(ctx, id, func(_ context.Context, p *model.Playlist) error { return reorderTracks(p, ids, time.Now()) })
 }
 
 // ReorderView reorders Tracks and resolves the Playlist cover URL.
@@ -182,7 +189,7 @@ func (s *Service) ReorderView(ctx context.Context, id string, ids []string) (Vie
 
 func (s *Service) WithFiles(files fileapi.Files) *Service { s.files = files; return s }
 
-func (s *Service) view(ctx context.Context, p *domain.Playlist) (View, error) {
+func (s *Service) view(ctx context.Context, p *model.Playlist) (View, error) {
 	coverURL, err := s.coverURL(ctx, p.CoverFileID)
 	if err != nil {
 		return View{}, err
@@ -218,4 +225,59 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 		}
 		return nil
 	})
+}
+
+func editPlaylist(p *model.Playlist, name string, description *string, now time.Time) error {
+	name = strings.TrimSpace(name)
+	if name == "" || len([]rune(name)) > 200 {
+		return apperr.InvalidInput.New("Name must contain 1 to 200 characters")
+	}
+	var descriptionCopy *string
+	if description != nil {
+		value := *description
+		descriptionCopy = &value
+	}
+	p.Name, p.Description, p.UpdatedAt = name, descriptionCopy, now.UTC()
+	return nil
+}
+
+func addTrack(p *model.Playlist, id string, now time.Time) error {
+	for _, existing := range p.TrackIDs {
+		if existing == id {
+			return apperr.ResourceConflict.New("Track is already in playlist")
+		}
+	}
+	p.TrackIDs = append(p.TrackIDs, id)
+	p.UpdatedAt = now.UTC()
+	return nil
+}
+
+func removeTrack(p *model.Playlist, id string, now time.Time) error {
+	for i, existing := range p.TrackIDs {
+		if existing == id {
+			p.TrackIDs = append(p.TrackIDs[:i], p.TrackIDs[i+1:]...)
+			p.UpdatedAt = now.UTC()
+			return nil
+		}
+	}
+	return apperr.ResourceNotFound.New("Track is not in playlist")
+}
+
+func reorderTracks(p *model.Playlist, ids []string, now time.Time) error {
+	if len(ids) != len(p.TrackIDs) {
+		return apperr.ResourceConflict.New("Track order does not match playlist")
+	}
+	seen := make(map[string]bool, len(ids))
+	for _, id := range p.TrackIDs {
+		seen[id] = true
+	}
+	for _, id := range ids {
+		if !seen[id] {
+			return apperr.ResourceConflict.New("Track order does not match playlist")
+		}
+		delete(seen, id)
+	}
+	p.TrackIDs = append([]string{}, ids...)
+	p.UpdatedAt = now.UTC()
+	return nil
 }

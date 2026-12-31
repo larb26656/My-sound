@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/larb26656/My-sound/backend/internal/modules/playlist/domain"
+	"github.com/larb26656/My-sound/backend/internal/modules/playlist/model"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
@@ -22,12 +22,12 @@ func requireCode(t *testing.T, err error, want apperr.Definition) {
 	require.Equal(t, want.Code, failure.Code)
 }
 
-func playlist(id, name string, at time.Time, trackIDs ...string) *domain.Playlist {
+func playlist(id, name string, at time.Time, trackIDs ...string) *model.Playlist {
 	ids := append([]string{}, trackIDs...)
-	return &domain.Playlist{ID: id, Name: name, CreatedAt: at, UpdatedAt: at, TrackIDs: ids}
+	return &model.Playlist{ID: id, Name: name, CreatedAt: at, UpdatedAt: at, TrackIDs: ids}
 }
 
-func persistPlaylist(t *testing.T, repo *Repository, p *domain.Playlist) {
+func persistPlaylist(t *testing.T, repo *Repository, p *model.Playlist) {
 	t.Helper()
 	require.NoError(t, repo.Create(context.Background(), p))
 	if len(p.TrackIDs) > 0 || p.CoverFileID != nil || p.Description != nil {
@@ -48,7 +48,7 @@ func insertFile(t *testing.T, pool *database.Pool, id string) *string {
 	return &id
 }
 
-func playlistIDs(playlists []*domain.Playlist) []string {
+func playlistIDs(playlists []*model.Playlist) []string {
 	ids := make([]string, 0, len(playlists))
 	for _, p := range playlists {
 		ids = append(ids, p.ID)
@@ -61,11 +61,10 @@ func TestCreate(t *testing.T) {
 		// Arrange
 		ctx := context.Background()
 		repo := NewRepository(testkit.NewDatabase(t))
-		created, err := domain.New("Mix", nil, createdAt)
-		require.NoError(t, err)
+		created := &model.Playlist{ID: "mix", Name: "Mix", CreatedAt: createdAt, UpdatedAt: createdAt}
 
 		// Act
-		err = repo.Create(ctx, created)
+		err := repo.Create(ctx, created)
 
 		// Assert
 		require.NoError(t, err)
