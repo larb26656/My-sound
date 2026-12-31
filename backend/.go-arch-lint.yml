@@ -29,7 +29,7 @@ deps:
   domain:
     mayDependOn: [domain, platform]
   radio_model:
-    mayDependOn: []
+    mayDependOn: [radio_model]
   repository:
     mayDependOn: [repository, domain, radio_model, platform]
   service:
