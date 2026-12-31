@@ -57,6 +57,9 @@ migrate-down:
 dev:
 	$(load-env) go run ./cmd/api
 
+dev-air:
+	$(load-env) air -c .air.toml
+
 build:
 	go build -o bin/server ./cmd/api
 

@@ -22,6 +22,18 @@ curl -f http://localhost:8080/healthz
 
 The image applies Goose migrations and serves the app at **http://localhost:8080/**. SQLite data and uploaded files persist under `backend/data/` on the host. Sign in with the configured username (default `admin`) and password.
 
+For local development with both servers and live reload, install Go 1.25.7+, Node.js 20.19+ or 22.12+, pnpm, Make, FFmpeg (`ffprobe`), [Process Compose](https://f1bonacc1.github.io/process-compose/installation/), and [Air](https://github.com/air-verse/air#installation), and ensure they are on `PATH`. Then run from the repository root:
+
+```bash
+make dev-setup
+# Set MY_SOUND_USERNAME, MY_SOUND_PASSWORD, and MY_SOUND_JWT_SECRET in backend/.env.
+make dev
+```
+
+`make dev-setup` downloads Go modules, installs the locked frontend dependencies, and applies pending migrations. It creates `backend/.env` from the example only if it does not exist, leaving the password and JWT secret empty for you to set; it never overwrites an existing file. Migration uses `DATABASE_PATH` from that file unless explicitly supplied in the shell, and can modify an existing database: back it up first if it contains data. Re-run `make dev-setup` after dependency or migration changes. If you use an existing `plot.db`, follow the migration instructions below before setup.
+
+Process Compose opens a terminal interface for the API and Vite. The API rebuilds on backend source changes and Vite reloads frontend changes. Press F10 and confirm to stop both processes. The API runs from `backend/` with the same environment loading and `DATABASE_PATH` precedence as `make backend:dev`; Vite runs from `frontend/` and uses its usual environment files. Open **http://localhost:3000/**.
+
 For frontend development with hot reload, start Vite separately (the dev server proxies `/api` to `http://localhost:8080`):
 
 ```bash
@@ -100,6 +112,8 @@ To enable the Git hooks, install [Lefthook](https://lefthook.dev/install/) and r
 | Task                                         | Command                                              |
 | -------------------------------------------- | ---------------------------------------------------- |
 | Start frontend after installing dependencies | `make frontend`                                      |
+| Prepare development dependencies and database | `make dev-setup`                                     |
+| Run both development servers with live reload | `make dev`                                           |
 | Run backend with `.env` loaded               | `make backend:dev`                                   |
 | Build backend binary                         | `make backend:build`                                 |
 | Run backend tests                            | `make backend:test`                                  |

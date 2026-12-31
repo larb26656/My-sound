@@ -1,0 +1,9 @@
+version: "0.5"
+
+processes:
+  backend:
+    working_dir: backend
+    command: make dev-air
+  frontend:
+    working_dir: frontend
+    command: pnpm dev
