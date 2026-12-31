@@ -37,9 +37,12 @@ export function CollectionPage({ collectionId }: { collectionId: string }) {
 					/>
 				)}
 				{collectionQuery.isPending ? (
-					<output className="block text-sm text-muted-foreground">
-						Loading collection...
-					</output>
+					<div>
+						<output className="sr-only">Loading collection...</output>
+						<div aria-hidden="true">
+							<CollectionDetail.Skeleton />
+						</div>
+					</div>
 				) : notFound ? (
 					<ErrorState
 						error={error}

@@ -39,3 +39,11 @@ export const Fallback: Story = {
 		</ul>
 	),
 };
+
+export const Loading: Story = {
+	render: () => (
+		<ul>
+			<TrackRow.Skeleton />
+		</ul>
+	),
+};

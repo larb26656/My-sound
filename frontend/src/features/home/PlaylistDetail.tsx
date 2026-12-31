@@ -4,6 +4,7 @@ import { Button } from "#/components/ui/button";
 import { TrackRow } from "#/features/tracks/TrackRow";
 import type { components } from "#/lib/api/schema";
 import type { Track } from "#/lib/api/tracks";
+import { PlaylistDetailSkeleton } from "./PlaylistDetail.Skeleton";
 
 type Playlist =
 	components["schemas"]["internal_modules_playlist_adapter_http.playlistResponse"];
@@ -77,3 +78,5 @@ export function PlaylistDetail({
 		</section>
 	);
 }
+
+PlaylistDetail.Skeleton = PlaylistDetailSkeleton;

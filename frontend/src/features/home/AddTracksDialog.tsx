@@ -11,6 +11,7 @@ import {
 	DialogTitle,
 } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
+import { TrackRow } from "#/features/tracks/TrackRow";
 import { useTracks } from "#/hooks/queries";
 import type { Track } from "#/lib/api/tracks";
 
@@ -77,10 +78,15 @@ export function AddTracksDialog({
 				/>
 				<div className="max-h-72 overflow-y-auto rounded-lg border">
 					{query.isPending ? (
-						<p className="p-4 text-sm text-muted-foreground">
-							Loading tracks...
-						</p>
-					) : query.isError ? (
+						<div>
+							<output className="sr-only">Loading tracks...</output>
+							<ul aria-hidden="true" className="space-y-2 p-4">
+								{["one", "two", "three", "four"].map((i) => (
+									<TrackRow.Skeleton key={i} />
+								))}
+							</ul>
+						</div>
+					) : !query.data ? (
 						<ErrorState
 							size="compact"
 							error={query.error}

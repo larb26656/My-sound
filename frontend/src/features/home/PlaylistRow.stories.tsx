@@ -30,3 +30,11 @@ export const PlaylistRows: Story = {
 		</ul>
 	),
 };
+
+export const Loading: Story = {
+	render: () => (
+		<ul>
+			<PlaylistRow.Skeleton />
+		</ul>
+	),
+};

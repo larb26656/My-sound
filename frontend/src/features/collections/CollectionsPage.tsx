@@ -110,9 +110,14 @@ export function CollectionsPage({
 						/>
 					)}
 					{collectionsQuery.isPending ? (
-						<output className="block text-sm text-muted-foreground">
-							Loading collections...
-						</output>
+						<div>
+							<output className="sr-only">Loading collections...</output>
+							<ul aria-hidden="true" className="space-y-2">
+								{["one", "two", "three", "four", "five", "six"].map((i) => (
+									<CollectionRow.Skeleton key={i} />
+								))}
+							</ul>
+						</div>
 					) : !collections ? (
 						<ErrorState
 							error={collectionsQuery.error ?? "Could not load collections."}

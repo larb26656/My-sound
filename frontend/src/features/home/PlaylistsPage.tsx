@@ -76,10 +76,15 @@ export function PlaylistsPage({
 			<LibraryPanel value="playlists" enabled={!!libraryTabs}>
 				<PageContainer>
 					{playlistsQuery.isPending ? (
-						<p className="text-sm text-muted-foreground">
-							Loading playlists...
-						</p>
-					) : playlistsQuery.isError ? (
+						<div>
+							<output className="sr-only">Loading playlists...</output>
+							<ul aria-hidden="true" className="space-y-2">
+								{["one", "two", "three", "four", "five", "six"].map((i) => (
+									<PlaylistRow.Skeleton key={i} />
+								))}
+							</ul>
+						</div>
+					) : !playlistsQuery.data ? (
 						<ErrorState
 							error={playlistsQuery.error}
 							title="Could not load playlists"

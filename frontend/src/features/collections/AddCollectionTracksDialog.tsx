@@ -11,6 +11,7 @@ import {
 	DialogTitle,
 } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
+import { TrackRow } from "#/features/tracks/TrackRow";
 import { useAddTracksToCollection, useTracks } from "#/hooks/queries";
 import { isApiError } from "#/lib/api";
 import type { CollectionDetail } from "#/lib/api/collections";
@@ -172,9 +173,14 @@ export function AddCollectionTracksDialog({ collection, onClose }: Props) {
 						/>
 						<div className="max-h-72 min-w-0 overflow-y-auto rounded-lg border">
 							{query.isPending ? (
-								<output className="block p-4 text-muted-foreground">
-									Loading tracks...
-								</output>
+								<div>
+									<output className="sr-only">Loading tracks...</output>
+									<ul aria-hidden="true" className="space-y-2 p-4">
+										{["one", "two", "three", "four"].map((i) => (
+											<TrackRow.Skeleton key={i} />
+										))}
+									</ul>
+								</div>
 							) : !query.data ? (
 								<ErrorState
 									size="compact"
