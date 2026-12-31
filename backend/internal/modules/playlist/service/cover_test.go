@@ -87,3 +87,32 @@ func TestCoverReplacementRollback(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "old", *stored.CoverFileID)
 }
+
+func TestRejectedCoverDoesNotChangePlaylist(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repo := repomocks.NewMockRepository(ctrl)
+	files := filemocks.NewMockFiles(ctrl)
+	tx := txmocks.NewMockTransactor(ctrl)
+	old := "old"
+	playlist := &model.Playlist{ID: "mix", CoverFileID: &old}
+	tx.EXPECT().WithinTransaction(gomock.Any(), gomock.Any()).DoAndReturn(func(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) })
+	repo.EXPECT().Get(gomock.Any(), "mix").Return(playlist, nil)
+	files.EXPECT().GetLocation(gomock.Any(), "bad").Return(fileapi.Location{Bucket: "public", ObjectKey: "playlists/mix/cover/bad"}, nil)
+	files.EXPECT().Confirm(gomock.Any(), "bad").Return(fileapi.Confirmation{RejectionReason: "invalid image"}, nil)
+	_, err := service.New(repo, nil, tx).WithFiles(files).ConfirmCoverUpload(t.Context(), "mix", "bad")
+	require.ErrorContains(t, err, "invalid image")
+	require.Equal(t, "old", *playlist.CoverFileID)
+}
+
+func TestDeletePlaylistRetiresCover(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repo := repomocks.NewMockRepository(ctrl)
+	files := filemocks.NewMockFiles(ctrl)
+	tx := txmocks.NewMockTransactor(ctrl)
+	old := "cover"
+	tx.EXPECT().WithinTransaction(gomock.Any(), gomock.Any()).DoAndReturn(func(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) })
+	repo.EXPECT().Get(gomock.Any(), "mix").Return(&model.Playlist{ID: "mix", CoverFileID: &old}, nil)
+	repo.EXPECT().Delete(gomock.Any(), "mix").Return(nil)
+	files.EXPECT().MarkDeleted(gomock.Any(), old).Return(nil)
+	require.NoError(t, service.New(repo, nil, tx).WithFiles(files).Delete(t.Context(), "mix"))
+}

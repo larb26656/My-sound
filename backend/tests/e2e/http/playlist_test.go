@@ -13,8 +13,8 @@ func TestPlaylistHappyFlow(t *testing.T) {
 	t.Run("should add a ready Track and read the Playlist over a local HTTP listener", func(t *testing.T) {
 		// Arrange
 		client := apptest.NewNetworkClient(t)
-		track := readyTrack(t, client)
-		other := readyTrack(t, client)
+		track := readyPlaylistTrack(t, client)
+		other := readyPlaylistTrack(t, client)
 		unauthorized := client.Get("/api/v1/playlists", nil)
 		require.Equal(t, http.StatusUnauthorized, unauthorized.StatusCode)
 		require.NoError(t, unauthorized.Body.Close())
@@ -41,9 +41,9 @@ func TestPlaylistHappyFlow(t *testing.T) {
 	})
 }
 
-func readyTrack(t *testing.T, client apptest.NetworkClient) trackData {
+func readyPlaylistTrack(t *testing.T, client apptest.NetworkClient) playlistReadyTrackData {
 	t.Helper()
-	created := apptest.DecodeNetworkSuccess[trackData](t, client.JSON(http.MethodPost, "/api/v1/tracks", map[string]any{
+	created := apptest.DecodeNetworkSuccess[playlistReadyTrackData](t, client.JSON(http.MethodPost, "/api/v1/tracks", map[string]any{
 		"title": "Song", "artist": "Artist", "duration_seconds": 42,
 	}, http.StatusCreated))
 	started := apptest.DecodeNetworkSuccess[uploadData](t, client.JSON(http.MethodPost, "/api/v1/tracks/"+created.ID+"/audio/uploads", map[string]string{
@@ -51,12 +51,12 @@ func readyTrack(t *testing.T, client apptest.NetworkClient) trackData {
 	}, http.StatusCreated))
 	put := client.Put(started.UploadURL, testkit.ValidWAV())
 	require.Equal(t, http.StatusCreated, put.StatusCode, apptest.ReadNetworkBody(t, put))
-	confirmed := apptest.DecodeNetworkSuccess[trackData](t, client.JSON(http.MethodPost, "/api/v1/tracks/"+created.ID+"/audio/uploads/"+started.FileID+"/confirm", nil, http.StatusOK))
+	confirmed := apptest.DecodeNetworkSuccess[playlistReadyTrackData](t, client.JSON(http.MethodPost, "/api/v1/tracks/"+created.ID+"/audio/uploads/"+started.FileID+"/confirm", nil, http.StatusOK))
 	require.Equal(t, "ready", confirmed.State)
 	return confirmed
 }
 
-type trackData struct {
+type playlistReadyTrackData struct {
 	ID              string `json:"id"`
 	Title           string `json:"title"`
 	Artist          string `json:"artist"`
@@ -86,4 +86,35 @@ type playlistDetailData struct {
 	ID     string              `json:"id"`
 	Name   string              `json:"name"`
 	Tracks []playlistTrackData `json:"tracks"`
+}
+
+func TestPlaylistCoverReplacementAndRemoval(t *testing.T) {
+	client := apptest.NewNetworkClient(t)
+	created := apptest.DecodeNetworkSuccess[playlistData](t, client.JSON(http.MethodPost, "/api/v1/playlists", map[string]string{"name": "Cover mix"}, http.StatusCreated))
+	base := "/api/v1/playlists/" + created.ID
+	upload := func() (string, string) {
+		t.Helper()
+		started := apptest.DecodeNetworkSuccess[uploadData](t, client.JSON(http.MethodPost, base+"/cover/uploads", map[string]string{"filename": "cover.webp"}, http.StatusCreated))
+		response := client.Put(started.UploadURL, testkit.CoverWebPBytes(t))
+		require.Equal(t, http.StatusCreated, response.StatusCode)
+		require.NoError(t, response.Body.Close())
+		confirmed := apptest.DecodeNetworkSuccess[struct {
+			CoverURL *string `json:"cover_url"`
+		}](t, client.JSON(http.MethodPost, base+"/cover/uploads/"+started.FileID+"/confirm", nil, http.StatusOK))
+		require.NotNil(t, confirmed.CoverURL)
+		return started.FileID, *confirmed.CoverURL
+	}
+	firstID, firstURL := upload()
+	secondID, secondURL := upload()
+	require.NotEqual(t, firstID, secondID)
+	old := client.Get(firstURL, nil)
+	require.Equal(t, http.StatusNotFound, old.StatusCode)
+	require.NoError(t, old.Body.Close())
+	current := client.Get(secondURL, nil)
+	require.Equal(t, http.StatusOK, current.StatusCode)
+	require.NoError(t, current.Body.Close())
+	require.NoError(t, client.JSON(http.MethodDelete, base+"/cover", nil, http.StatusNoContent).Body.Close())
+	removed := client.Get(secondURL, nil)
+	require.Equal(t, http.StatusNotFound, removed.StatusCode)
+	require.NoError(t, removed.Body.Close())
 }
