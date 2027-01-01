@@ -1,5 +1,19 @@
+import {
+	closestCenter,
+	DndContext,
+	PointerSensor,
+	useSensor,
+	useSensors,
+} from "@dnd-kit/core";
+import {
+	arrayMove,
+	SortableContext,
+	useSortable,
+	verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, SlidersHorizontal } from "lucide-react";
-import { useRef } from "react";
+import { useState } from "react";
 import { AppBarButton } from "#/components/layout/AppBar";
 import { Button } from "#/components/ui/button";
 import {
@@ -10,11 +24,71 @@ import {
 	DrawerTitle,
 	DrawerTrigger,
 } from "#/components/ui/drawer";
-import {
-	type HomePreference,
-	homeSections,
-	type SectionId,
-} from "./homePreferences";
+import { type HomePreference, homeSections } from "./homePreferences";
+
+function SortableSection({
+	item,
+	onToggle,
+	onMove,
+}: {
+	item: HomePreference;
+	onToggle: () => void;
+	onMove: (direction: number) => void;
+}) {
+	const {
+		attributes,
+		listeners,
+		setNodeRef,
+		setActivatorNodeRef,
+		transform,
+		transition,
+		isDragging,
+	} = useSortable({ id: item.id });
+	const label =
+		homeSections.find((section) => section.id === item.id)?.label ?? item.id;
+	return (
+		<div
+			ref={setNodeRef}
+			data-section-id={item.id}
+			style={{
+				transform: CSS.Transform.toString(transform),
+				transition,
+				opacity: isDragging ? 0.6 : 1,
+			}}
+			className="flex min-h-16 items-center gap-3"
+		>
+			<button
+				ref={setActivatorNodeRef}
+				type="button"
+				{...attributes}
+				{...listeners}
+				aria-label={`Reorder ${label}`}
+				onKeyDown={(event) => {
+					if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+						event.preventDefault();
+						onMove(event.key === "ArrowUp" ? -1 : 1);
+					}
+				}}
+				className="touch-none cursor-grab rounded p-2 text-white/50 focus-visible:outline-2 focus-visible:outline-white active:cursor-grabbing"
+			>
+				<GripVertical size={20} />
+			</button>
+			<span className="flex-1 font-medium">{label}</span>
+			<button
+				type="button"
+				role="switch"
+				aria-label={`Show ${label}`}
+				aria-checked={item.visible}
+				onClick={onToggle}
+				className={`relative h-7 w-12 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${item.visible ? "bg-green-500" : "bg-white/25"}`}
+			>
+				<span
+					className={`absolute top-1 size-5 rounded-full bg-white transition-transform ${item.visible ? "left-1 translate-x-5" : "left-1"}`}
+				/>
+			</button>
+		</div>
+	);
+}
 
 export function CustomizeHome({
 	preferences,
@@ -23,16 +97,8 @@ export function CustomizeHome({
 	preferences: HomePreference[];
 	onChange: (preferences: HomePreference[]) => void;
 }) {
-	const dragging = useRef<SectionId | null>(null);
-	const move = (id: SectionId, target: SectionId) => {
-		const from = preferences.findIndex((item) => item.id === id);
-		const to = preferences.findIndex((item) => item.id === target);
-		if (from < 0 || to < 0 || from === to) return;
-		const next = [...preferences];
-		const [item] = next.splice(from, 1);
-		next.splice(to, 0, item);
-		onChange(next);
-	};
+	const sensors = useSensors(useSensor(PointerSensor));
+	const [announcement, setAnnouncement] = useState("");
 	return (
 		<Drawer>
 			<DrawerTrigger render={<AppBarButton aria-label="Customize Home" />}>
@@ -50,67 +116,46 @@ export function CustomizeHome({
 					<DrawerDescription className="mt-2 text-white/60">
 						Choose what to show and drag to reorder your sections.
 					</DrawerDescription>
-					<div className="mt-5 divide-y divide-white/10">
-						{preferences.map((item, index) => {
-							const label =
-								homeSections.find((section) => section.id === item.id)?.label ??
-								item.id;
-							return (
-								<div
-									key={item.id}
-									data-section-id={item.id}
-									className="flex min-h-16 items-center gap-3"
-								>
-									<button
-										type="button"
-										aria-label={`Reorder ${label}`}
-										aria-describedby="reorder-help"
-										className="touch-none cursor-grab rounded p-2 text-white/50 focus-visible:outline-2 focus-visible:outline-white active:cursor-grabbing"
-										onPointerDown={(event) => {
-											dragging.current = item.id;
-											event.currentTarget.setPointerCapture(event.pointerId);
-										}}
-										onPointerMove={(event) => {
-											if (!dragging.current) return;
-											const element = document
-												.elementFromPoint(event.clientX, event.clientY)
-												?.closest<HTMLElement>("[data-section-id]");
-											const target = preferences.find(
-												(entry) => entry.id === element?.dataset.sectionId,
+					<DndContext
+						sensors={sensors}
+						accessibility={{
+							screenReaderInstructions: {
+								draggable:
+									"Use the up and down arrow keys to reorder sections.",
+							},
+						}}
+						collisionDetection={closestCenter}
+						onDragEnd={({ active, over }) => {
+							if (!over || active.id === over.id) return;
+							const from = preferences.findIndex(
+								(item) => item.id === active.id,
+							);
+							const to = preferences.findIndex((item) => item.id === over.id);
+							if (from !== -1 && to !== -1)
+								onChange(arrayMove(preferences, from, to));
+						}}
+					>
+						<SortableContext
+							items={preferences.map(({ id }) => id)}
+							strategy={verticalListSortingStrategy}
+						>
+							<div className="mt-5 divide-y divide-white/10">
+								{preferences.map((item, index) => (
+									<SortableSection
+										key={item.id}
+										item={item}
+										onMove={(direction) => {
+											const target = index + direction;
+											if (target < 0 || target >= preferences.length) return;
+											onChange(arrayMove(preferences, index, target));
+											const label = homeSections.find(
+												(section) => section.id === item.id,
+											)?.label;
+											setAnnouncement(
+												`${label} moved to position ${target + 1} of ${preferences.length}.`,
 											);
-											if (target) move(dragging.current, target.id);
 										}}
-										onPointerUp={() => {
-											dragging.current = null;
-										}}
-										onPointerCancel={() => {
-											dragging.current = null;
-										}}
-										onKeyDown={(event) => {
-											const target =
-												preferences[
-													index +
-														(event.key === "ArrowUp"
-															? -1
-															: event.key === "ArrowDown"
-																? 1
-																: 0)
-												];
-											if (target && target.id !== item.id) {
-												event.preventDefault();
-												move(item.id, target.id);
-											}
-										}}
-									>
-										<GripVertical size={20} />
-									</button>
-									<span className="flex-1 font-medium">{label}</span>
-									<button
-										type="button"
-										role="switch"
-										aria-label={`Show ${label}`}
-										aria-checked={item.visible}
-										onClick={() =>
+										onToggle={() =>
 											onChange(
 												preferences.map((entry) =>
 													entry.id === item.id
@@ -119,19 +164,12 @@ export function CustomizeHome({
 												),
 											)
 										}
-										className={`relative h-7 w-12 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${item.visible ? "bg-green-500" : "bg-white/25"}`}
-									>
-										<span
-											className={`absolute top-1 size-5 rounded-full bg-white transition-transform ${item.visible ? "left-1 translate-x-5" : "left-1"}`}
-										/>
-									</button>
-								</div>
-							);
-						})}
-					</div>
-					<p id="reorder-help" className="sr-only">
-						Use the up and down arrow keys to reorder.
-					</p>
+									/>
+								))}
+							</div>
+						</SortableContext>
+					</DndContext>
+					<output className="sr-only">{announcement}</output>
 					<DrawerClose render={<Button className="mt-6 w-full" />}>
 						Done
 					</DrawerClose>

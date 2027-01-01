@@ -69,6 +69,7 @@ test("home shows collections and opens its creation action", async ({ page }) =>
 test("customizes Home sections and remembers them after reload", async ({ page }) => {
  await page.setViewportSize({ width: 390, height: 844 });
  await openAuthenticated(page, "/");
+ await page.addStyleTag({ content: "*, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; }" });
  await page.getByRole("button", { name: "Customize Home" }).click();
  const sheet = page.getByRole("dialog", { name: "Customize Home" });
  await expect(sheet).toBeVisible();
@@ -83,7 +84,8 @@ test("customizes Home sections and remembers them after reload", async ({ page }
  await page.mouse.up();
  await expect(sheet.locator("[data-section-id]").first()).toHaveAttribute("data-section-id", "radio");
  await sheet.getByRole("switch", { name: "Show Radio" }).click();
- await sheet.getByRole("button", { name: "Reorder Your Collections" }).focus();
+ const collectionsHandle = sheet.getByRole("button", { name: "Reorder Your Collections" });
+ await collectionsHandle.focus();
  await page.keyboard.press("ArrowUp");
  await page.keyboard.press("ArrowUp");
  await sheet.getByRole("button", { name: "Done" }).click();
