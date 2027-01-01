@@ -200,11 +200,16 @@ export function Player() {
 					</div>
 					{track && (
 						<div className="relative px-2 pb-1">
-							<div className="h-0.5 overflow-hidden rounded-full bg-muted">
+							<div
+								className={`h-0.5 overflow-hidden rounded-full ${
+									playerColors ? "bg-current/30" : "bg-muted"
+								}`}
+							>
 								<div
-									className="h-full rounded-full bg-primary"
+									className={`h-full rounded-full ${
+										playerColors ? "bg-current" : "bg-primary"
+									}`}
 									style={{
-										backgroundColor: playerColors?.color,
 										width: `${duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0}%`,
 									}}
 								/>

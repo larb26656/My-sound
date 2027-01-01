@@ -32,6 +32,13 @@ const server = setupServer(
 	http.get("*/api/v1/tracks/:id/audio", () =>
 		HttpResponse.json({ success: true, data: { url: "/audio" } }),
 	),
+	http.get("*/api/v1/radio-stations", () =>
+		HttpResponse.json({
+			success: true,
+			data: [],
+			meta: { pageSize: 10 },
+		}),
+	),
 );
 
 const track = { id: "track-1", title: "First Light", artist: "Aster" };
@@ -105,6 +112,39 @@ test("uses the current cover color and ignores a stale extraction", async () => 
 	expect(dialog.style.color).toBe("rgb(255, 255, 255)");
 });
 
+test.each([
+	"#fec401",
+	"#013b25",
+] as const)("tints the mini progress track from the cover contrast color for %s", async (coverColor) => {
+	const covered = { ...track, display_cover_url: "/cover.png" };
+	vi.mocked(extractImageColors).mockResolvedValueOnce([
+		{ color: coverColor, percentage: 100 },
+	]);
+	usePlayerStore.setState({
+		track: covered,
+		status: "ready",
+		url: "/audio",
+		playing: false,
+		currentTime: 50,
+		duration: 100,
+	});
+	renderPlayer(covered);
+	await waitFor(() =>
+		expect(usePlayerStore.getState().coverColor).toBe(coverColor),
+	);
+	const mini = screen.getByRole("button", {
+		name: "Open player for First Light",
+	}).parentElement?.parentElement;
+	const progressTrack = [...(mini?.querySelectorAll("div") ?? [])].find((el) =>
+		el.className.includes("h-0.5"),
+	);
+	const progressFill = progressTrack?.firstElementChild;
+	expect(progressTrack?.className).toContain("bg-current/30");
+	expect(progressTrack?.className).not.toContain("bg-muted");
+	expect(progressFill?.className).toContain("bg-current");
+	expect(progressFill?.className).not.toContain("bg-primary");
+});
+
 test("clears the color if extracting a new cover fails", async () => {
 	vi.mocked(extractImageColors).mockRejectedValueOnce(new Error("load failed"));
 	usePlayerStore.setState({
@@ -140,11 +180,11 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
-function renderPlayer() {
+function renderPlayer(currentTrack = track) {
 	const client = new QueryClient({
 		defaultOptions: { queries: { retry: false, staleTime: Infinity } },
 	});
-	client.setQueryData(trackKeys.detail(track.id), track);
+	client.setQueryData(trackKeys.detail(currentTrack.id), currentTrack);
 	return render(
 		<QueryClientProvider client={client}>
 			<Player />
