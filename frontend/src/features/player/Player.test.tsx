@@ -10,13 +10,29 @@ import {
 	within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { HttpResponse, http } from "msw";
+import { setupServer } from "msw/node";
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	beforeEach,
+	expect,
+	test,
+	vi,
+} from "vitest";
 import { extractImageColors } from "#/lib/extract-image-colors";
 import { trackKeys } from "#/lib/query-keys";
 import { usePlayerStore } from "#/stores/player";
 import { Player } from "./Player";
 
 vi.mock("#/lib/extract-image-colors", () => ({ extractImageColors: vi.fn() }));
+
+const server = setupServer(
+	http.get("*/api/v1/tracks/:id/audio", () =>
+		HttpResponse.json({ success: true, data: { url: "/audio" } }),
+	),
+);
 
 const track = { id: "track-1", title: "First Light", artist: "Aster" };
 const station = {
@@ -26,6 +42,7 @@ const station = {
 	created_at: "2026-01-01T00:00:00Z",
 };
 
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 beforeEach(() => {
 	vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
 	vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
@@ -39,6 +56,7 @@ beforeEach(() => {
 		playing: false,
 		currentTime: 0,
 		duration: 0,
+		resumeAt: 0,
 		coverColor: null,
 		coverTextColor: null,
 	});
@@ -117,8 +135,10 @@ test("extracts a station cover when selected in the store", async () => {
 });
 afterEach(() => {
 	cleanup();
+	server.resetHandlers();
 	vi.restoreAllMocks();
 });
+afterAll(() => server.close());
 
 function renderPlayer() {
 	const client = new QueryClient({
@@ -173,12 +193,61 @@ test("pauses and resumes radio and offers retry after a stream error", async () 
 	await user.click(screen.getByRole("button", { name: "Play" }));
 	expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
 	fireEvent.error(screen.getByLabelText("Audio player for Jazz FM"));
-	expect(screen.getByRole("alert").textContent).toContain(
-		"Could not play this radio station",
-	);
+	expect(screen.getByRole("alert").textContent).toBe("Couldn't play");
+	expect(screen.queryByText("Could not play this radio station")).toBeNull();
 	await user.click(screen.getByRole("button", { name: "Try again" }));
 	expect(screen.queryByRole("alert")).toBeNull();
 	expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+});
+
+test("retries a track from the mini player after a playback error", async () => {
+	usePlayerStore.setState({
+		track,
+		status: "ready",
+		url: "/audio",
+		playing: false,
+	});
+	renderPlayer();
+	const user = userEvent.setup();
+	fireEvent.error(screen.getByLabelText("Audio player for First Light"));
+	expect(screen.getByRole("alert").textContent).toBe("Couldn't play");
+	expect(screen.queryByText("Aster")).toBeNull();
+	await user.click(screen.getByRole("button", { name: "Try again" }));
+	await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+	expect(usePlayerStore.getState().status).toBe("ready");
+});
+
+test("shows the detailed radio error in the expanded player", async () => {
+	act(() => usePlayerStore.getState().selectRadioStation(station));
+	renderPlayer();
+	const user = userEvent.setup();
+	fireEvent.error(screen.getByLabelText("Audio player for Jazz FM"));
+	await user.click(
+		screen.getByRole("button", { name: "Open player for Jazz FM" }),
+	);
+	expect(await screen.findByText("Now playing")).toBeTruthy();
+	expect(
+		within(screen.getByRole("dialog")).getByRole("alert").textContent,
+	).toContain("Could not play this radio station");
+});
+
+test("shows the detailed track error in the expanded player", async () => {
+	usePlayerStore.setState({
+		track,
+		status: "ready",
+		url: "/audio",
+		playing: false,
+	});
+	renderPlayer();
+	const user = userEvent.setup();
+	fireEvent.error(screen.getByLabelText("Audio player for First Light"));
+	await user.click(
+		screen.getByRole("button", { name: "Open player for First Light" }),
+	);
+	expect(await screen.findByText("Now playing")).toBeTruthy();
+	expect(
+		within(screen.getByRole("dialog")).getByRole("alert").textContent,
+	).toContain("Could not play this track");
 });
 
 test("plays and pauses a selected track", async () => {

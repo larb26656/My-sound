@@ -1,4 +1,4 @@
-import { ChevronDown, Pause, Play, Radio } from "lucide-react";
+import { ChevronDown, Pause, Play, Radio, RotateCcw } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { AlbumArt } from "#/components/AlbumArt";
 import { Button } from "#/components/ui/button";
@@ -6,6 +6,7 @@ import { Drawer, DrawerContent, DrawerTitle } from "#/components/ui/drawer";
 import { useLiveTrack, useRadioStations } from "#/hooks/queries";
 import { usePlayerStore } from "#/stores/player";
 import { LiveIndicator } from "./LiveIndicator";
+import { usePlaybackProgress } from "./usePlaybackProgress";
 import { useRadioStream } from "./useRadioStream";
 import { useTrackStream } from "./useTrackStream";
 
@@ -26,14 +27,25 @@ function PlayerSubtitle({
 	loading,
 	artist,
 	colored,
+	error,
 }: {
 	view: PlayerView;
 	live: boolean;
 	loading: boolean;
 	artist: string;
 	colored: boolean;
+	error: boolean;
 }) {
 	if (view === "mini") {
+		if (error)
+			return (
+				<span
+					role="alert"
+					className={`block truncate text-xs ${colored ? "text-inherit" : "text-destructive"}`}
+				>
+					Couldn't play
+				</span>
+			);
 		if (live) return <LiveIndicator />;
 		return (
 			<span
@@ -59,35 +71,19 @@ function PlayerSubtitle({
 }
 
 function PlayerError({
-	view,
 	live,
 	onRetry,
-	colored,
 }: {
-	view: PlayerView;
 	live: boolean;
 	onRetry: () => void;
-	colored: boolean;
 }) {
-	const mini = view === "mini";
-	const Container = mini ? "div" : "p";
-	const trackError = mini
-		? "Could not play this track. Please try again."
-		: "Could not play this track.";
 	return (
-		<Container
-			role="alert"
-			className={
-				mini
-					? `relative px-3 pb-2 text-sm ${colored ? "text-inherit" : "text-destructive"}`
-					: undefined
-			}
-		>
-			{live ? radioError : trackError}{" "}
+		<p role="alert">
+			{live ? radioError : "Could not play this track."}{" "}
 			<button type="button" className="underline" onClick={onRetry}>
 				Try again
 			</button>
-		</Container>
+		</p>
 	);
 }
 
@@ -122,6 +118,7 @@ export function Player() {
 
 	const radioStream = useRadioStream(audioRef);
 	const trackStream = useTrackStream(audioRef);
+	usePlaybackProgress(audioRef);
 	const live = !!radioStation;
 	const { toggle, retry } = live ? radioStream : trackStream;
 
@@ -151,7 +148,9 @@ export function Player() {
 		loading: status === "loading",
 		artist: track?.artist || "Unknown artist",
 		colored: !!coverColor,
+		error: status === "error",
 	};
+	const failed = status === "error";
 	return (
 		<>
 			<audio
@@ -163,7 +162,7 @@ export function Player() {
 			{(track || radioStation) && (
 				<div
 					style={playerColors}
-					className="fixed inset-x-4 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto overflow-hidden rounded-lg border border-border/70 bg-card/95 text-card-foreground shadow-xl shadow-black/10 backdrop-blur-xl md:inset-x-auto md:right-4 md:bottom-4 md:left-[calc(var(--sidebar-width,260px)+1rem)] md:w-[calc(100%-var(--sidebar-width,260px)-2rem)] md:mx-0"
+					className="fixed inset-x-2 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto overflow-hidden rounded-lg border border-border/70 bg-card/95 text-card-foreground shadow-xl shadow-black/10 backdrop-blur-xl md:inset-x-auto md:right-2 md:bottom-4 md:left-[calc(var(--sidebar-width,260px)+0.5rem)] md:w-[calc(100%-var(--sidebar-width,260px)-1rem)] md:mx-0"
 				>
 					<div className="relative flex items-center gap-2 px-2 pt-2 pb-1">
 						<button
@@ -172,7 +171,7 @@ export function Player() {
 							className="flex min-w-0 flex-1 items-center gap-2 text-left"
 							aria-label={`Open player for ${title}`}
 						>
-							<AlbumArt {...art} className="size-9 rounded-md" />
+							<AlbumArt {...art} className="size-12 rounded-md" />
 							<span className="min-w-0">
 								<span className="block truncate text-sm font-semibold">
 									{title}
@@ -182,9 +181,9 @@ export function Player() {
 						</button>
 						<Button
 							type="button"
-							onClick={toggle}
-							disabled={status !== "ready"}
-							aria-label={playing ? "Pause" : "Play"}
+							onClick={failed ? retry : toggle}
+							disabled={status !== "ready" && !failed}
+							aria-label={failed ? "Try again" : playing ? "Pause" : "Play"}
 							size="icon"
 							style={
 								playerColors
@@ -196,7 +195,7 @@ export function Player() {
 							}
 							className="shrink-0"
 						>
-							{playing ? <Pause /> : <Play />}
+							{failed ? <RotateCcw /> : playing ? <Pause /> : <Play />}
 						</Button>
 					</div>
 					{track && (
@@ -211,14 +210,6 @@ export function Player() {
 								/>
 							</div>
 						</div>
-					)}
-					{status === "error" && (
-						<PlayerError
-							view="mini"
-							live={live}
-							onRetry={retry}
-							colored={!!coverColor}
-						/>
 					)}
 				</div>
 			)}
@@ -307,14 +298,7 @@ export function Player() {
 							</Button>
 						</div>
 						{status === "loading" && <output>Loading audio...</output>}
-						{status === "error" && (
-							<PlayerError
-								view="full"
-								live={live}
-								onRetry={retry}
-								colored={!!coverColor}
-							/>
-						)}
+						{status === "error" && <PlayerError live={live} onRetry={retry} />}
 					</div>
 				</DrawerContent>
 			</Drawer>

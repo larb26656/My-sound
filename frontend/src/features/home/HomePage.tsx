@@ -13,6 +13,7 @@ import type { CreatePlaylistInput } from "#/lib/api/playlists";
 import { playlistKeys } from "#/lib/query-keys";
 import { usePlayerStore } from "#/stores/player";
 import { CollectionSection } from "./CollectionSection";
+import { ContinueSection } from "./ContinueSection";
 import { CreatePlaylistDialog } from "./CreatePlaylistDialog";
 import { CustomizeHome } from "./CustomizeHome";
 import { useHomeStore } from "./homeStore";
@@ -95,6 +96,11 @@ export function HomePage() {
 					.filter((item) => item.visible)
 					.map(({ id }) => {
 						const sections = {
+							continue: (
+								<ContinueSection
+									onContinue={(track) => void selectTrack(track)}
+								/>
+							),
 							recent: (
 								<RecentSoundsSection
 									sounds={recentSounds}

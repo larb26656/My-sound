@@ -33,4 +33,8 @@ func TestPlaybackProgressAuthenticatedHTTP(t *testing.T) {
 	require.Equal(t, "track", result.Data.TrackID)
 	require.Equal(t, 42, result.Data.PositionSeconds)
 	require.False(t, result.Data.UpdatedAt.IsZero())
+	c.json(http.MethodGet, "/api/v1/playback", c.token, nil, http.StatusOK, &result)
+	require.Equal(t, "track", result.Data.TrackID)
+	c.json(http.MethodDelete, path, c.token, nil, http.StatusNoContent, nil)
+	c.json(http.MethodGet, "/api/v1/playback", c.token, nil, http.StatusNotFound, nil)
 }
