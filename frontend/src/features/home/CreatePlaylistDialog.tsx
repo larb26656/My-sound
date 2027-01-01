@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-import { ImagePicker } from "#/components/ImagePicker";
+import { CoverPicker } from "#/components/CoverPicker";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -72,6 +72,12 @@ export function CreatePlaylistDialog({
 					noValidate
 					className="space-y-4"
 				>
+					<CoverPicker
+						file={cover}
+						onChange={setCover}
+						onRemove={() => setCover(undefined)}
+						disabled={isSubmitting}
+					/>
 					<FieldGroup>
 						<Controller
 							name="name"
@@ -114,7 +120,6 @@ export function CreatePlaylistDialog({
 							)}
 						/>
 					</FieldGroup>
-					<ImagePicker label="Cover image" file={cover} onChange={setCover} />
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
 							{error}

@@ -1,8 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-import { EditCoverDialog } from "#/components/EditCoverDialog";
+import { CoverPicker } from "#/components/CoverPicker";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -19,6 +20,8 @@ import {
 	FieldLabel,
 } from "#/components/ui/field";
 import { Input } from "#/components/ui/input";
+import { invalidateLibrary, useEditTrack } from "#/hooks/queries";
+import { removeCover, uploadCover } from "#/lib/api/covers";
 import type { Track } from "#/lib/api/tracks";
 
 const schema = z.object({
@@ -29,50 +32,93 @@ type Values = z.infer<typeof schema>;
 
 export function EditTrackDialog({
 	track,
-	open,
-	pending,
-	error,
 	onOpenChange,
-	onSubmit,
 }: {
-	track?: Track;
-	open: boolean;
-	pending: boolean;
-	error?: string;
+	track: Track;
 	onOpenChange: (open: boolean) => void;
-	onSubmit: (values: Values) => void;
 }) {
+	const initial = { title: track.title ?? "", artist: track.artist ?? "" };
 	const form = useForm<Values>({
 		resolver: zodResolver(schema),
-		defaultValues: { title: "", artist: "" },
+		defaultValues: initial,
 	});
-	const [coverOpen, setCoverOpen] = useState(false);
-	const id = track?.id;
-	const title = track?.title ?? "";
-	const artist = track?.artist ?? "";
-	// Depending on these values keeps unsaved edits when only the cover changes.
-	useEffect(() => {
-		if (open && id) form.reset({ title, artist });
-	}, [open, id, title, artist, form.reset]);
-	const fallbackFrom =
-		!track?.cover_url && track?.display_cover_url
-			? track.collection?.name
-			: undefined;
+	const saved = useRef(initial);
+	const [cover, setCover] = useState<File>();
+	const [removed, setRemoved] = useState(false);
+	const [pending, setPending] = useState(false);
+	const [error, setError] = useState<string>();
+	const edit = useEditTrack();
+	const client = useQueryClient();
+	async function save(values: Values) {
+		if (!track.id) return;
+		setPending(true);
+		setError(undefined);
+		let detailsSaved = false;
+		try {
+			if (
+				values.title !== saved.current.title ||
+				values.artist !== saved.current.artist
+			) {
+				await edit.mutateAsync({ id: track.id, values });
+				saved.current = values;
+				detailsSaved = true;
+			}
+			if (cover) await uploadCover("tracks", track.id, cover);
+			else if (removed) await removeCover("tracks", track.id);
+			if (cover || removed) await invalidateLibrary(client);
+			onOpenChange(false);
+		} catch (caught) {
+			const message =
+				caught instanceof Error ? caught.message : "Please try again.";
+			setError(
+				detailsSaved
+					? `Track details were saved, but the cover could not be updated. ${message}`
+					: message,
+			);
+		} finally {
+			setPending(false);
+		}
+	}
+	const fallbackFrom = track.collection?.name;
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
+		<Dialog
+			open
+			onOpenChange={(next) => {
+				if (!pending) onOpenChange(next);
+			}}
+		>
+			<DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
 				<DialogHeader>
 					<DialogTitle>Edit track</DialogTitle>
 					<DialogDescription>
-						Update the track title and artist.
+						Update the track cover, title and artist.
 					</DialogDescription>
 				</DialogHeader>
 				<form
 					noValidate
-					onSubmit={form.handleSubmit(onSubmit)}
+					onSubmit={form.handleSubmit(save)}
 					className="space-y-4"
 				>
+					<CoverPicker
+						file={cover}
+						imageURL={removed ? undefined : track.cover_url}
+						disabled={pending}
+						onChange={(file) => {
+							setCover(file);
+							setRemoved(false);
+						}}
+						onRemove={() => {
+							setCover(undefined);
+							setRemoved(!!track.cover_url);
+						}}
+					/>
+					{fallbackFrom && (!track.cover_url || removed) && !cover && (
+						<p className="text-center text-sm text-muted-foreground">
+							This track uses the cover of "{fallbackFrom}" when it has no cover
+							of its own.
+						</p>
+					)}
 					<FieldGroup>
 						<Controller
 							name="title"
@@ -83,6 +129,7 @@ export function EditTrackDialog({
 									<Input
 										{...field}
 										id="track-title"
+										disabled={pending}
 										aria-invalid={fieldState.invalid}
 									/>
 									{fieldState.invalid && (
@@ -100,6 +147,7 @@ export function EditTrackDialog({
 									<Input
 										{...field}
 										id="track-artist"
+										disabled={pending}
 										aria-invalid={fieldState.invalid}
 									/>
 									{fieldState.invalid && (
@@ -109,14 +157,6 @@ export function EditTrackDialog({
 							)}
 						/>
 					</FieldGroup>
-					<Button
-						type="button"
-						variant="outline"
-						disabled={!track?.id}
-						onClick={() => setCoverOpen(true)}
-					>
-						Edit cover
-					</Button>
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
 							{error}
@@ -137,19 +177,6 @@ export function EditTrackDialog({
 					</DialogFooter>
 				</form>
 			</DialogContent>
-			{track?.id && (
-				<EditCoverDialog
-					open={coverOpen}
-					onOpenChange={setCoverOpen}
-					entity="tracks"
-					id={track.id}
-					url={track.cover_url}
-					hint={
-						fallbackFrom &&
-						`This track has no cover of its own and uses the cover of "${fallbackFrom}".`
-					}
-				/>
-			)}
 		</Dialog>
 	);
 }

@@ -19,21 +19,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {
-	render: () => (
-		<PlaylistActions
-			onEdit={action}
-			onEditCover={action}
-			onAddTracks={action}
-		/>
-	),
+	render: () => <PlaylistActions onEdit={action} onAddTracks={action} />,
 };
 export const Mobile: Story = {
 	parameters: { viewport: { defaultViewport: "mobile1" } },
-	render: () => (
-		<PlaylistActions
-			onEdit={action}
-			onEditCover={action}
-			onAddTracks={action}
-		/>
-	),
+	render: () => <PlaylistActions onEdit={action} onAddTracks={action} />,
 };

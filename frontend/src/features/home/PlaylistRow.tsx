@@ -18,7 +18,7 @@ export function PlaylistRow({ playlist }: { playlist: Playlist }) {
 			</div>
 		</>
 	);
-	const rowClass = "flex min-h-14 items-center gap-3 rounded-xl sm:gap-4";
+	const rowClass = "flex min-h-14 items-center gap-3 p-1.5 rounded-xl sm:gap-4";
 
 	return (
 		<li className="min-w-0">

@@ -11,13 +11,12 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { extractImageColors } from "#/lib/extract-image-colors";
 import { trackKeys } from "#/lib/query-keys";
 import { usePlayerStore } from "#/stores/player";
 import { Player } from "./Player";
 
-vi.mock("./GradientASCII", () => ({
-	default: () => <div data-testid="gradient-ascii" />,
-}));
+vi.mock("#/lib/extract-image-colors", () => ({ extractImageColors: vi.fn() }));
 
 const track = { id: "track-1", title: "First Light", artist: "Aster" };
 const station = {
@@ -40,8 +39,81 @@ beforeEach(() => {
 		playing: false,
 		currentTime: 0,
 		duration: 0,
+		coverColor: null,
+		coverTextColor: null,
 	});
+	vi.mocked(extractImageColors).mockReset().mockResolvedValue([]);
 	window.history.replaceState({}, "", "/");
+});
+
+test("uses the current cover color and ignores a stale extraction", async () => {
+	let resolveOld!: (colors: { color: string; percentage: number }[]) => void;
+	vi.mocked(extractImageColors)
+		.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					resolveOld = resolve;
+				}),
+		)
+		.mockResolvedValueOnce([{ color: "#123456", percentage: 80 }]);
+	usePlayerStore.setState({
+		radioStation: { id: "radio-1", name: "Jazz FM", cover_url: "/old.png" },
+		status: "ready",
+	});
+	renderPlayer();
+	await waitFor(() =>
+		expect(extractImageColors).toHaveBeenCalledWith("/old.png", 1),
+	);
+	act(() =>
+		usePlayerStore.setState({
+			radioStation: { id: "radio-2", name: "New FM", cover_url: "/new.png" },
+		}),
+	);
+	await waitFor(() =>
+		expect(usePlayerStore.getState().coverColor).toBe("#123456"),
+	);
+	expect(usePlayerStore.getState().coverTextColor).toBe("#ffffff");
+	await act(async () => resolveOld([{ color: "#ff0000", percentage: 100 }]));
+	expect(usePlayerStore.getState().coverColor).toBe("#123456");
+	const mini = screen.getByRole("button", { name: "Open player for New FM" })
+		.parentElement?.parentElement;
+	expect(mini?.style.backgroundColor).toBe("rgb(18, 52, 86)");
+	expect(mini?.style.color).toBe("rgb(255, 255, 255)");
+	await userEvent.click(
+		screen.getByRole("button", { name: "Open player for New FM" }),
+	);
+	const dialog = screen.getByRole("dialog");
+	expect(dialog.style.backgroundColor).toBe("rgb(18, 52, 86)");
+	expect(dialog.style.color).toBe("rgb(255, 255, 255)");
+});
+
+test("clears the color if extracting a new cover fails", async () => {
+	vi.mocked(extractImageColors).mockRejectedValueOnce(new Error("load failed"));
+	usePlayerStore.setState({
+		radioStation: { id: "radio-1", name: "Jazz FM", cover_url: "/bad.png" },
+		coverColor: "#abcdef",
+	});
+	renderPlayer();
+	await waitFor(() => expect(extractImageColors).toHaveBeenCalled());
+	await waitFor(() => expect(usePlayerStore.getState().coverColor).toBeNull());
+});
+
+test("extracts a station cover when selected in the store", async () => {
+	vi.mocked(extractImageColors).mockResolvedValueOnce([
+		{ color: "#123456", percentage: 100 },
+	]);
+	act(() =>
+		usePlayerStore
+			.getState()
+			.selectRadioStation({ ...station, cover_url: "/station.png" }),
+	);
+	await waitFor(() =>
+		expect(usePlayerStore.getState().coverColor).toBe("#123456"),
+	);
+	expect(extractImageColors).toHaveBeenCalledWith("/station.png", 1);
+	act(() => usePlayerStore.getState().clearRadioStation(station.id));
+	expect(usePlayerStore.getState().coverColor).toBeNull();
+	expect(usePlayerStore.getState().coverTextColor).toBeNull();
 });
 afterEach(() => {
 	cleanup();
@@ -124,15 +196,14 @@ test("plays and pauses a selected track", async () => {
 	);
 	renderPlayer();
 	const user = userEvent.setup();
-	expect(screen.queryByTestId("gradient-ascii")).toBeNull();
 	play.mockClear();
 	await user.click(screen.getByRole("button", { name: "Play" }));
 	expect(play).toHaveBeenCalledOnce();
 	paused = false;
 	fireEvent.playing(screen.getByLabelText("Audio player for First Light"));
-	expect(screen.getByTestId("gradient-ascii")).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
 	await user.click(screen.getByRole("button", { name: "Pause" }));
 	expect(pause).toHaveBeenCalledOnce();
 	fireEvent.pause(screen.getByLabelText("Audio player for First Light"));
-	expect(screen.queryByTestId("gradient-ascii")).toBeNull();
+	expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
 });

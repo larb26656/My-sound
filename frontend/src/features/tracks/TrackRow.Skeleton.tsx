@@ -1,8 +1,14 @@
 import { Skeleton } from "#/components/ui/skeleton";
+import { cn } from "#/lib/utils";
 
-export function TrackRowSkeleton() {
+export function TrackRowSkeleton({ className }: { className?: string }) {
 	return (
-		<li className="flex min-h-14 items-center gap-3 sm:gap-4">
+		<li
+			className={cn(
+				"flex min-h-14 items-center gap-3 p-1.5 sm:gap-4",
+				className,
+			)}
+		>
 			<Skeleton className="size-11 shrink-0 rounded-[4px]" />
 			<div className="flex-1">
 				<Skeleton className="h-4 w-36 max-w-full" />

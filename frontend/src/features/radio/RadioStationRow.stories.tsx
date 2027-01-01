@@ -24,7 +24,6 @@ export const NormalAndLong: Story = {
 			<RadioStationRow
 				station={station}
 				onPlay={action}
-				onEditCover={fn()}
 				onEdit={action}
 				onDelete={action}
 			/>
@@ -34,7 +33,6 @@ export const NormalAndLong: Story = {
 					name: "A very long station name that should truncate in a narrow row",
 				}}
 				onPlay={action}
-				onEditCover={fn()}
 				onEdit={action}
 				onDelete={action}
 			/>
@@ -48,7 +46,6 @@ export const PlayStation: Story = {
 			<RadioStationRow
 				station={station}
 				onPlay={action}
-				onEditCover={fn()}
 				onEdit={action}
 				onDelete={action}
 			/>

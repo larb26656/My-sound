@@ -108,17 +108,12 @@ for (const width of [390, 1024]) {
   await test.step("Open the edit dialog", async () => {
    await page.getByRole("button", { name: "Collection options" }).click();
    await expect(action("Edit show")).toBeVisible();
-   await expect(action("Edit cover")).toBeVisible();
+   await expect(action("Edit cover")).toHaveCount(0);
    await expect(action("Delete show")).toBeVisible();
    await action("Edit show").click();
    await expect(page.getByRole("dialog", { name: "Edit show" })).toBeVisible();
+   await expect(page.getByRole("button", { name: "Add cover image" })).toBeVisible();
    await page.getByRole("button", { name: "Cancel" }).click();
-  });
-  await test.step("Open the cover dialog", async () => {
-   await page.getByRole("button", { name: "Collection options" }).click();
-   await action("Edit cover").click();
-   await expect(page.getByRole("dialog")).toBeVisible();
-   await page.keyboard.press("Escape");
   });
   await test.step("Open the delete dialog", async () => {
    await page.getByRole("button", { name: "Collection options" }).click();
