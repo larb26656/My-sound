@@ -19,6 +19,8 @@ import {
 	type MoveDirection,
 } from "./CollectionReorderButtons";
 import { CollectionSortControls } from "./CollectionSortControls";
+import { CollectionTrackFilter } from "./CollectionTrackFilter";
+import { filterCollectionTracks } from "./collection-filter";
 import {
 	defaultSort,
 	describeSort,
@@ -45,7 +47,9 @@ export function CollectionTracks({
 	const [removing, setRemoving] = useState<CollectionTrack>();
 	// Fixed for this visit, so a type change applies on the next opening.
 	const [sort, setSort] = useState(() => defaultSort[collection.type]);
+	const [query, setQuery] = useState("");
 	const empty = collection.tracks.length === 0;
+	const filtered = query.trim() !== "";
 	const sorted = useSortedCollection(
 		collection.id,
 		empty ? undefined : sortQuery(sort),
@@ -53,10 +57,11 @@ export function CollectionTracks({
 	const manual = sort.by === "manual";
 	const refresh = useRefreshCollection(collection.id);
 	const tracks = manual ? collection.tracks : sorted.data?.tracks;
+	const visible = tracks ? filterCollectionTracks(tracks, query) : undefined;
 	const [reorderMode, setReorderMode] = useState(false);
 	const [moved, setMoved] = useState<string>();
 	const reorder = useReorderCollectionTracks(collection.id);
-	const canReorder = manual && collection.tracks.length > 1;
+	const canReorder = manual && !filtered && collection.tracks.length > 1;
 	const reordering = reorderMode && canReorder;
 	const listRef = useRef<HTMLUListElement>(null);
 	const focusTarget = useRef<{
@@ -154,6 +159,15 @@ export function CollectionTracks({
 						resetReorderFeedback();
 					}}
 				>
+					<CollectionTrackFilter
+						query={query}
+						disabled={reorder.isPending}
+						onChange={(next) => {
+							setQuery(next);
+							setReorderMode(false);
+							resetReorderFeedback();
+						}}
+					/>
 					{canReorder && (
 						<Button
 							variant={reordering ? "default" : "outline"}
@@ -197,6 +211,20 @@ export function CollectionTracks({
 						Sorting {items}...
 					</output>
 				)
+			) : visible?.length === 0 ? (
+				<div className="rounded-xl border border-dashed px-4 py-8 text-center">
+					<p className="text-sm font-medium">No {items} match this filter</p>
+					<Button
+						variant="outline"
+						className="mt-3"
+						onClick={() => {
+							setQuery("");
+							resetReorderFeedback();
+						}}
+					>
+						Clear filter
+					</Button>
+				</div>
 			) : (
 				<>
 					<output className="block text-sm break-words text-muted-foreground">
@@ -207,6 +235,7 @@ export function CollectionTracks({
 									? `Use the arrows to arrange ${items}. Each move is saved.`
 									: describeSort(sort)))}
 						{!manual && ` Switch to manual order to reorder ${items}.`}
+						{filtered && ` Showing ${items} that match this filter.`}
 					</output>
 					{reorder.isError && (
 						<p role="alert" className="text-sm text-destructive">
@@ -220,7 +249,7 @@ export function CollectionTracks({
 						aria-busy={reorder.isPending}
 						className="space-y-2 sm:space-y-1"
 					>
-						{tracks.map((track, index) => (
+						{visible?.map((track, index) => (
 							<TrackRow
 								key={track.id}
 								track={track}

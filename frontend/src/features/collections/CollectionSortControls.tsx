@@ -1,21 +1,27 @@
-import { ArrowDownWideNarrow, ArrowUpNarrowWide } from "lucide-react";
-import { type ReactNode, useId } from "react";
-import { Button } from "#/components/ui/button";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "#/components/ui/select";
+import type { ReactNode } from "react";
+import { SortSelect } from "#/components/SortSelect";
 import {
 	type CollectionSort,
 	directionLabel,
-	reverseSort,
 	type SortCriterion,
 	sortBy,
 	sortCriteria,
 } from "./collection-sort";
+
+const directions = {
+	titleSort: [
+		{ value: "asc", label: "A to Z" },
+		{ value: "desc", label: "Z to A" },
+	],
+	addedAtSort: [
+		{ value: "desc", label: "Newest first" },
+		{ value: "asc", label: "Oldest first" },
+	],
+	durationSort: [
+		{ value: "asc", label: "Shortest first" },
+		{ value: "desc", label: "Longest first" },
+	],
+} as const;
 
 export function CollectionSortControls({
 	sort,
@@ -28,46 +34,28 @@ export function CollectionSortControls({
 	disabled?: boolean;
 	children?: ReactNode;
 }) {
-	const labelId = useId();
-	const DirectionIcon =
-		sort.by !== "manual" && sort.direction === "desc"
-			? ArrowDownWideNarrow
-			: ArrowUpNarrowWide;
-
 	return (
-		<div className="flex flex-wrap items-center gap-2">
-			<span id={labelId} className="text-sm text-muted-foreground">
-				Sort by
-			</span>
-			<Select<SortCriterion>
-				items={sortCriteria}
+		<div className="flex flex-wrap items-center justify-end gap-1">
+			<SortSelect<SortCriterion>
+				label="Sort by"
 				value={sort.by}
+				options={sortCriteria}
 				disabled={disabled}
-				onValueChange={(value) => {
-					if (value && value !== sort.by) onChange(sortBy(value));
+				onChange={(value) => {
+					if (value !== sort.by) onChange(sortBy(value));
 				}}
-			>
-				<SelectTrigger aria-labelledby={labelId} className="min-w-36">
-					<SelectValue />
-				</SelectTrigger>
-				<SelectContent alignItemWithTrigger={false} align="start">
-					{sortCriteria.map(({ value, label }) => (
-						<SelectItem key={value} value={value}>
-							{label}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
+			/>
 			{sort.by !== "manual" && (
-				<Button
-					variant="outline"
+				<SortSelect<"asc" | "desc">
+					label={`${directionLabel(sort)}, sort direction`}
+					value={sort.direction}
+					options={directions[sort.by]}
 					disabled={disabled}
-					aria-label={`${directionLabel(sort)}, reverse sort direction`}
-					onClick={() => onChange(reverseSort(sort))}
-				>
-					<DirectionIcon data-icon="inline-start" aria-hidden="true" />
-					{directionLabel(sort)}
-				</Button>
+					onChange={(direction) => {
+						if (direction !== sort.direction)
+							onChange({ by: sort.by, direction });
+					}}
+				/>
 			)}
 			{children}
 		</div>
