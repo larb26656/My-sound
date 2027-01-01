@@ -128,14 +128,16 @@ test("touch dragging reorders a section without dismissing the sheet", async ({ 
  await expect(page.locator("main section > div h2[id]").first()).toHaveText("Radio");
 });
 
-test("retains existing Home preferences when upgrading storage", async ({ page }) => {
+test("restores saved Home preferences and includes new sections", async ({ page }) => {
  await page.setViewportSize({ width: 390, height: 844 });
- await page.addInitScript(() => localStorage.setItem("my-sound.home.sections", JSON.stringify([
+ await page.addInitScript(() => {
+ if (!localStorage.getItem("my-sound.home.preferences")) localStorage.setItem("my-sound.home.preferences", JSON.stringify({ state: { preferences: [
   { id: "radio", visible: false },
   { id: "collections", visible: true },
   { id: "radio", visible: true },
   { id: "obsolete", visible: true },
- ])));
+ ] }, version: 0 }));
+ });
  await openAuthenticated(page, "/");
  await expect(page.locator("main section > div h2[id]")).toHaveText(["Your Collections", "Recent Tracks", "Your Playlists"]);
  await page.getByRole("button", { name: "Customize Home" }).click();

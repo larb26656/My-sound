@@ -23,8 +23,7 @@ import {
 	DrawerTitle,
 	DrawerTrigger,
 } from "#/components/ui/drawer";
-import { type HomePreference, homeSections } from "./homePreferences";
-import { useHomeStore } from "./homeStore";
+import { type HomePreference, homeSections, useHomeStore } from "./homeStore";
 
 function SortableSection({
 	item,

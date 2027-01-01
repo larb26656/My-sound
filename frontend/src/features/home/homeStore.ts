@@ -1,12 +1,34 @@
 import { arrayMove } from "@dnd-kit/sortable";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
-import {
-	type HomePreference,
-	loadHomePreferences,
-	normalizeHomePreferences,
-	type SectionId,
-} from "./homePreferences";
+import { persist } from "zustand/middleware";
+export const homeSections = [
+	{ id: "recent", label: "Recent Tracks" },
+	{ id: "radio", label: "Radio" },
+	{ id: "playlists", label: "Your Playlists" },
+	{ id: "collections", label: "Your Collections" },
+] as const;
+
+export type SectionId = (typeof homeSections)[number]["id"];
+export type HomePreference = { id: SectionId; visible: boolean };
+
+export function normalizeHomePreferences(stored: unknown): HomePreference[] {
+	const defaults = homeSections.map(({ id }) => ({ id, visible: true }));
+	if (!Array.isArray(stored)) return defaults;
+	const result: HomePreference[] = [];
+	for (const item of stored) {
+		const section = defaults.find(({ id }) => id === item?.id);
+		if (section && !result.some(({ id }) => id === section.id)) {
+			result.push({
+				id: section.id,
+				visible: typeof item.visible === "boolean" ? item.visible : true,
+			});
+		}
+	}
+	return [
+		...result,
+		...defaults.filter(({ id }) => !result.some((item) => item.id === id)),
+	];
+}
 
 type HomeState = {
 	preferences: HomePreference[];
@@ -17,7 +39,7 @@ type HomeState = {
 export const useHomeStore = create<HomeState>()(
 	persist(
 		(set) => ({
-			preferences: loadHomePreferences(),
+			preferences: normalizeHomePreferences(null),
 			toggle: (id) =>
 				set(({ preferences }) => ({
 					preferences: preferences.map((item) =>
@@ -35,29 +57,6 @@ export const useHomeStore = create<HomeState>()(
 		}),
 		{
 			name: "my-sound.home.preferences",
-			storage: createJSONStorage(() => ({
-				getItem: (key) => {
-					try {
-						return localStorage.getItem(key);
-					} catch {
-						return null;
-					}
-				},
-				setItem: (key, value) => {
-					try {
-						localStorage.setItem(key, value);
-					} catch {
-						/* Storage can be unavailable. */
-					}
-				},
-				removeItem: (key) => {
-					try {
-						localStorage.removeItem(key);
-					} catch {
-						/* Storage can be unavailable. */
-					}
-				},
-			})),
 			partialize: ({ preferences }) => ({ preferences }),
 			merge: (stored, current) => ({
 				...current,
