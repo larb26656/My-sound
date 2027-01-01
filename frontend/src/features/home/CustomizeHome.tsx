@@ -59,6 +59,7 @@ function SortableSection({
 		>
 			<button
 				ref={setActivatorNodeRef}
+				data-base-ui-swipe-ignore
 				type="button"
 				{...attributes}
 				{...listeners}
