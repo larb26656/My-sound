@@ -1,6 +1,7 @@
 # Frontend testing pattern
 
 ## Test boundaries
+For each changed user-visible behavior, identify a test that verifies it at the appropriate boundary. Add or update a test when existing coverage does not prove the behavior. If a behavior is not covered, explain the gap and why a test was not added.
 
 Choose the smallest boundary that proves the behavior. Keep each test focused on one behavior and name it for the user action or expected result.
 
