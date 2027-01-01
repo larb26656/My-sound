@@ -69,7 +69,6 @@ test("home shows collections and opens its creation action", async ({ page }) =>
 test("customizes Home sections and remembers them after reload", async ({ page }) => {
  await page.setViewportSize({ width: 390, height: 844 });
  await openAuthenticated(page, "/");
- await page.addStyleTag({ content: "*, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; }" });
  await page.getByRole("button", { name: "Customize Home" }).click();
  const sheet = page.getByRole("dialog", { name: "Customize Home" });
  await expect(sheet).toBeVisible();
@@ -84,7 +83,11 @@ test("customizes Home sections and remembers them after reload", async ({ page }
  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
  await page.mouse.up();
  await expect(sheet.locator("[data-section-id]").first()).toHaveAttribute("data-section-id", "radio");
- await sheet.getByRole("switch", { name: "Show Radio" }).click();
+ // dnd-kit keeps a capture-phase click suppressor for 50ms after a drag.
+ await page.waitForTimeout(100);
+ const radioSwitch = sheet.getByRole("switch", { name: "Show Radio" });
+ await radioSwitch.click();
+ await expect(radioSwitch).not.toBeChecked();
  const collectionsHandle = sheet.getByRole("button", { name: "Reorder Your Collections" });
  await collectionsHandle.focus();
  await page.keyboard.press("ArrowUp");
@@ -102,7 +105,6 @@ test("customizes Home sections and remembers them after reload", async ({ page }
 test("touch dragging reorders a section without dismissing the sheet", async ({ page }) => {
  await page.setViewportSize({ width: 390, height: 844 });
  await openAuthenticated(page, "/");
- await page.addStyleTag({ content: "*, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; }" });
  await page.getByRole("button", { name: "Customize Home" }).click();
  const sheet = page.getByRole("dialog", { name: "Customize Home" });
  const fromHandle = sheet.getByRole("button", { name: "Reorder Radio" });
