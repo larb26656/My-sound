@@ -1,5 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import { CoverPicker } from "#/components/CoverPicker";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -8,8 +11,9 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "#/components/ui/dialog";
-import { useEditCollection } from "#/hooks/queries";
+import { invalidateLibrary, useEditCollection } from "#/hooks/queries";
 import type { Collection } from "#/lib/api/collections";
+import { removeCover, uploadCover } from "#/lib/api/covers";
 import {
 	CollectionFields,
 	type CollectionFormValues,
@@ -37,6 +41,48 @@ export function EditCollectionDialog({
 			description: collection.description ?? "",
 		},
 	});
+	const [cover, setCover] = useState<File>();
+	const [removed, setRemoved] = useState(false);
+	const [pending, setPending] = useState(false);
+	const [error, setError] = useState<string>();
+	const savedValues = useRef(
+		JSON.stringify(
+			toCollectionInput({
+				type: collection.type,
+				name: collection.name,
+				description: collection.description ?? "",
+			}),
+		),
+	);
+	const savedCollection = useRef(collection);
+	const client = useQueryClient();
+	async function save(values: CollectionFormValues) {
+		setPending(true);
+		setError(undefined);
+		let detailsSaved = false;
+		try {
+			const input = toCollectionInput(values);
+			if (JSON.stringify(input) !== savedValues.current) {
+				savedCollection.current = await edit.mutateAsync(input);
+				savedValues.current = JSON.stringify(input);
+				detailsSaved = true;
+			}
+			if (cover) await uploadCover("collections", collection.id, cover);
+			else if (removed) await removeCover("collections", collection.id);
+			if (cover || removed) await invalidateLibrary(client);
+			onSaved(savedCollection.current);
+		} catch (caught) {
+			const message =
+				caught instanceof Error ? caught.message : "Please try again.";
+			setError(
+				detailsSaved
+					? `Collection details were saved, but the cover could not be updated. ${message}`
+					: message,
+			);
+		} finally {
+			setPending(false);
+		}
+	}
 	const type = useWatch({ control: form.control, name: "type" });
 	const { noun, items } = collectionTypeInfo[collection.type];
 
@@ -44,7 +90,7 @@ export function EditCollectionDialog({
 		<Dialog
 			open
 			onOpenChange={(open) => {
-				if (!open && !edit.isPending) onClose();
+				if (!open && !pending) onClose();
 			}}
 		>
 			<DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
@@ -52,34 +98,47 @@ export function EditCollectionDialog({
 					<DialogTitle>Edit {noun}</DialogTitle>
 				</DialogHeader>
 				<form
-					onSubmit={form.handleSubmit((values) =>
-						edit.mutate(toCollectionInput(values), { onSuccess: onSaved }),
-					)}
+					onSubmit={form.handleSubmit(save)}
 					noValidate
 					className="space-y-4"
 				>
-					<CollectionFields control={form.control} />
+					<CoverPicker
+						file={cover}
+						imageURL={removed ? undefined : collection.cover_url}
+						disabled={pending}
+						onChange={(file) => {
+							setCover(file);
+							setRemoved(false);
+						}}
+						onRemove={() => {
+							setCover(undefined);
+							setRemoved(!!collection.cover_url);
+						}}
+					/>
+					<fieldset disabled={pending}>
+						<CollectionFields control={form.control} />
+					</fieldset>
 					{type !== collection.type && (
 						<p className="text-sm text-muted-foreground">
 							Changing the type keeps your {items} and their order.
 						</p>
 					)}
-					{edit.isError && (
+					{error && (
 						<p role="alert" className="text-sm text-destructive">
-							{edit.error.message}
+							{error}
 						</p>
 					)}
 					<DialogFooter>
 						<Button
 							type="button"
 							variant="outline"
-							disabled={edit.isPending}
+							disabled={pending}
 							onClick={onClose}
 						>
 							Cancel
 						</Button>
-						<Button type="submit" disabled={edit.isPending}>
-							{edit.isPending ? "Saving..." : "Save changes"}
+						<Button type="submit" disabled={pending}>
+							{pending ? "Saving..." : "Save changes"}
 						</Button>
 					</DialogFooter>
 				</form>

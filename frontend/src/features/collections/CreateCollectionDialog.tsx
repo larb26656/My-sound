@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { ImagePicker } from "#/components/ImagePicker";
+import { CoverPicker } from "#/components/CoverPicker";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -80,24 +80,13 @@ export function CreateCollectionDialog({
 					noValidate
 					className="space-y-4"
 				>
-					<CollectionFields control={form.control} />
-					<ImagePicker
-						label="Cover image"
+					<CoverPicker
 						file={cover}
 						disabled={isSubmitting}
 						onChange={setCover}
+						onRemove={() => setCover(undefined)}
 					/>
-					{cover && (
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							disabled={isSubmitting}
-							onClick={() => setCover(undefined)}
-						>
-							Remove cover image
-						</Button>
-					)}
+					<CollectionFields control={form.control} />
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
 							{error}

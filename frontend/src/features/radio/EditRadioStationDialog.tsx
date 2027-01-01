@@ -23,6 +23,7 @@ export function EditRadioStationDialog({
 	return (
 		<RadioStationFormDialog
 			open={!!station}
+			station={station}
 			title="Edit radio station"
 			submitLabel="Save changes"
 			pendingLabel="Saving..."

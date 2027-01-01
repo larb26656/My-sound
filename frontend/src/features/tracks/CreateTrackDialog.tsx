@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-import { ImagePicker } from "#/components/ImagePicker";
+import { CoverPicker } from "#/components/CoverPicker";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -141,6 +141,12 @@ export function CreateTrackDialog({
 					noValidate
 					className="space-y-4"
 				>
+					<CoverPicker
+						file={cover}
+						onChange={setCover}
+						onRemove={() => setCover(undefined)}
+						disabled={isSubmitting}
+					/>
 					<FieldGroup>
 						{(["title", "artist"] as const).map((name) => (
 							<Controller
@@ -189,7 +195,6 @@ export function CreateTrackDialog({
 							)}
 						/>
 					</FieldGroup>
-					<ImagePicker label="Cover image" file={cover} onChange={setCover} />
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
 							{error}

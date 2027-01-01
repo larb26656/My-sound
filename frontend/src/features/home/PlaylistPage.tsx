@@ -1,12 +1,10 @@
 import { useState } from "react";
-import { EditCoverDialog } from "#/components/EditCoverDialog";
 import { ErrorState } from "#/components/ErrorState";
 import { AppBar, AppBarBackButton } from "#/components/layout/AppBar";
 import { PageContainer } from "#/components/layout/PageContainer";
 import { Button } from "#/components/ui/button";
 import {
 	useAddTracksToPlaylist,
-	useEditPlaylist,
 	usePlaylist,
 } from "#/hooks/queries/usePlaylists";
 import type { Track } from "#/lib/api/tracks";
@@ -19,10 +17,8 @@ import { PlaylistDetail } from "./PlaylistDetail";
 export function PlaylistPage({ playlistId }: { playlistId: string }) {
 	const [addOpen, setAddOpen] = useState(false);
 	const [editOpen, setEditOpen] = useState(false);
-	const [coverOpen, setCoverOpen] = useState(false);
 	const playlistQuery = usePlaylist(playlistId);
 	const addTracks = useAddTracksToPlaylist(playlistId);
-	const editPlaylist = useEditPlaylist(playlistId);
 	const selectTrack = usePlayerStore((state) => state.selectTrack);
 	const playerTrack = usePlayerStore((state) => state.track);
 	const playing = usePlayerStore((state) => state.playing);
@@ -130,22 +126,13 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
 				right={
 					<PlaylistActions
 						onEdit={() => {
-							editPlaylist.reset();
 							setEditOpen(true);
 						}}
-						onEditCover={() => setCoverOpen(true)}
 						onAddTracks={() => setAddOpen(true)}
 					/>
 				}
 			/>
 			<PageContainer className="py-6">
-				<EditCoverDialog
-					open={coverOpen}
-					onOpenChange={setCoverOpen}
-					entity="playlists"
-					id={playlistId}
-					url={playlistQuery.data.cover_url}
-				/>
 				<PlaylistDetail
 					playlist={playlistQuery.data}
 					tracks={tracks}
@@ -153,26 +140,14 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
 					onShuffle={shuffle}
 					onSelectTrack={(track) => void selectTrack(track)}
 				/>
-				<EditPlaylistDialog
-					playlist={playlistQuery.data}
-					open={editOpen}
-					onOpenChange={setEditOpen}
-					pending={editPlaylist.isPending}
-					error={
-						editPlaylist.error instanceof Error
-							? editPlaylist.error.message
-							: undefined
-					}
-					onSubmit={(values) => {
-						void editPlaylist
-							.mutateAsync({
-								name: values.name,
-								description: values.description,
-							})
-							.then(() => setEditOpen(false))
-							.catch(() => undefined);
-					}}
-				/>
+				{editOpen && (
+					<EditPlaylistDialog
+						playlist={playlistQuery.data}
+						playlistId={playlistId}
+						open={editOpen}
+						onOpenChange={setEditOpen}
+					/>
+				)}
 				<AddTracksDialog
 					open={addOpen}
 					onOpenChange={setAddOpen}

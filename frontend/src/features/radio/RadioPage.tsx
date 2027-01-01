@@ -1,6 +1,5 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
-import { EditCoverDialog } from "#/components/EditCoverDialog";
 import { EmptyState } from "#/components/EmptyState";
 import { ErrorState } from "#/components/ErrorState";
 import { AppBar, AppBarButton } from "#/components/layout/AppBar";
@@ -22,7 +21,6 @@ export function RadioPage() {
 	);
 	const [createOpen, setCreateOpen] = useState(false);
 	const [stationToEdit, setStationToEdit] = useState<RadioStation>();
-	const [stationCover, setStationCover] = useState<RadioStation>();
 	const [stationToDelete, setStationToDelete] = useState<RadioStation>();
 	const stations = query.data?.pages.flatMap((page) => page.stations) ?? [];
 
@@ -82,7 +80,6 @@ export function RadioPage() {
 									station={station}
 									onPlay={selectRadioStation}
 									onEdit={setStationToEdit}
-									onEditCover={setStationCover}
 									onDelete={setStationToDelete}
 								/>
 							))}
@@ -112,17 +109,6 @@ export function RadioPage() {
 				station={stationToEdit}
 				onClose={() => setStationToEdit(undefined)}
 			/>
-			{stationCover && (
-				<EditCoverDialog
-					open={!!stationCover}
-					onOpenChange={(open) => {
-						if (!open) setStationCover(undefined);
-					}}
-					entity="radio-stations"
-					id={stationCover.id}
-					url={stationCover.cover_url}
-				/>
-			)}
 			<DeleteRadioStationDialog
 				station={stationToDelete}
 				onClose={() => setStationToDelete(undefined)}

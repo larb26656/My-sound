@@ -1,4 +1,4 @@
-import { Image, Pencil, Play, Radio, Trash2 } from "lucide-react";
+import { Pencil, Play, Radio, Trash2 } from "lucide-react";
 import { AdaptiveMenu } from "#/components/AdaptiveMenu";
 import { AlbumArt } from "#/components/AlbumArt";
 import { Button } from "#/components/ui/button";
@@ -13,7 +13,6 @@ type RadioStationRowProps = {
 	| {
 			playOnly?: false;
 			onEdit: (station: RadioStation) => void;
-			onEditCover: (station: RadioStation) => void;
 			onDelete: (station: RadioStation) => void;
 	  }
 );
@@ -50,11 +49,6 @@ export function RadioStationRow(props: RadioStationRowProps) {
 								label: "Edit station",
 								icon: Pencil,
 								onSelect: () => props.onEdit(station),
-							},
-							{
-								label: "Edit cover",
-								icon: Image,
-								onSelect: () => props.onEditCover(station),
 							},
 							{
 								label: "Delete station",

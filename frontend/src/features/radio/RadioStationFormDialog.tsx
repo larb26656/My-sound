@@ -1,10 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-import { ImagePicker } from "#/components/ImagePicker";
+import { CoverPicker } from "#/components/CoverPicker";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -22,7 +22,7 @@ import {
 } from "#/components/ui/field";
 import { Input } from "#/components/ui/input";
 import { isApiError } from "#/lib/api";
-import { uploadCover } from "#/lib/api/covers";
+import { removeCover, uploadCover } from "#/lib/api/covers";
 import type { RadioStation } from "#/lib/api/radio";
 import { radioStationKeys } from "#/lib/query-keys";
 
@@ -65,6 +65,7 @@ export function RadioStationFormDialog({
 	mutation,
 	onClose,
 	allowCover = false,
+	station,
 }: {
 	open: boolean;
 	title: string;
@@ -77,29 +78,35 @@ export function RadioStationFormDialog({
 	>;
 	onClose: () => void;
 	allowCover?: boolean;
+	station?: RadioStation;
 }) {
 	const { isPending, error } = mutation;
 	const client = useQueryClient();
 	const [cover, setCover] = useState<File>();
+	const [removed, setRemoved] = useState(false);
+	const savedValues = useRef(initialValues);
 	const [created, setCreated] = useState<RadioStation>();
 	const [uploading, setUploading] = useState(false);
 	const [uploadError, setUploadError] = useState<string>();
 	const pending = isPending || uploading;
-	async function finish(station: RadioStation) {
-		if (!cover) {
+	async function finish(savedStation: RadioStation) {
+		if (!cover && !removed) {
 			close();
 			return;
 		}
 		setUploading(true);
 		setUploadError(undefined);
 		try {
-			await uploadCover("radio-stations", station.id, cover);
+			if (cover) await uploadCover("radio-stations", savedStation.id, cover);
+			else if (removed) await removeCover("radio-stations", savedStation.id);
 			await client.invalidateQueries({ queryKey: radioStationKeys.lists() });
 			close();
 		} catch {
-			setCreated(station);
+			setCreated(savedStation);
 			setUploadError(
-				"Station created, but its cover could not be uploaded. Try again or close and edit its cover later.",
+				station
+					? "Station details were saved, but its cover could not be updated. Try again."
+					: "Station created, but its cover could not be uploaded. Try again or close and edit its cover later.",
 			);
 		} finally {
 			setUploading(false);
@@ -115,6 +122,8 @@ export function RadioStationFormDialog({
 			form.reset(initialValues);
 			setCover(undefined);
 			setCreated(undefined);
+			setRemoved(false);
+			savedValues.current = initialValues;
 			setUploadError(undefined);
 		}
 	}, [open, initialValues, form.reset]);
@@ -131,28 +140,42 @@ export function RadioStationFormDialog({
 				if (!nextOpen && !pending) close();
 			}}
 		>
-			<DialogContent>
+			<DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
 				<DialogHeader>
 					<DialogTitle>{title}</DialogTitle>
 				</DialogHeader>
 				<form
-					onSubmit={form.handleSubmit((values) =>
-						created
-							? void finish(created)
-							: mutation.mutate(values, {
-									onSuccess: (station) => void finish(station),
-								}),
-					)}
+					onSubmit={form.handleSubmit((values) => {
+						const existing = created ?? station;
+						if (
+							existing &&
+							JSON.stringify(values) === JSON.stringify(savedValues.current)
+						)
+							void finish(existing);
+						else
+							mutation.mutate(values, {
+								onSuccess: (saved) => {
+									savedValues.current = values;
+									void finish(saved);
+								},
+							});
+					})}
 					noValidate
 					className="space-y-4"
 				>
 					<FieldGroup>
-						{allowCover && (
-							<ImagePicker
-								compact
-								label="Cover image (optional)"
+						{(allowCover || station) && (
+							<CoverPicker
 								file={cover}
-								onChange={setCover}
+								imageURL={removed ? undefined : station?.cover_url}
+								onChange={(file) => {
+									setCover(file);
+									setRemoved(false);
+								}}
+								onRemove={() => {
+									setCover(undefined);
+									setRemoved(!!station?.cover_url);
+								}}
 								disabled={pending}
 							/>
 						)}
@@ -165,7 +188,7 @@ export function RadioStationFormDialog({
 									<Input
 										{...field}
 										id="radio-station-name"
-										disabled={!!created}
+										disabled={pending || (!!created && !station)}
 										autoFocus
 										aria-invalid={fieldState.invalid}
 										aria-describedby={
@@ -194,7 +217,7 @@ export function RadioStationFormDialog({
 									<Input
 										{...field}
 										id="radio-station-url"
-										disabled={!!created}
+										disabled={pending || (!!created && !station)}
 										type="url"
 										inputMode="url"
 										autoCapitalize="none"

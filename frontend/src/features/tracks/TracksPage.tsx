@@ -17,7 +17,7 @@ import {
 } from "#/components/ui/dialog";
 import { LibraryPanel } from "#/features/library/LibraryPanel";
 import { TrackRow } from "#/features/tracks/TrackRow";
-import { useDeleteTrack, useEditTrack, useTracks } from "#/hooks/queries";
+import { useDeleteTrack, useTracks } from "#/hooks/queries";
 import type { Track } from "#/lib/api/tracks";
 import { usePlayerStore } from "#/stores/player";
 import { AddTrackToPlaylistDialog } from "./AddTrackToPlaylistDialog";
@@ -32,7 +32,6 @@ export function TracksPage({ libraryTabs }: { libraryTabs?: ReactNode } = {}) {
 	const [createOpen, setCreateOpen] = useState(false);
 	const [trackToEdit, setTrackToEdit] = useState<Track | undefined>();
 	const [trackToDelete, setTrackToDelete] = useState<Track | undefined>();
-	const editTrack = useEditTrack();
 	const deleteTrack = useDeleteTrack();
 	const tracks = query.data?.pages.flatMap((page) => page.tracks) ?? [];
 
@@ -122,28 +121,14 @@ export function TracksPage({ libraryTabs }: { libraryTabs?: ReactNode } = {}) {
 				}}
 			/>
 			<CreateTrackDialog open={createOpen} onOpenChange={setCreateOpen} />
-			<EditTrackDialog
-				track={
-					// Prefer live data so cover edits show up in the open dialog.
-					trackToEdit &&
-					(tracks.find((track) => track.id === trackToEdit.id) ?? trackToEdit)
-				}
-				open={!!trackToEdit}
-				pending={editTrack.isPending}
-				error={editTrack.isError ? editTrack.error.message : undefined}
-				onOpenChange={(open) => {
-					if (!open) {
-						setTrackToEdit(undefined);
-						editTrack.reset();
-					}
-				}}
-				onSubmit={(values) => {
-					if (!trackToEdit?.id) return;
-					void editTrack
-						.mutateAsync({ id: trackToEdit.id, values })
-						.then(() => setTrackToEdit(undefined));
-				}}
-			/>
+			{trackToEdit && (
+				<EditTrackDialog
+					track={trackToEdit}
+					onOpenChange={(open) => {
+						if (!open) setTrackToEdit(undefined);
+					}}
+				/>
+			)}
 			<Dialog
 				open={!!trackToDelete}
 				onOpenChange={(open) => {

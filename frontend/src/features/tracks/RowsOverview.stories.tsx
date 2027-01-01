@@ -61,7 +61,6 @@ export const AllRows: Story = {
 						station={station}
 						onPlay={fn()}
 						onEdit={fn()}
-						onEditCover={fn()}
 						onDelete={fn()}
 					/>
 				</ul>
