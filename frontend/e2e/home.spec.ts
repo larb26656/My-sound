@@ -65,3 +65,32 @@ test("home shows collections and opens its creation action", async ({ page }) =>
  await page.getByRole("button", { name: "Create album" }).click();
  await expect(page.getByRole("link", { name: /Home album/ })).toBeVisible();
 });
+
+test("customizes Home sections and remembers them after reload", async ({ page }) => {
+ await page.setViewportSize({ width: 390, height: 844 });
+ await openAuthenticated(page, "/");
+ await page.getByRole("button", { name: "Customize Home" }).click();
+ const sheet = page.getByRole("dialog", { name: "Customize Home" });
+ await expect(sheet).toBeVisible();
+ const radioHandle = sheet.getByRole("button", { name: "Reorder Radio" });
+ const recentHandle = sheet.getByRole("button", { name: "Reorder Recent Tracks" });
+ const from = await radioHandle.boundingBox();
+ const to = await recentHandle.boundingBox();
+ if (!from || !to) throw new Error("Missing reorder handles");
+ await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+ await page.mouse.down();
+ await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
+ await page.mouse.up();
+ await expect(sheet.locator("[data-section-id]").first()).toHaveAttribute("data-section-id", "radio");
+ await sheet.getByRole("switch", { name: "Show Radio" }).click();
+ await sheet.getByRole("button", { name: "Reorder Your Collections" }).focus();
+ await page.keyboard.press("ArrowUp");
+ await page.keyboard.press("ArrowUp");
+ await sheet.getByRole("button", { name: "Done" }).click();
+ await expect(page.getByRole("heading", { name: "Radio", exact: true })).toHaveCount(0);
+ await expect(page.locator("main section > div h2[id]")).toHaveText(["Your Collections", "Recent Tracks", "Your Playlists"]);
+ await page.reload();
+ await expect(page.locator("main section > div h2[id]")).toHaveText(["Your Collections", "Recent Tracks", "Your Playlists"]);
+ await page.getByRole("button", { name: "Customize Home" }).click();
+ await expect(page.getByRole("switch", { name: "Show Radio" })).not.toBeChecked();
+});
