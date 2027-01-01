@@ -6,7 +6,7 @@ export function Toaster() {
 	return (
 		<Toast.Provider toastManager={toastManager}>
 			<Toast.Portal>
-				<Toast.Viewport className="fixed right-4 bottom-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 outline-none">
+				<Toast.Viewport className="fixed right-4 bottom-4 z-[60] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 outline-none">
 					<ToastList />
 				</Toast.Viewport>
 			</Toast.Portal>
@@ -24,6 +24,9 @@ function ToastList() {
 		>
 			<Toast.Title className="font-medium" />
 			<Toast.Description className="mt-1 text-sm text-muted-foreground" />
+			{toast.actionProps && (
+				<Toast.Action className="mt-2 text-sm font-medium underline" />
+			)}
 		</Toast.Root>
 	));
 }

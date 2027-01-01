@@ -18,7 +18,7 @@ test("creates a show in collections", async ({ page }) => {
 			name: "Night stories",
 			description: null,
 		});
-		await expect(page.getByText('Show "Night stories" created.')).toBeVisible();
+		await expect(page.getByRole("link", { name: /Night stories/ })).toBeVisible();
 	});
 	await test.step("Open the show details", async () => {
 		await page.getByRole("link", { name: /Night stories/ }).click();

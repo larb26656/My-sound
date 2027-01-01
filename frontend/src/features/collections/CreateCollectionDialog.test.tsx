@@ -46,7 +46,7 @@ test("submits trimmed show details", async () => {
 	);
 });
 
-test("displays a cover retry failure while saving", () => {
+test("disables the retry button while saving", () => {
 	render(
 		<CreateCollectionDialog
 			open
@@ -54,11 +54,7 @@ test("displays a cover retry failure while saving", () => {
 			onSubmit={() => {}}
 			isSubmitting
 			isRetry
-			error="Cover upload failed"
 		/>,
-	);
-	expect(screen.getByRole("alert").textContent).toContain(
-		"Cover upload failed",
 	);
 	expect(
 		screen.getByRole("button", { name: "Saving..." }).hasAttribute("disabled"),

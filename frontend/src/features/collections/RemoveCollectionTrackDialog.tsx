@@ -7,6 +7,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "#/components/ui/dialog";
+import { toastManager } from "#/components/ui/toaster";
 import { useRemoveTrackFromCollection } from "#/hooks/queries";
 import type { Collection, CollectionTrack } from "#/lib/api/collections";
 import { collectionTypeInfo } from "./collection-types";
@@ -39,11 +40,6 @@ export function RemoveCollectionTrackDialog({
 						{`"${track.title}" stays in your library and in any playlists.`}
 					</DialogDescription>
 				</DialogHeader>
-				{removal.isError && (
-					<p role="alert" className="text-destructive">
-						{removal.error.message}
-					</p>
-				)}
 				<DialogFooter>
 					<Button
 						variant="outline"
@@ -55,7 +51,17 @@ export function RemoveCollectionTrackDialog({
 					<Button
 						variant="destructive"
 						disabled={removal.isPending}
-						onClick={() => removal.mutate(track.id, { onSuccess: onRemoved })}
+						onClick={() =>
+							removal.mutate(track.id, {
+								onSuccess: onRemoved,
+								onError: (error) =>
+									toastManager.add({
+										type: "error",
+										title: "Could not remove track.",
+										description: error.message,
+									}),
+							})
+						}
 					>
 						{removal.isPending ? "Removing..." : `Remove ${item}`}
 					</Button>

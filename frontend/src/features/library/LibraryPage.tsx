@@ -1,3 +1,4 @@
+import { PageContainer } from "#/components/layout/PageContainer";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { CollectionsPage } from "#/features/collections/CollectionsPage";
 import { PlaylistsPage } from "#/features/home/PlaylistsPage";
@@ -9,15 +10,13 @@ export function LibraryPage() {
 	const navigate = Route.useNavigate();
 
 	const tabs = (
-		<TabsList
-			className="mx-4 mt-2"
-			aria-label="Library sections"
-			variant="capsule"
-		>
-			<TabsTrigger value="tracks">Tracks</TabsTrigger>
-			<TabsTrigger value="playlists">Playlists</TabsTrigger>
-			<TabsTrigger value="collections">Collections</TabsTrigger>
-		</TabsList>
+		<PageContainer className="w-full pt-2 pb-0">
+			<TabsList aria-label="Library sections" variant="capsule">
+				<TabsTrigger value="tracks">Tracks</TabsTrigger>
+				<TabsTrigger value="playlists">Playlists</TabsTrigger>
+				<TabsTrigger value="collections">Collections</TabsTrigger>
+			</TabsList>
+		</PageContainer>
 	);
 
 	return (

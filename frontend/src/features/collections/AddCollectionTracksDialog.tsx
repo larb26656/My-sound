@@ -11,6 +11,7 @@ import {
 	DialogTitle,
 } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
+import { toastManager } from "#/components/ui/toaster";
 import { TrackRow } from "#/features/tracks/TrackRow";
 import { useAddTracksToCollection, useTracks } from "#/hooks/queries";
 import { isApiError } from "#/lib/api";
@@ -96,7 +97,18 @@ export function AddCollectionTracksDialog({ collection, onClose }: Props) {
 			},
 			{
 				onSuccess: () => onClose(total),
-				onError: () => setReview(undefined),
+				onError: (error) => {
+					setReview(undefined);
+					const message =
+						isApiError(error) && error.code === "TRACK_IN_ANOTHER_COLLECTION"
+							? "A selected track is now in another collection. Review your selection and try again."
+							: error.message;
+					toastManager.add({
+						type: "error",
+						title: "Could not add tracks.",
+						description: `${total > 0 ? `${countItems(collection.type, total)} added. ` : ""}${message}`,
+					});
+				},
 			},
 		);
 	}
@@ -106,12 +118,6 @@ export function AddCollectionTracksDialog({ collection, onClose }: Props) {
 		if (chosen.some((track) => track.collection)) setReview(chosen);
 		else submit(chosen);
 	}
-
-	const error = addTracks.error;
-	const errorMessage =
-		isApiError(error) && error.code === "TRACK_IN_ANOTHER_COLLECTION"
-			? "A selected track is now in another collection. Review your selection and try again."
-			: error?.message;
 
 	return (
 		<Dialog
@@ -252,12 +258,6 @@ export function AddCollectionTracksDialog({ collection, onClose }: Props) {
 							>
 								{query.isFetchingNextPage ? "Loading..." : "Load more tracks"}
 							</Button>
-						)}
-						{errorMessage && (
-							<p role="alert" className="text-destructive">
-								{added > 0 && `${countItems(collection.type, added)} added. `}
-								{errorMessage}
-							</p>
 						)}
 						<DialogFooter>
 							<Button

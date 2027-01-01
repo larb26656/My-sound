@@ -8,16 +8,10 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "#/components/ui/dialog";
+import { toastManager } from "#/components/ui/toaster";
 import { useDeleteCollection } from "#/hooks/queries";
 import type { CollectionDetail } from "#/lib/api/collections";
 import { collectionTypeInfo } from "./collection-types";
-
-declare module "@tanstack/react-router" {
-	interface HistoryState {
-		/** Confirmation to show once on the Collections list. */
-		collectionsNotice?: string;
-	}
-}
 
 /** Confirms deletion, then returns to the Collections list. */
 export function DeleteCollectionDialog({
@@ -29,13 +23,13 @@ export function DeleteCollectionDialog({
 }) {
 	const { label, noun, items } = collectionTypeInfo[collection.type];
 	const navigate = useNavigate();
-	const deletion = useDeleteCollection(collection.id, () =>
-		navigate({
+	const deletion = useDeleteCollection(collection.id, () => {
+		toastManager.add({ title: `${label} "${collection.name}" deleted.` });
+		return navigate({
 			to: "/collections",
 			replace: true,
-			state: { collectionsNotice: `${label} "${collection.name}" deleted.` },
-		}),
-	);
+		});
+	});
 
 	return (
 		<Dialog
@@ -55,11 +49,6 @@ export function DeleteCollectionDialog({
 							: `This ${noun} will be deleted.`}
 					</DialogDescription>
 				</DialogHeader>
-				{deletion.isError && (
-					<p role="alert" className="text-destructive">
-						{deletion.error.message}
-					</p>
-				)}
 				<DialogFooter>
 					<Button
 						variant="outline"
@@ -71,7 +60,16 @@ export function DeleteCollectionDialog({
 					<Button
 						variant="destructive"
 						disabled={deletion.isPending}
-						onClick={() => deletion.mutate()}
+						onClick={() =>
+							deletion.mutate(undefined, {
+								onError: (error) =>
+									toastManager.add({
+										type: "error",
+										title: "Could not delete collection.",
+										description: error.message,
+									}),
+							})
+						}
 					>
 						{deletion.isPending ? "Deleting..." : `Delete ${noun}`}
 					</Button>

@@ -10,6 +10,10 @@ const mocks = vi.hoisted(() => ({
 	editTrack: vi.fn(),
 	editCollection: vi.fn(),
 	upload: vi.fn(),
+	toast: vi.fn(),
+}));
+vi.mock("#/components/ui/toaster", () => ({
+	toastManager: { add: mocks.toast },
 }));
 vi.mock("#/hooks/queries", () => ({
 	useEditTrack: () => ({ mutateAsync: mocks.editTrack }),
@@ -80,9 +84,19 @@ for (const kind of ["track", "collection"] as const) {
 		await user.type(field, "Updated");
 		await user.click(screen.getByRole("button", { name: "Choose cover" }));
 		await user.click(screen.getByRole("button", { name: "Save changes" }));
-		expect((await screen.findByRole("alert")).textContent).toContain(
-			"details were saved",
-		);
+		if (kind === "track") {
+			expect((await screen.findByRole("alert")).textContent).toContain(
+				"details were saved",
+			);
+		} else {
+			await waitFor(() =>
+				expect(mocks.toast).toHaveBeenCalledWith(
+					expect.objectContaining({
+						description: expect.stringContaining("details were saved"),
+					}),
+				),
+			);
+		}
 		await user.click(screen.getByRole("button", { name: "Save changes" }));
 		await waitFor(() => expect(done).toHaveBeenCalled());
 		expect(

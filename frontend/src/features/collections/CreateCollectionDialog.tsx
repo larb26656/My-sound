@@ -31,7 +31,6 @@ export function CreateCollectionDialog({
 	onSubmit,
 	isSubmitting,
 	isRetry,
-	error,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -39,7 +38,6 @@ export function CreateCollectionDialog({
 	/** The Collection exists and only its cover is outstanding. */
 	isRetry: boolean;
 	isSubmitting: boolean;
-	error?: string;
 }) {
 	const form = useForm<CollectionFormValues>({
 		resolver: zodResolver(collectionSchema),
@@ -87,11 +85,6 @@ export function CreateCollectionDialog({
 						onRemove={() => setCover(undefined)}
 					/>
 					<CollectionFields control={form.control} />
-					{error && (
-						<p role="alert" className="text-sm text-destructive">
-							{error}
-						</p>
-					)}
 					<DialogFooter>
 						<Button
 							type="button"

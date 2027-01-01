@@ -11,6 +11,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "#/components/ui/dialog";
+import { toastManager } from "#/components/ui/toaster";
 import { invalidateLibrary, useEditCollection } from "#/hooks/queries";
 import type { Collection } from "#/lib/api/collections";
 import { removeCover, uploadCover } from "#/lib/api/covers";
@@ -44,7 +45,6 @@ export function EditCollectionDialog({
 	const [cover, setCover] = useState<File>();
 	const [removed, setRemoved] = useState(false);
 	const [pending, setPending] = useState(false);
-	const [error, setError] = useState<string>();
 	const savedValues = useRef(
 		JSON.stringify(
 			toCollectionInput({
@@ -58,7 +58,6 @@ export function EditCollectionDialog({
 	const client = useQueryClient();
 	async function save(values: CollectionFormValues) {
 		setPending(true);
-		setError(undefined);
 		let detailsSaved = false;
 		try {
 			const input = toCollectionInput(values);
@@ -74,11 +73,13 @@ export function EditCollectionDialog({
 		} catch (caught) {
 			const message =
 				caught instanceof Error ? caught.message : "Please try again.";
-			setError(
-				detailsSaved
+			toastManager.add({
+				type: "error",
+				title: "Could not save collection.",
+				description: detailsSaved
 					? `Collection details were saved, but the cover could not be updated. ${message}`
 					: message,
-			);
+			});
 		} finally {
 			setPending(false);
 		}
@@ -121,11 +122,6 @@ export function EditCollectionDialog({
 					{type !== collection.type && (
 						<p className="text-sm text-muted-foreground">
 							Changing the type keeps your {items} and their order.
-						</p>
-					)}
-					{error && (
-						<p role="alert" className="text-sm text-destructive">
-							{error}
 						</p>
 					)}
 					<DialogFooter>

@@ -5,6 +5,7 @@ import { EmptyState } from "#/components/EmptyState";
 import { ErrorState } from "#/components/ErrorState";
 import { SectionHeader } from "#/components/SectionHeader";
 import { Button, buttonVariants } from "#/components/ui/button";
+import { toastManager } from "#/components/ui/toaster";
 import { CollectionRow } from "#/features/collections/CollectionRow";
 import { CreateCollectionDialog } from "#/features/collections/CreateCollectionDialog";
 import { collectionTypeInfo } from "#/features/collections/collection-types";
@@ -32,6 +33,17 @@ export function CollectionSection({
 				onError: (error) => {
 					if (error instanceof CollectionCoverError)
 						setUnfinished(error.collection);
+					toastManager.add({
+						type: "error",
+						title:
+							error instanceof CollectionCoverError
+								? "Could not upload cover."
+								: "Could not create collection.",
+						description:
+							error instanceof CollectionCoverError
+								? `${collectionTypeInfo[error.collection.type].label} "${error.collection.name}" was created, but its cover could not be uploaded: ${error.message}`
+								: error.message,
+					});
 				},
 				onSuccess: () => setOpen(false),
 			},
@@ -103,11 +115,6 @@ export function CollectionSection({
 				onOpenChange={setOpen}
 				onSubmit={submit}
 				isSubmitting={create.isPending}
-				error={
-					create.error instanceof CollectionCoverError
-						? `${collectionTypeInfo[create.error.collection.type].label} "${create.error.collection.name}" was created, but its cover could not be uploaded: ${create.error.message}`
-						: create.error?.message
-				}
 				isRetry={!!unfinished}
 			/>
 		</section>
