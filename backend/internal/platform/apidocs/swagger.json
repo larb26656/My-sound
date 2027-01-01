@@ -457,6 +457,13 @@
                     "name": {
                         "type": "string"
                     },
+                    "track_ids": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
                     "tracks": {
                         "items": {
                             "$ref": "#/components/schemas/internal_modules_library_collection_adapter_http.collectionTrackResponse"
@@ -477,6 +484,7 @@
                     "description",
                     "id",
                     "name",
+                    "track_ids",
                     "tracks",
                     "type",
                     "updated_at"
@@ -900,6 +908,13 @@
                     "name": {
                         "type": "string"
                     },
+                    "track_ids": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
                     "tracks": {
                         "items": {
                             "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_modules_library_api.PlaylistTrack"
@@ -1242,6 +1257,24 @@
         },
         "/api/v1/collections": {
             "get": {
+                "parameters": [
+                    {
+                        "description": "Cursor from the previous page",
+                        "in": "query",
+                        "name": "cursor",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Page size (1-100, default 10)",
+                        "in": "query",
+                        "name": "pageSize",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "content": {
@@ -1252,6 +1285,16 @@
                             }
                         },
                         "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
                     }
                 },
                 "security": [
@@ -1395,6 +1438,22 @@
                                 "desc"
                             ],
                             "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Cursor from the previous page",
+                        "in": "query",
+                        "name": "cursor",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Page size (1-100, default 10)",
+                        "in": "query",
+                        "name": "pageSize",
+                        "schema": {
+                            "type": "integer"
                         }
                     }
                 ],
@@ -1902,6 +1961,24 @@
         },
         "/api/v1/playlists": {
             "get": {
+                "parameters": [
+                    {
+                        "description": "Cursor from the previous page",
+                        "in": "query",
+                        "name": "cursor",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Page size (1-100, default 10)",
+                        "in": "query",
+                        "name": "pageSize",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "content": {
@@ -1912,6 +1989,16 @@
                             }
                         },
                         "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
                     }
                 },
                 "security": [
@@ -2019,6 +2106,22 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "description": "Cursor from the previous page",
+                        "in": "query",
+                        "name": "cursor",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Page size (1-100, default 10)",
+                        "in": "query",
+                        "name": "pageSize",
+                        "schema": {
+                            "type": "integer"
+                        }
                     }
                 ],
                 "responses": {
@@ -2031,6 +2134,16 @@
                             }
                         },
                         "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
                     },
                     "404": {
                         "content": {

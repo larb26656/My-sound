@@ -1,4 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	useInfiniteQuery,
+	useMutation,
+	useQueryClient,
+} from "@tanstack/react-query";
 import type {
 	CollectionTrackSort,
 	ReorderCollectionTracksInput,
@@ -7,10 +11,17 @@ import { getCollection, reorderCollectionTracks } from "#/lib/api/collections";
 import { collectionKeys } from "#/lib/query-keys";
 
 /** Loads a Collection with its Tracks sorted; idle while `sort` is undefined. */
-export function useSortedCollection(id: string, sort?: CollectionTrackSort) {
-	return useQuery({
-		queryKey: collectionKeys.sortedDetail(id, sort ?? {}),
-		queryFn: () => getCollection(id, sort),
+export function useSortedCollection(
+	id: string,
+	sort?: CollectionTrackSort,
+	pageSize?: number,
+) {
+	return useInfiniteQuery({
+		queryKey: collectionKeys.sortedDetail(id, sort ?? {}, pageSize),
+		queryFn: ({ pageParam }) =>
+			getCollection(id, { ...sort, pageSize, cursor: pageParam }),
+		initialPageParam: undefined as string | undefined,
+		getNextPageParam: (page) => page.nextCursor || undefined,
 		enabled: !!id && !!sort,
 	});
 }
@@ -21,14 +32,8 @@ export function useReorderCollectionTracks(collectionId: string) {
 	return useMutation({
 		mutationFn: (values: ReorderCollectionTracksInput) =>
 			reorderCollectionTracks(collectionId, values),
-		onSuccess: async (detail) => {
-			await client.cancelQueries({ queryKey, exact: true });
-			client.setQueryData(queryKey, detail);
-			// Cached sorted views still carry the previous positions.
-			await client.invalidateQueries({
-				queryKey,
-				predicate: (query) => query.queryKey.length > queryKey.length,
-			});
+		onSuccess: async () => {
+			await client.invalidateQueries({ queryKey });
 		},
 		// A conflict means membership changed elsewhere, so show the current list.
 		onError: () => client.invalidateQueries({ queryKey }),

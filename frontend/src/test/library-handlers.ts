@@ -48,7 +48,11 @@ export function libraryHandlers() {
 			HttpResponse.json({ success: true, data: { url: "/test-audio.mp3" } }),
 		),
 		http.get("*/api/v1/playlists", () =>
-			HttpResponse.json({ success: true, data: playlists }),
+			HttpResponse.json({
+				success: true,
+				data: playlists,
+				meta: { pageSize: 10 },
+			}),
 		),
 		http.post("*/api/v1/playlists", async ({ request }) => {
 			const input = (await request.json()) as {
@@ -75,8 +79,12 @@ export function libraryHandlers() {
 						success: true,
 						data: {
 							...playlist,
+							track_ids: (playlistTracks.get(playlist.id) ?? []).map(
+								(track) => track.id,
+							),
 							tracks: playlistTracks.get(playlist.id) ?? [],
 						},
+						meta: { pageSize: 10 },
 					})
 				: HttpResponse.json(
 						{
@@ -105,7 +113,11 @@ export function libraryHandlers() {
 			return HttpResponse.json({ success: true, data: playlist });
 		}),
 		http.get("*/api/v1/collections", () =>
-			HttpResponse.json({ success: true, data: collections }),
+			HttpResponse.json({
+				success: true,
+				data: collections,
+				meta: { pageSize: 10 },
+			}),
 		),
 		http.get("*/api/v1/collections/:id", ({ params }) => {
 			const collection = collections.find((item) => item.id === params.id);
@@ -114,10 +126,14 @@ export function libraryHandlers() {
 						success: true,
 						data: {
 							...collection,
+							track_ids: (collectionTracks.get(collection.id) ?? []).map(
+								(track) => track.id,
+							),
 							tracks: (collectionTracks.get(collection.id) ?? []).map(
 								collectionTrack,
 							),
 						},
+						meta: { pageSize: 10 },
 					})
 				: HttpResponse.json(
 						{
@@ -162,8 +178,12 @@ export function libraryHandlers() {
 					success: true,
 					data: {
 						...collection,
+						track_ids: (collectionTracks.get(id) ?? []).map(
+							(track) => track.id,
+						),
 						tracks: (collectionTracks.get(id) ?? []).map(collectionTrack),
 					},
+					meta: { pageSize: 10 },
 				});
 			},
 		),

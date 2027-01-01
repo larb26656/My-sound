@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "#/components/EmptyState";
 import { ErrorState } from "#/components/ErrorState";
+import { InfiniteScroll, nextPageQuery } from "#/components/InfiniteScroll";
 import { AppBar, AppBarButton } from "#/components/layout/AppBar";
 import { AppMenuButton } from "#/components/layout/AppMenuButton";
 import { PageContainer } from "#/components/layout/PageContainer";
@@ -72,7 +73,23 @@ export function RadioPage() {
 						}
 					/>
 				) : (
-					<>
+					<InfiniteScroll
+						next={nextPageQuery(query)}
+						error={
+							<div className="py-3 text-center">
+								<p role="alert" className="text-sm text-destructive">
+									Could not load more radio stations. Please try again.
+								</p>
+								<Button
+									variant="outline"
+									className="mt-2"
+									onClick={() => void query.fetchNextPage()}
+								>
+									Try again
+								</Button>
+							</div>
+						}
+					>
 						<ul className="space-y-2 sm:space-y-1">
 							{stations.map((station) => (
 								<RadioStationRow
@@ -84,21 +101,7 @@ export function RadioPage() {
 								/>
 							))}
 						</ul>
-						{query.isFetchNextPageError && (
-							<p role="alert" className="text-sm text-destructive">
-								Could not load more radio stations. Please try again.
-							</p>
-						)}
-						{query.hasNextPage && (
-							<Button
-								variant="outline"
-								disabled={query.isFetchingNextPage}
-								onClick={() => void query.fetchNextPage()}
-							>
-								{query.isFetchingNextPage ? "Loading..." : "Load more"}
-							</Button>
-						)}
-					</>
+					</InfiniteScroll>
 				)}
 			</PageContainer>
 			<CreateRadioStationDialog

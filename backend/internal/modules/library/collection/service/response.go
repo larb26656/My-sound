@@ -15,7 +15,9 @@ type View struct {
 type Detail struct {
 	Collection *model.Collection
 	CoverURL   *string
-	Tracks     []MemberTrack
+	// TrackIDs is every member Track in manual order.
+	TrackIDs []string
+	Tracks   []MemberTrack
 }
 
 // MemberTrack joins a Membership with the Track it refers to.

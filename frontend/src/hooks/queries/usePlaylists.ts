@@ -1,4 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	useInfiniteQuery,
+	useMutation,
+	useQueryClient,
+} from "@tanstack/react-query";
 import type {
 	CreatePlaylistInput,
 	EditPlaylistInput,
@@ -12,14 +16,22 @@ import {
 } from "#/lib/api/playlists";
 import { playlistKeys } from "#/lib/query-keys";
 
-export function usePlaylists() {
-	return useQuery({ queryKey: playlistKeys.lists(), queryFn: listPlaylists });
+export function usePlaylists(pageSize?: number) {
+	return useInfiniteQuery({
+		queryKey: playlistKeys.list(pageSize),
+		queryFn: ({ pageParam }) => listPlaylists({ pageSize, cursor: pageParam }),
+		initialPageParam: undefined as string | undefined,
+		getNextPageParam: (page) => page.nextCursor || undefined,
+	});
 }
 
-export function usePlaylist(id: string) {
-	return useQuery({
-		queryKey: playlistKeys.detail(id),
-		queryFn: () => getPlaylist(id),
+export function usePlaylist(id: string, pageSize?: number) {
+	return useInfiniteQuery({
+		queryKey: playlistKeys.detailPage(id, pageSize),
+		queryFn: ({ pageParam }) =>
+			getPlaylist(id, { pageSize, cursor: pageParam }),
+		initialPageParam: undefined as string | undefined,
+		getNextPageParam: (page) => page.nextCursor || undefined,
 		enabled: !!id,
 	});
 }

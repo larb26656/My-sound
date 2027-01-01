@@ -41,6 +41,10 @@ export function HomePage() {
 	);
 	const tracks = tracksQuery.data?.pages.flatMap((page) => page.tracks) ?? [];
 	const recentSounds = tracks.slice(0, 4);
+	const playlists =
+		playlistsQuery.data?.pages.flatMap((page) => page.playlists) ?? [];
+	const collections =
+		collectionsQuery.data?.pages.flatMap((page) => page.collections) ?? [];
 	const createError =
 		coverError ??
 		(createPlaylist.error instanceof Error
@@ -117,7 +121,7 @@ export function HomePage() {
 							),
 							playlists: (
 								<PlaylistSection
-									playlists={playlistsQuery.data ?? []}
+									playlists={playlists}
 									isPending={playlistsQuery.isPending}
 									isError={playlistsQuery.isError && !playlistsQuery.data}
 									onRetry={() => void playlistsQuery.refetch()}
@@ -126,7 +130,7 @@ export function HomePage() {
 							),
 							collections: (
 								<CollectionSection
-									collections={collectionsQuery.data ?? []}
+									collections={collections}
 									isPending={collectionsQuery.isPending}
 									isError={collectionsQuery.isError && !collectionsQuery.data}
 									onRetry={() => void collectionsQuery.refetch()}

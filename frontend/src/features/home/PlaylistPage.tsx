@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ErrorState } from "#/components/ErrorState";
+import { InfiniteScroll, nextPageQuery } from "#/components/InfiniteScroll";
 import { AppBar, AppBarBackButton } from "#/components/layout/AppBar";
 import { PageContainer } from "#/components/layout/PageContainer";
 import { Button } from "#/components/ui/button";
@@ -7,12 +8,42 @@ import {
 	useAddTracksToPlaylist,
 	usePlaylist,
 } from "#/hooks/queries/usePlaylists";
+import type { PlaylistTrack } from "#/lib/api/playlists";
 import type { Track } from "#/lib/api/tracks";
 import { usePlayerStore } from "#/stores/player";
 import { AddTracksDialog } from "./AddTracksDialog";
 import { EditPlaylistDialog } from "./EditPlaylistDialog";
 import { PlaylistActions } from "./PlaylistActions";
 import { PlaylistDetail } from "./PlaylistDetail";
+
+function playlistTracks(
+	pages: { detail: { tracks?: PlaylistTrack[] } }[],
+): Track[] {
+	return pages.flatMap((page) =>
+		(page.detail.tracks ?? []).map((track) => ({
+			id: track.id,
+			title: track.title,
+			artist: track.artist,
+			duration_seconds: track.duration_seconds,
+			cover_url: track.cover_url,
+			display_cover_url: track.display_cover_url,
+			state:
+				track.state === "draft" || track.state === "ready"
+					? track.state
+					: undefined,
+			collection:
+				track.collection?.id &&
+				track.collection.name &&
+				(track.collection.type === "album" || track.collection.type === "show")
+					? {
+							id: track.collection.id,
+							name: track.collection.name,
+							type: track.collection.type,
+						}
+					: null,
+		})),
+	);
+}
 
 export function PlaylistPage({ playlistId }: { playlistId: string }) {
 	const [addOpen, setAddOpen] = useState(false);
@@ -22,43 +53,40 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
 	const selectTrack = usePlayerStore((state) => state.selectTrack);
 	const playerTrack = usePlayerStore((state) => state.track);
 	const playing = usePlayerStore((state) => state.playing);
-	const tracks: Track[] = (playlistQuery.data?.tracks ?? []).map((track) => ({
-		id: track.id,
-		title: track.title,
-		artist: track.artist,
-		duration_seconds: track.duration_seconds,
-		cover_url: track.cover_url,
-		display_cover_url: track.display_cover_url,
-		state:
-			track.state === "draft" || track.state === "ready"
-				? track.state
-				: undefined,
-		collection:
-			track.collection?.id &&
-			track.collection.name &&
-			(track.collection.type === "album" || track.collection.type === "show")
-				? {
-						id: track.collection.id,
-						name: track.collection.name,
-						type: track.collection.type,
-					}
-				: null,
-	}));
+	const pages = playlistQuery.data?.pages ?? [];
+	const playlist = pages[0]?.detail;
+	const tracks = playlistTracks(pages);
+	const trackCount = playlist?.track_ids?.length ?? tracks.length;
+
+	async function loadAllTracks() {
+		let data = playlistQuery.data;
+		let hasNext = playlistQuery.hasNextPage;
+		while (hasNext) {
+			const next = await playlistQuery.fetchNextPage();
+			data = next.data;
+			hasNext = next.hasNextPage;
+		}
+		return playlistTracks(data?.pages ?? []);
+	}
 
 	const play = () => {
 		if (playerTrack && playing) {
 			document.querySelector("audio")?.pause();
 		} else if (playerTrack) {
 			void document.querySelector("audio")?.play();
-		} else if (tracks[0]) {
-			void selectTrack(tracks[0]);
+		} else {
+			void loadAllTracks().then((all) => {
+				if (all[0]) void selectTrack(all[0]);
+			});
 		}
 	};
 
 	const shuffle = () => {
-		if (tracks.length) {
-			void selectTrack(tracks[Math.floor(Math.random() * tracks.length)]);
-		}
+		void loadAllTracks().then((all) => {
+			if (all.length) {
+				void selectTrack(all[Math.floor(Math.random() * all.length)]);
+			}
+		});
 	};
 
 	if (playlistQuery.isPending) {
@@ -81,7 +109,7 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
 		);
 	}
 
-	if (!playlistQuery.data) {
+	if (!playlist) {
 		return (
 			<>
 				<AppBar
@@ -107,9 +135,7 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
 			</>
 		);
 	}
-	const existingTrackIds = (playlistQuery.data.tracks ?? []).flatMap((track) =>
-		track.id ? [track.id] : [],
-	);
+	const existingTrackIds = playlist.track_ids ?? [];
 	const submitTracks = (ids: string[]) => {
 		void addTracks
 			.mutateAsync(ids)
@@ -133,16 +159,19 @@ export function PlaylistPage({ playlistId }: { playlistId: string }) {
 				}
 			/>
 			<PageContainer className="py-6">
-				<PlaylistDetail
-					playlist={playlistQuery.data}
-					tracks={tracks}
-					onPlay={play}
-					onShuffle={shuffle}
-					onSelectTrack={(track) => void selectTrack(track)}
-				/>
+				<InfiniteScroll next={nextPageQuery(playlistQuery)}>
+					<PlaylistDetail
+						playlist={playlist}
+						tracks={tracks}
+						trackCount={trackCount}
+						onPlay={play}
+						onShuffle={shuffle}
+						onSelectTrack={(track) => void selectTrack(track)}
+					/>
+				</InfiniteScroll>
 				{editOpen && (
 					<EditPlaylistDialog
-						playlist={playlistQuery.data}
+						playlist={playlist}
 						playlistId={playlistId}
 						open={editOpen}
 						onOpenChange={setEditOpen}

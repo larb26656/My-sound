@@ -36,8 +36,17 @@ function stubRequest(expected: string, response: unknown) {
 	return fetcher;
 }
 
-const manual = collectionKeys.detail("one");
+const manual = collectionKeys.detailPage("one");
 const sorted = collectionKeys.sortedDetail("one", { titleSort: "asc" });
+
+function detailPage(
+	detail: Collection & { tracks: CollectionTrack[]; track_ids: string[] },
+) {
+	return {
+		pages: [{ detail, nextCursor: undefined }],
+		pageParams: [undefined],
+	};
+}
 const before: Collection = {
 	id: "one",
 	name: "Before",
@@ -68,8 +77,14 @@ test("editing updates every cached view and keeps each view's tracks", async () 
 	const fetcher = stubRequest("PATCH /api/v1/collections/one", okJson(saved));
 	const [b, a] = [member("b", 0), member("a", 1)];
 	const { client, wrapper } = setup();
-	client.setQueryData(manual, { ...before, tracks: [b, a] });
-	client.setQueryData(sorted, { ...before, tracks: [a, b] });
+	client.setQueryData(
+		manual,
+		detailPage({ ...before, tracks: [b, a], track_ids: ["b", "a"] }),
+	);
+	client.setQueryData(
+		sorted,
+		detailPage({ ...before, tracks: [a, b], track_ids: ["b", "a"] }),
+	);
 	client.setQueryData(trackKeys.list(), {});
 	const { result } = renderHook(() => useEditCollection("one"), { wrapper });
 
@@ -78,8 +93,12 @@ test("editing updates every cached view and keeps each view's tracks", async () 
 	});
 
 	expect(fetcher.mock.calls[0][1]?.body).toBe(JSON.stringify(changes));
-	expect(client.getQueryData(manual)).toEqual({ ...saved, tracks: [b, a] });
-	expect(client.getQueryData(sorted)).toEqual({ ...saved, tracks: [a, b] });
+	expect(client.getQueryData(manual)).toEqual(
+		detailPage({ ...saved, tracks: [b, a], track_ids: ["b", "a"] }),
+	);
+	expect(client.getQueryData(sorted)).toEqual(
+		detailPage({ ...saved, tracks: [a, b], track_ids: ["b", "a"] }),
+	);
 	for (const key of [manual, sorted, trackKeys.list()]) {
 		expect(client.getQueryState(key)?.isInvalidated).toBe(true);
 	}
@@ -88,9 +107,18 @@ test("editing updates every cached view and keeps each view's tracks", async () 
 test("deleting drops every cached view of the collection", async () => {
 	stubRequest("DELETE /api/v1/collections/one", noContent);
 	const { client, wrapper } = setup();
-	client.setQueryData(manual, { ...before, tracks: [] });
-	client.setQueryData(sorted, { ...before, tracks: [] });
-	client.setQueryData(collectionKeys.lists(), [before]);
+	client.setQueryData(
+		manual,
+		detailPage({ ...before, tracks: [], track_ids: [] }),
+	);
+	client.setQueryData(
+		sorted,
+		detailPage({ ...before, tracks: [], track_ids: [] }),
+	);
+	client.setQueryData(collectionKeys.list(), {
+		pages: [{ collections: [before], nextCursor: undefined }],
+		pageParams: [undefined],
+	});
 	const { result } = renderHook(
 		() => useDeleteCollection("one", async () => undefined),
 		{ wrapper },
@@ -102,7 +130,10 @@ test("deleting drops every cached view of the collection", async () => {
 
 	expect(client.getQueryData(manual)).toBeUndefined();
 	expect(client.getQueryData(sorted)).toBeUndefined();
-	expect(client.getQueryData(collectionKeys.lists())).toEqual([]);
+	expect(client.getQueryData(collectionKeys.list())).toEqual({
+		pages: [{ collections: [], nextCursor: undefined }],
+		pageParams: [undefined],
+	});
 });
 
 test.each([

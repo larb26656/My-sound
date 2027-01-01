@@ -111,33 +111,42 @@ func (h *Handler) delete(c *gin.Context) {
 // @Param titleSort query string false "Sort tracks by title" Enums(asc, desc)
 // @Param addedAtSort query string false "Sort tracks by the time they were added to the collection" Enums(asc, desc)
 // @Param durationSort query string false "Sort tracks by duration" Enums(asc, desc)
+// @Param cursor query string false "Cursor from the previous page"
+// @Param pageSize query int false "Page size (1-100, default 10)"
 // @Success 200 {object} httpx.SuccessResponse[collectionDetailResponse]
 // @Failure 400 {object} httpx.ErrorResponse
 // @Failure 404 {object} httpx.ErrorResponse
 // @Router /api/v1/collections/{id} [get]
 func (h *Handler) get(c *gin.Context) {
-	var query trackSortQuery
+	query := collectionDetailQuery{PageSize: 10}
 	if !httpx.BindQuery(c, &query) {
 		return
 	}
-	detail, err := h.svc.GetDetail(c.Request.Context(), c.Param("id"), service.TrackSort{
+	detail, next, err := h.svc.GetDetailPage(c.Request.Context(), c.Param("id"), service.TrackSort{
 		TitleSort: query.TitleSort, AddedAtSort: query.AddedAtSort, DurationSort: query.DurationSort,
-	})
+	}, query.Cursor, query.PageSize)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(toDetailResponse(detail)))
+	c.JSON(http.StatusOK, httpx.SuccessWithMeta(toDetailResponse(detail), httpx.CursorMeta{NextCursor: next, PageSize: query.PageSize}))
 }
 
 // @Summary List collections
 // @Tags Collections
 // @Produce json
 // @Security BearerAuth
+// @Param cursor query string false "Cursor from the previous page"
+// @Param pageSize query int false "Page size (1-100, default 10)"
 // @Success 200 {object} httpx.SuccessResponse[[]collectionResponse]
+// @Failure 400 {object} httpx.ErrorResponse
 // @Router /api/v1/collections [get]
 func (h *Handler) list(c *gin.Context) {
-	views, err := h.svc.ListViews(c.Request.Context())
+	req := httpx.NewCursorPageOption()
+	if !httpx.BindQuery(c, &req) {
+		return
+	}
+	views, next, err := h.svc.ListViews(c.Request.Context(), req.Cursor, req.PageSize)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -146,5 +155,5 @@ func (h *Handler) list(c *gin.Context) {
 	for _, view := range views {
 		out = append(out, toResponse(view))
 	}
-	c.JSON(http.StatusOK, httpx.Success(out))
+	c.JSON(http.StatusOK, httpx.Cursor(out, req.PageSize, next))
 }

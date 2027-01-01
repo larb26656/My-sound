@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ErrorState } from "#/components/ErrorState";
+import { InfiniteScroll, nextPageQuery } from "#/components/InfiniteScroll";
 import { Button } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import {
@@ -37,6 +38,7 @@ export function AddCollectionTracksDialog({ collection, onClose }: Props) {
 	const { items, noun } = collectionTypeInfo[collection.type];
 	const query = useTracks(50);
 	const addTracks = useAddTracksToCollection(collection.id);
+	const [listRoot, setListRoot] = useState<HTMLDivElement | null>(null);
 	const [search, setSearch] = useState("");
 	const [selected, setSelected] = useState<string[]>([]);
 	const [added, setAdded] = useState(0);
@@ -44,7 +46,7 @@ export function AddCollectionTracksDialog({ collection, onClose }: Props) {
 	// Collection other than the one the listener was warned about.
 	const [review, setReview] = useState<Candidate[]>();
 
-	const members = new Set(collection.tracks.map((track) => track.id));
+	const members = new Set(collection.track_ids);
 	const available: Candidate[] = (
 		query.data?.pages.flatMap((page) => page.tracks) ?? []
 	).flatMap((track) =>
@@ -177,7 +179,10 @@ export function AddCollectionTracksDialog({ collection, onClose }: Props) {
 							value={search}
 							onChange={(event) => setSearch(event.target.value)}
 						/>
-						<div className="max-h-72 min-w-0 overflow-y-auto rounded-lg border">
+						<div
+							ref={setListRoot}
+							className="max-h-72 min-w-0 overflow-y-auto rounded-lg border"
+						>
 							{query.isPending ? (
 								<div>
 									<output className="sr-only">Loading tracks...</output>
@@ -202,63 +207,53 @@ export function AddCollectionTracksDialog({ collection, onClose }: Props) {
 										</Button>
 									}
 								/>
-							) : available.length === 0 ? (
-								<p className="p-4 text-muted-foreground">
-									{query.hasNextPage
-										? "No tracks available on this page."
-										: "No tracks available to add."}
-								</p>
-							) : filtered.length === 0 ? (
-								<p className="p-4 text-muted-foreground">
-									No tracks match your search.
-								</p>
 							) : (
-								<ul className="divide-y">
-									{filtered.map((track) => (
-										<li key={track.id}>
-											<label
-												htmlFor={`collection-track-${track.id}`}
-												className="flex cursor-pointer items-center gap-3 p-3 hover:bg-muted/60"
-											>
-												<Checkbox
-													id={`collection-track-${track.id}`}
-													checked={selected.includes(track.id)}
-													disabled={addTracks.isPending}
-													onCheckedChange={() => toggle(track.id)}
-												/>
-												<span className="min-w-0 flex-1">
-													<span className="block truncate font-medium">
-														{track.title}
-													</span>
-													<span className="block truncate text-xs text-muted-foreground">
-														{track.artist}
-													</span>
-													{track.collection && (
-														<span className="block truncate text-xs text-muted-foreground">
-															{`In ${collectionTypeInfo[track.collection.type].noun}: ${track.collection.name}`}
+								<InfiniteScroll root={listRoot} next={nextPageQuery(query)}>
+									{available.length === 0 ? (
+										<p className="p-4 text-muted-foreground">
+											{query.hasNextPage
+												? "No tracks available on this page."
+												: "No tracks available to add."}
+										</p>
+									) : filtered.length === 0 ? (
+										<p className="p-4 text-muted-foreground">
+											No tracks match your search.
+										</p>
+									) : (
+										<ul className="divide-y">
+											{filtered.map((track) => (
+												<li key={track.id}>
+													<label
+														htmlFor={`collection-track-${track.id}`}
+														className="flex cursor-pointer items-center gap-3 p-3 hover:bg-muted/60"
+													>
+														<Checkbox
+															id={`collection-track-${track.id}`}
+															checked={selected.includes(track.id)}
+															disabled={addTracks.isPending}
+															onCheckedChange={() => toggle(track.id)}
+														/>
+														<span className="min-w-0 flex-1">
+															<span className="block truncate font-medium">
+																{track.title}
+															</span>
+															<span className="block truncate text-xs text-muted-foreground">
+																{track.artist}
+															</span>
+															{track.collection && (
+																<span className="block truncate text-xs text-muted-foreground">
+																	{`In ${collectionTypeInfo[track.collection.type].noun}: ${track.collection.name}`}
+																</span>
+															)}
 														</span>
-													)}
-												</span>
-											</label>
-										</li>
-									))}
-								</ul>
+													</label>
+												</li>
+											))}
+										</ul>
+									)}
+								</InfiniteScroll>
 							)}
 						</div>
-						{query.isFetchNextPageError && (
-							<p role="alert" className="text-destructive">
-								Could not load more tracks. Please try again.
-							</p>
-						)}
-						{query.hasNextPage && (
-							<Button
-								variant="outline"
-								disabled={query.isFetchingNextPage}
-								onClick={() => void query.fetchNextPage()}
-							>
-								{query.isFetchingNextPage ? "Loading..." : "Load more tracks"}
-							</Button>
-						)}
 						<DialogFooter>
 							<Button
 								variant="outline"

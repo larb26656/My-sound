@@ -48,7 +48,12 @@ export const Album: Story = {
 export const Show: Story = {
 	render: () => (
 		<CollectionTracks
-			collection={{ ...populated, ...show, tracks: populated.tracks }}
+			collection={{
+				...populated,
+				...show,
+				track_ids: populated.track_ids,
+				tracks: populated.tracks,
+			}}
 		/>
 	),
 };

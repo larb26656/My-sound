@@ -11,7 +11,12 @@ import { CollectionTracks } from "./CollectionTracks";
 
 export function CollectionPage({ collectionId }: { collectionId: string }) {
 	const collectionQuery = useCollection(collectionId);
-	const { data: collection, error } = collectionQuery;
+	const pages = collectionQuery.data?.pages ?? [];
+	const collection = pages[0] && {
+		...pages[0].detail,
+		tracks: pages.flatMap((page) => page.detail.tracks),
+	};
+	const error = collectionQuery.error;
 	const notFound = isApiError(error) && error.code === "NOT_FOUND";
 
 	return (
@@ -67,6 +72,7 @@ export function CollectionPage({ collectionId }: { collectionId: string }) {
 							collection={collection}
 							pageRefreshFailed={collectionQuery.isError}
 							pageRefreshing={collectionQuery.isFetching}
+							manualPages={collectionQuery}
 						/>
 					</CollectionDetail>
 				)}

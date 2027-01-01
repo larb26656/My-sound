@@ -12,6 +12,7 @@ type Playlist =
 type PlaylistDetailProps = {
 	playlist?: Playlist;
 	tracks: Track[];
+	trackCount?: number;
 	onPlay: () => void;
 	onShuffle: () => void;
 	onSelectTrack: (track: Track) => void;
@@ -20,6 +21,7 @@ type PlaylistDetailProps = {
 export function PlaylistDetail({
 	playlist,
 	tracks,
+	trackCount = tracks.length,
 	onPlay,
 	onShuffle,
 	onSelectTrack,
@@ -40,7 +42,7 @@ export function PlaylistDetail({
 					</p>
 				)}
 				<p className="text-muted-foreground">
-					{tracks.length} {tracks.length === 1 ? "sound" : "sounds"}
+					{trackCount} {trackCount === 1 ? "sound" : "sounds"}
 				</p>
 				<div className="mt-4 flex w-full gap-3">
 					<Button size="lg" className="flex-1" onClick={onPlay}>

@@ -146,7 +146,7 @@ func TestReorderCollectionTracks(t *testing.T) {
 
 func (f collectionHTTPFixture) sorted(collectionID, query string) []collectionTrackData {
 	f.t.Helper()
-	return testkit.DecodeSuccess[collectionDetailData](f.t, testkit.Request(f.t, f.router, http.MethodGet, collectionsPath+"/"+collectionID+"?"+query, nil, http.StatusOK)).Tracks
+	return testkit.DecodeSuccess[collectionDetailData](f.t, testkit.Request(f.t, f.router, http.MethodGet, collectionsPath+"/"+collectionID+"?pageSize=100&"+query, nil, http.StatusOK)).Tracks
 }
 
 func (f collectionHTTPFixture) sortedIDs(collectionID, query string) []string {
