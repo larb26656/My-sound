@@ -1,11 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Radio } from "lucide-react";
+import { AlbumArt } from "#/components/AlbumArt";
 import { EmptyState } from "#/components/EmptyState";
 import { ErrorState } from "#/components/ErrorState";
 import { SectionHeader } from "#/components/SectionHeader";
 import { Button, buttonVariants } from "#/components/ui/button";
-import { RadioStationRow } from "#/features/radio/RadioStationRow";
 import type { RadioStation } from "#/lib/api/radio";
+import {
+	MediaCard,
+	mediaCardArtClassName,
+	mediaCardClassName,
+	mediaCardListClassName,
+} from "./MediaCard";
 
 export function RadioSection({
 	stations,
@@ -40,11 +46,11 @@ export function RadioSection({
 			{isPending ? (
 				<div>
 					<output className="sr-only">Loading radio stations...</output>
-					<ul aria-hidden="true" className="space-y-2">
+					<div aria-hidden="true" className={mediaCardListClassName}>
 						{["one", "two", "three", "four"].map((i) => (
-							<RadioStationRow.Skeleton key={i} playOnly />
+							<MediaCard.Skeleton key={i} />
 						))}
-					</ul>
+					</div>
 				</div>
 			) : isError ? (
 				<ErrorState
@@ -66,16 +72,29 @@ export function RadioSection({
 					action={<Button onClick={onCreate}>Add station</Button>}
 				/>
 			) : (
-				<ul className="space-y-2">
+				<div className={mediaCardListClassName}>
 					{stations.map((station) => (
-						<RadioStationRow
+						<button
 							key={station.id}
-							station={station}
-							onPlay={onPlay}
-							playOnly
-						/>
+							type="button"
+							aria-label={`Play ${station.name}`}
+							onClick={() => onPlay(station)}
+							className={mediaCardClassName}
+						>
+							<MediaCard
+								art={
+									<AlbumArt
+										url={station.cover_url}
+										fallbackIcon={Radio}
+										className={mediaCardArtClassName}
+									/>
+								}
+								title={station.name}
+								subtitle={station.stream_url}
+							/>
+						</button>
 					))}
-				</ul>
+				</div>
 			)}
 		</section>
 	);

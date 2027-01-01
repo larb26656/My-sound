@@ -1,11 +1,17 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
+import { AlbumArt } from "#/components/AlbumArt";
 import { EmptyState } from "#/components/EmptyState";
 import { ErrorState } from "#/components/ErrorState";
 import { SectionHeader } from "#/components/SectionHeader";
 import { Button, buttonVariants } from "#/components/ui/button";
 import type { Track } from "#/lib/api/tracks";
-import { SoundCard } from "./SoundCard";
+import {
+	MediaCard,
+	mediaCardArtClassName,
+	mediaCardClassName,
+	mediaCardListClassName,
+} from "./MediaCard";
 
 type RecentSoundsSectionProps = {
 	sounds: Track[];
@@ -49,7 +55,7 @@ export function RecentSoundsSection({
 						className="-mx-4 flex gap-4 overflow-hidden px-4 pb-2 sm:-mx-6 sm:px-6 md:mx-0 md:px-0"
 					>
 						{["one", "two", "three", "four"].map((i) => (
-							<SoundCard.Skeleton key={i} />
+							<MediaCard.Skeleton key={i} />
 						))}
 					</div>
 				</div>
@@ -73,13 +79,25 @@ export function RecentSoundsSection({
 					action={<Button onClick={onCreate}>Add track</Button>}
 				/>
 			) : (
-				<div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 md:mx-0 md:px-0">
+				<div className={mediaCardListClassName}>
 					{sounds.map((sound, index) => (
-						<SoundCard
+						<button
 							key={sound.id ?? index}
-							sound={sound}
-							onSelect={onSelect}
-						/>
+							type="button"
+							onClick={() => onSelect(sound)}
+							className={mediaCardClassName}
+						>
+							<MediaCard
+								art={
+									<AlbumArt
+										url={sound.display_cover_url}
+										className={mediaCardArtClassName}
+									/>
+								}
+								title={sound.title || "Untitled track"}
+								subtitle={sound.artist || "Unknown artist"}
+							/>
+						</button>
 					))}
 				</div>
 			)}

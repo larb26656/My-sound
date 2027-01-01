@@ -1,6 +1,6 @@
 import { Skeleton } from "#/components/ui/skeleton";
 
-export function SoundCardSkeleton() {
+export function MediaCardSkeleton() {
 	return (
 		<div className="w-[clamp(8.5rem,34vw,10rem)] shrink-0">
 			<Skeleton className="aspect-square w-full rounded-lg" />

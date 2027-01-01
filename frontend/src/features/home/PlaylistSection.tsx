@@ -1,11 +1,17 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
+import { AlbumArt } from "#/components/AlbumArt";
 import { EmptyState } from "#/components/EmptyState";
 import { ErrorState } from "#/components/ErrorState";
 import { SectionHeader } from "#/components/SectionHeader";
 import { Button, buttonVariants } from "#/components/ui/button";
 import type { components } from "#/lib/api/schema";
-import { PlaylistRow } from "./PlaylistRow";
+import {
+	MediaCard,
+	mediaCardArtClassName,
+	mediaCardClassName,
+	mediaCardListClassName,
+} from "./MediaCard";
 
 type Playlist =
 	components["schemas"]["internal_modules_playlist_adapter_http.playlistResponse"];
@@ -44,11 +50,11 @@ export function PlaylistSection({
 			{isPending ? (
 				<div>
 					<output className="sr-only">Loading playlists...</output>
-					<ul aria-hidden="true" className="space-y-2">
+					<div aria-hidden="true" className={mediaCardListClassName}>
 						{["one", "two", "three", "four"].map((i) => (
-							<PlaylistRow.Skeleton key={i} />
+							<MediaCard.Skeleton key={i} />
 						))}
-					</ul>
+					</div>
 				</div>
 			) : isError ? (
 				<ErrorState
@@ -70,11 +76,37 @@ export function PlaylistSection({
 					action={<Button onClick={onCreate}>Create playlist</Button>}
 				/>
 			) : (
-				<ul className="space-y-2">
-					{playlists.map((playlist, index) => (
-						<PlaylistRow key={playlist.id ?? index} playlist={playlist} />
-					))}
-				</ul>
+				<div className={mediaCardListClassName}>
+					{playlists.map((playlist) => {
+						const content = (
+							<MediaCard
+								key={playlist.id ?? playlist.name}
+								art={
+									<AlbumArt
+										url={playlist.cover_url}
+										className={mediaCardArtClassName}
+									/>
+								}
+								title={playlist.name || "Untitled playlist"}
+								subtitle="Playlist"
+							/>
+						);
+						return playlist.id ? (
+							<Link
+								key={playlist.id}
+								to="/playlist/$playlistId"
+								params={{ playlistId: playlist.id }}
+								className={mediaCardClassName}
+							>
+								{content}
+							</Link>
+						) : (
+							<div key={playlist.name} className={mediaCardClassName}>
+								{content}
+							</div>
+						);
+					})}
+				</div>
 			)}
 		</section>
 	);

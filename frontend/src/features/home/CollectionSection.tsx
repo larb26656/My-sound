@@ -6,11 +6,17 @@ import { ErrorState } from "#/components/ErrorState";
 import { SectionHeader } from "#/components/SectionHeader";
 import { Button, buttonVariants } from "#/components/ui/button";
 import { toastManager } from "#/components/ui/toaster";
-import { CollectionRow } from "#/features/collections/CollectionRow";
+import { CollectionArt } from "#/features/collections/CollectionArt";
 import { CreateCollectionDialog } from "#/features/collections/CreateCollectionDialog";
 import { collectionTypeInfo } from "#/features/collections/collection-types";
 import { CollectionCoverError, useCreateCollection } from "#/hooks/queries";
 import type { Collection, CreateCollectionInput } from "#/lib/api/collections";
+import {
+	MediaCard,
+	mediaCardArtClassName,
+	mediaCardClassName,
+	mediaCardListClassName,
+} from "./MediaCard";
 
 export function CollectionSection({
 	collections,
@@ -68,11 +74,11 @@ export function CollectionSection({
 			{isPending ? (
 				<div>
 					<output className="sr-only">Loading collections...</output>
-					<ul aria-hidden="true" className="space-y-2">
+					<div aria-hidden="true" className={mediaCardListClassName}>
 						{["one", "two", "three", "four"].map((i) => (
-							<CollectionRow.Skeleton key={i} />
+							<MediaCard.Skeleton key={i} />
 						))}
-					</ul>
+					</div>
 				</div>
 			) : isError ? (
 				<ErrorState
@@ -104,11 +110,27 @@ export function CollectionSection({
 					}
 				/>
 			) : (
-				<ul className="space-y-2">
+				<div className={mediaCardListClassName}>
 					{collections.slice(0, 4).map((collection) => (
-						<CollectionRow key={collection.id} collection={collection} />
+						<Link
+							key={collection.id}
+							to="/collections/$collectionId"
+							params={{ collectionId: collection.id }}
+							className={mediaCardClassName}
+						>
+							<MediaCard
+								art={
+									<CollectionArt
+										collection={collection}
+										className={mediaCardArtClassName}
+									/>
+								}
+								title={collection.name}
+								subtitle={collectionTypeInfo[collection.type].label}
+							/>
+						</Link>
 					))}
-				</ul>
+				</div>
 			)}
 			<CreateCollectionDialog
 				open={open}
