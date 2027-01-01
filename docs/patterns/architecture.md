@@ -29,7 +29,7 @@ Keep HTTP and SQLite dependencies in adapters. Services depend on repository con
 
 From `backend/`, run `make check-arch` to verify module boundaries. The configuration in [backend/.gomodulith.yaml](../../backend/.gomodulith.yaml) discovers every feature module under `internal/modules/` and limits imports between those modules to the provider's `api` packages. Bootstrap, platform, and test helpers live outside the feature module directory. Cross-module use cases live under `internal/modules/` and depend only on other modules' `api` packages. Bootstrap wires their concrete services.
 
-[backend/.go-arch-lint.yml](../../backend/.go-arch-lint.yml) checks direct imports between layers using the same rules for every feature module. Platform packages can depend on other platform packages and external libraries. Imports from platform into any feature layer, including its `api` package, fail the check.
+[backend/.go-arch-lint.yml](../../backend/.go-arch-lint.yml) checks direct imports between layers using the same rules for every feature module, including a shared rule for `model` packages. Module boundaries are enforced separately by gomodulith. Platform packages can depend on other platform packages and external libraries. Imports from platform into any feature layer, including its `api` package, fail the check.
 
 ## Layer responsibilities
 
