@@ -17,3 +17,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { render: () => <LiveIndicator /> };
+export const OnCover: Story = {
+	render: () => (
+		<div className="flex flex-col gap-3">
+			<div className="rounded-lg bg-[#f4e8c8] p-4">
+				<LiveIndicator backgroundColor="#f4e8c8" textColor="#000000" />
+			</div>
+			<div className="rounded-lg bg-[#f4252d] p-4">
+				<LiveIndicator backgroundColor="#f4252d" textColor="#000000" />
+			</div>
+		</div>
+	),
+};

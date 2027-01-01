@@ -145,6 +145,39 @@ test.each([
 	expect(progressFill?.className).not.toContain("bg-primary");
 });
 
+test("inverts the LIVE chip against the player cover colors", async () => {
+	vi.mocked(extractImageColors).mockResolvedValueOnce([
+		{ color: "#123456", percentage: 100 },
+	]);
+	usePlayerStore.setState({
+		radioStation: { id: "radio-1", name: "Jazz FM", cover_url: "/station.png" },
+		status: "ready",
+	});
+	renderPlayer();
+	await waitFor(() =>
+		expect(usePlayerStore.getState().coverColor).toBe("#123456"),
+	);
+	const miniChip = screen.getByText("LIVE").parentElement;
+	expect(miniChip?.style.backgroundColor).toBe("rgb(255, 255, 255)");
+	expect(miniChip?.style.color).toBe("rgb(18, 52, 86)");
+	await userEvent.click(
+		screen.getByRole("button", { name: "Open player for Jazz FM" }),
+	);
+	const expandedChip = within(screen.getByRole("dialog")).getByText(
+		"LIVE",
+	).parentElement;
+	expect(expandedChip?.style.backgroundColor).toBe("rgb(255, 255, 255)");
+	expect(expandedChip?.style.color).toBe("rgb(18, 52, 86)");
+});
+
+test("keeps the destructive LIVE badge when radio has no cover color", async () => {
+	act(() => usePlayerStore.getState().selectRadioStation(station));
+	renderPlayer();
+	const live = screen.getByText("LIVE");
+	expect(live.className).toContain("text-destructive");
+	expect(live.style.backgroundColor).toBe("");
+});
+
 test("clears the color if extracting a new cover fails", async () => {
 	vi.mocked(extractImageColors).mockRejectedValueOnce(new Error("load failed"));
 	usePlayerStore.setState({
