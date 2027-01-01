@@ -55,3 +55,24 @@ func TestWebDisabledWithoutRoot(t *testing.T) {
 	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/", nil))
 	require.Equal(t, http.StatusNotFound, w.Code)
 }
+
+func TestWebRevalidatesAppShellAndVersion(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(root, "index.html"), []byte("app"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "version.json"), []byte(`{"version":"one"}`), 0o600))
+	router := httpx.NewRouter()
+	router.GET("/healthz", func(c *gin.Context) { c.Status(http.StatusOK) })
+	httpx.ServeWeb(router, root)
+	for _, path := range []string{"/", "/tracks", "/index.html", "/version.json"} {
+		t.Run(path, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+			if path == "/index.html" {
+				require.Equal(t, http.StatusMovedPermanently, w.Code)
+			} else {
+				require.Equal(t, http.StatusOK, w.Code)
+			}
+			require.Equal(t, "no-cache", w.Header().Get("Cache-Control"))
+		})
+	}
+}

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import ReactDOM from "react-dom/client";
 import { Toaster } from "./components/ui/toaster";
+import { startUpdateChecks } from "./lib/app-update";
 import { getRouter } from "./router";
 import { initializeTheme } from "./stores/theme";
 
@@ -11,6 +12,7 @@ if (import.meta.env.VITE_MSW === "true") {
 }
 
 initializeTheme();
+if (import.meta.env.PROD) startUpdateChecks();
 
 const router = getRouter();
 const queryClient = new QueryClient({

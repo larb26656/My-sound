@@ -24,6 +24,9 @@ func ServeWeb(r *gin.Engine, root string) {
 		}
 		clean := path.Clean("/" + p)
 		filename := filepath.Join(root, filepath.FromSlash(strings.TrimPrefix(clean, "/")))
+		if clean == "/index.html" || clean == "/version.json" {
+			c.Header("Cache-Control", "no-cache")
+		}
 		if info, err := os.Stat(filename); err == nil && !info.IsDir() {
 			files.ServeHTTP(c.Writer, c.Request)
 			return
@@ -32,6 +35,7 @@ func ServeWeb(r *gin.Engine, root string) {
 			http.NotFound(c.Writer, c.Request)
 			return
 		}
+		c.Header("Cache-Control", "no-cache")
 		http.ServeFile(c.Writer, c.Request, filepath.Join(root, "index.html"))
 	})
 }
