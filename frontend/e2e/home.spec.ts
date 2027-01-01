@@ -146,3 +146,19 @@ test("restores saved Home preferences and includes new sections", async ({ page 
  await page.reload();
  await expect(page.locator("main section > div h2[id]")).toHaveText(["Radio", "Your Collections", "Recent Tracks", "Your Playlists"]);
 });
+
+test("home leaves no empty gap when Continue has nothing to resume", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await openAuthenticated(page, "/");
+	await expect(page.getByRole("heading", { name: "Continue" })).toHaveCount(0);
+	const recent = page.getByRole("heading", { name: "Recent Tracks" });
+	const menu = page.getByRole("button", { name: "Open menu" });
+	await expect(recent).toBeVisible();
+	await expect(menu).toBeVisible();
+	const menuBox = await menu.boundingBox();
+	const recentBox = await recent.boundingBox();
+	if (!menuBox || !recentBox) throw new Error("Missing Home layout boxes");
+	expect(recentBox.y - (menuBox.y + menuBox.height)).toBeLessThan(48);
+});

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { AppBar } from "#/components/layout/AppBar";
 import { AppMenuButton } from "#/components/layout/AppMenuButton";
 import { PageContainer } from "#/components/layout/PageContainer";
@@ -143,7 +143,7 @@ export function HomePage() {
 								/>
 							),
 						};
-						return <div key={id}>{sections[id]}</div>;
+						return <Fragment key={id}>{sections[id]}</Fragment>;
 					})}
 			</PageContainer>
 			<CreateTrackDialog open={trackOpen} onOpenChange={setTrackOpen} />
