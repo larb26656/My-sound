@@ -24,7 +24,16 @@ type collectionTrackData struct {
 
 type collectionDetailData struct {
 	collectionData
-	Tracks []collectionTrackData `json:"tracks"`
+	TrackIDs []string              `json:"track_ids"`
+	Tracks   []collectionTrackData `json:"tracks"`
+}
+
+type collectionDetailPage struct {
+	Data collectionDetailData `json:"data"`
+	Meta struct {
+		PageSize   int    `json:"pageSize"`
+		NextCursor string `json:"nextCursor"`
+	} `json:"meta"`
 }
 
 func membersPath(collectionID string) string { return collectionsPath + "/" + collectionID + "/tracks" }
@@ -41,7 +50,7 @@ func (f collectionHTTPFixture) add(collectionID, trackID string) collectionTrack
 
 func (f collectionHTTPFixture) members(collectionID string) []collectionTrackData {
 	f.t.Helper()
-	return testkit.DecodeSuccess[collectionDetailData](f.t, testkit.Request(f.t, f.router, http.MethodGet, collectionsPath+"/"+collectionID, nil, http.StatusOK)).Tracks
+	return testkit.DecodeSuccess[collectionDetailData](f.t, testkit.Request(f.t, f.router, http.MethodGet, collectionsPath+"/"+collectionID+"?pageSize=100", nil, http.StatusOK)).Tracks
 }
 
 func (f collectionHTTPFixture) memberIDs(collectionID string) []string {
@@ -362,5 +371,25 @@ func TestDeleteCollectionDetachesTracks(t *testing.T) {
 		require.Equal(t, 2, remaining)
 		require.Equal(t, []collectionTrackData{kept}, f.members(other.ID))
 		f.add(other.ID, first)
+	})
+}
+
+func TestGetCollectionTrackPages(t *testing.T) {
+	t.Run("should return the next track page when a cursor is supplied", func(t *testing.T) {
+		f := newCollectionRouter(t)
+		album := f.collection("Night Drive")
+		first, second := f.track("Opening"), f.track("Closing")
+		f.add(album.ID, first)
+		f.add(album.ID, second)
+
+		one := testkit.Decode[collectionDetailPage](t, testkit.Request(t, f.router, http.MethodGet, collectionsPath+"/"+album.ID+"?pageSize=1", nil, http.StatusOK))
+		two := testkit.Decode[collectionDetailPage](t, testkit.Request(t, f.router, http.MethodGet, collectionsPath+"/"+album.ID+"?pageSize=1&cursor="+one.Meta.NextCursor, nil, http.StatusOK))
+
+		require.Equal(t, []string{first}, []string{one.Data.Tracks[0].ID})
+		require.Equal(t, []string{first, second}, one.Data.TrackIDs)
+		require.NotEmpty(t, one.Meta.NextCursor)
+		require.Equal(t, []string{second}, []string{two.Data.Tracks[0].ID})
+		require.Equal(t, []string{first, second}, two.Data.TrackIDs)
+		require.Empty(t, two.Meta.NextCursor)
 	})
 }

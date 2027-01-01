@@ -35,7 +35,7 @@ func (s *Service) GetDetail(ctx context.Context, id string, order TrackSort) (*D
 		if err != nil {
 			return fmt.Errorf("resolve collection cover URL: %w", err)
 		}
-		detail = &Detail{Collection: collection, CoverURL: coverURL, Tracks: make([]MemberTrack, 0, len(memberships))}
+		detail = &Detail{Collection: collection, CoverURL: coverURL, TrackIDs: ids, Tracks: make([]MemberTrack, 0, len(memberships))}
 		for _, m := range memberships {
 			track, ok := tracks[m.TrackID]
 			if !ok {

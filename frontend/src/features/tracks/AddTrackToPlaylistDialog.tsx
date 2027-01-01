@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { ErrorState } from "#/components/ErrorState";
+import { InfiniteScroll, nextPageQuery } from "#/components/InfiniteScroll";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -25,6 +27,9 @@ export function AddTrackToPlaylistDialog({
 }) {
 	const playlistsQuery = usePlaylists();
 	const addTrack = useAddTrackToPlaylist();
+	const [listRoot, setListRoot] = useState<HTMLDivElement | null>(null);
+	const playlists =
+		playlistsQuery.data?.pages.flatMap((page) => page.playlists) ?? [];
 	const addTo = (playlistId: string) => {
 		if (!track?.id) return;
 		void addTrack
@@ -42,7 +47,7 @@ export function AddTrackToPlaylistDialog({
 						Choose where to add {track?.title || "this track"}.
 					</DialogDescription>
 				</DialogHeader>
-				<div className="max-h-72 space-y-1 overflow-y-auto">
+				<div ref={setListRoot} className="max-h-72 space-y-1 overflow-y-auto">
 					{playlistsQuery.isPending ? (
 						<div>
 							<output className="sr-only">Loading playlists...</output>
@@ -67,38 +72,43 @@ export function AddTrackToPlaylistDialog({
 								</Button>
 							}
 						/>
-					) : playlistsQuery.data.length === 0 ? (
+					) : playlists.length === 0 ? (
 						<p className="p-3 text-sm text-muted-foreground">
 							Create a playlist first, then add this track.
 						</p>
 					) : (
-						<ul className="space-y-1">
-							{playlistsQuery.data.map(
-								(playlist) =>
-									playlist.id && (
-										<li key={playlist.id}>
-											<Button
-												type="button"
-												variant="ghost"
-												className="h-auto w-full justify-start px-3 py-2 text-left"
-												disabled={addTrack.isPending}
-												onClick={() => addTo(playlist.id ?? "")}
-											>
-												<span className="min-w-0">
-													<span className="block truncate">
-														{playlist.name || "Untitled playlist"}
-													</span>
-													{playlist.description && (
-														<span className="block truncate text-xs font-normal text-muted-foreground">
-															{playlist.description}
+						<InfiniteScroll
+							root={listRoot}
+							next={nextPageQuery(playlistsQuery)}
+						>
+							<ul className="space-y-1">
+								{playlists.map(
+									(playlist) =>
+										playlist.id && (
+											<li key={playlist.id}>
+												<Button
+													type="button"
+													variant="ghost"
+													className="h-auto w-full justify-start px-3 py-2 text-left"
+													disabled={addTrack.isPending}
+													onClick={() => addTo(playlist.id ?? "")}
+												>
+													<span className="min-w-0">
+														<span className="block truncate">
+															{playlist.name || "Untitled playlist"}
 														</span>
-													)}
-												</span>
-											</Button>
-										</li>
-									),
-							)}
-						</ul>
+														{playlist.description && (
+															<span className="block truncate text-xs font-normal text-muted-foreground">
+																{playlist.description}
+															</span>
+														)}
+													</span>
+												</Button>
+											</li>
+										),
+								)}
+							</ul>
+						</InfiniteScroll>
 					)}
 				</div>
 				{addTrack.isError && (

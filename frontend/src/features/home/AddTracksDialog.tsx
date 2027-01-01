@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { ErrorState } from "#/components/ErrorState";
+import { InfiniteScroll, nextPageQuery } from "#/components/InfiniteScroll";
 import { Button } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import {
@@ -31,6 +32,7 @@ export function AddTracksDialog({
 	error?: string;
 }) {
 	const query = useTracks(50);
+	const [listRoot, setListRoot] = useState<HTMLDivElement | null>(null);
 	const [search, setSearch] = useState("");
 	const [selected, setSelected] = useState<string[]>([]);
 	const existing = useMemo(() => new Set(existingTrackIds), [existingTrackIds]);
@@ -76,7 +78,10 @@ export function AddTracksDialog({
 					value={search}
 					onChange={(event) => setSearch(event.target.value)}
 				/>
-				<div className="max-h-72 overflow-y-auto rounded-lg border">
+				<div
+					ref={setListRoot}
+					className="max-h-72 overflow-y-auto rounded-lg border"
+				>
 					{query.isPending ? (
 						<div>
 							<output className="sr-only">Loading tracks...</output>
@@ -98,53 +103,49 @@ export function AddTracksDialog({
 								</Button>
 							}
 						/>
-					) : available.length === 0 ? (
-						<p className="p-4 text-sm text-muted-foreground">
-							{tracks.length === 0
-								? "No tracks available yet."
-								: "All tracks are already in this playlist."}
-						</p>
-					) : filtered.length === 0 ? (
-						<p className="p-4 text-sm text-muted-foreground">
-							No tracks match your search.
-						</p>
 					) : (
-						<ul className="divide-y">
-							{filtered.map((track) => (
-								<li key={track.id}>
-									<label
-										htmlFor={`track-${track.id}`}
-										className="flex cursor-pointer items-center gap-3 p-3 hover:bg-muted/60"
-									>
-										<Checkbox
-											id={`track-${track.id}`}
-											checked={selected.includes(track.id ?? "")}
-											onCheckedChange={() => track.id && toggle(track.id)}
-										/>
-										<span className="min-w-0 flex-1">
-											<span className="block truncate text-sm font-medium">
-												{track.title || "Untitled track"}
-											</span>
-											<span className="block truncate text-xs text-muted-foreground">
-												{track.artist || "Unknown artist"}
-											</span>
-										</span>
-									</label>
-								</li>
-							))}
-						</ul>
+						<InfiniteScroll root={listRoot} next={nextPageQuery(query)}>
+							{available.length === 0 ? (
+								<p className="p-4 text-sm text-muted-foreground">
+									{query.hasNextPage
+										? "No tracks available on this page."
+										: tracks.length === 0
+											? "No tracks available yet."
+											: "All tracks are already in this playlist."}
+								</p>
+							) : filtered.length === 0 ? (
+								<p className="p-4 text-sm text-muted-foreground">
+									No tracks match your search.
+								</p>
+							) : (
+								<ul className="divide-y">
+									{filtered.map((track) => (
+										<li key={track.id}>
+											<label
+												htmlFor={`track-${track.id}`}
+												className="flex cursor-pointer items-center gap-3 p-3 hover:bg-muted/60"
+											>
+												<Checkbox
+													id={`track-${track.id}`}
+													checked={selected.includes(track.id ?? "")}
+													onCheckedChange={() => track.id && toggle(track.id)}
+												/>
+												<span className="min-w-0 flex-1">
+													<span className="block truncate text-sm font-medium">
+														{track.title || "Untitled track"}
+													</span>
+													<span className="block truncate text-xs text-muted-foreground">
+														{track.artist || "Unknown artist"}
+													</span>
+												</span>
+											</label>
+										</li>
+									))}
+								</ul>
+							)}
+						</InfiniteScroll>
 					)}
 				</div>
-				{query.hasNextPage && (
-					<Button
-						type="button"
-						variant="outline"
-						disabled={query.isFetchingNextPage}
-						onClick={() => void query.fetchNextPage()}
-					>
-						{query.isFetchingNextPage ? "Loading..." : "Load more tracks"}
-					</Button>
-				)}
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
 						{error}

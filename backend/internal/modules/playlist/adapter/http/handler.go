@@ -54,10 +54,17 @@ func (h *Handler) create(c *gin.Context) {
 // @Tags Playlists
 // @Produce json
 // @Security BearerAuth
+// @Param cursor query string false "Cursor from the previous page"
+// @Param pageSize query int false "Page size (1-100, default 10)"
 // @Success 200 {object} httpx.SuccessResponse[[]playlistResponse]
+// @Failure 400 {object} httpx.ErrorResponse
 // @Router /api/v1/playlists [get]
 func (h *Handler) list(c *gin.Context) {
-	views, err := h.svc.ListViews(c.Request.Context())
+	req := httpx.NewCursorPageOption()
+	if !httpx.BindQuery(c, &req) {
+		return
+	}
+	views, next, err := h.svc.ListViews(c.Request.Context(), req.Cursor, req.PageSize)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -66,7 +73,7 @@ func (h *Handler) list(c *gin.Context) {
 	for _, view := range views {
 		out = append(out, toResponse(view))
 	}
-	c.JSON(http.StatusOK, httpx.Success(out))
+	c.JSON(http.StatusOK, httpx.Cursor(out, req.PageSize, next))
 }
 
 // @Summary Get playlist
@@ -74,16 +81,30 @@ func (h *Handler) list(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "Playlist ID"
+// @Param cursor query string false "Cursor from the previous page"
+// @Param pageSize query int false "Page size (1-100, default 10)"
 // @Success 200 {object} httpx.SuccessResponse[detailResponse]
+// @Failure 400 {object} httpx.ErrorResponse
 // @Failure 404 {object} httpx.ErrorResponse
 // @Router /api/v1/playlists/{id} [get]
 func (h *Handler) get(c *gin.Context) {
-	d, err := h.svc.Get(c.Request.Context(), c.Param("id"))
+	req := httpx.NewCursorPageOption()
+	if !httpx.BindQuery(c, &req) {
+		return
+	}
+	d, next, err := h.svc.GetPage(c.Request.Context(), c.Param("id"), req.Cursor, req.PageSize)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(detailResponse{toResponse(service.View{Playlist: d.Playlist, CoverURL: d.CoverURL}), d.Tracks}))
+	trackIDs := d.TrackIDs
+	if trackIDs == nil {
+		trackIDs = []string{}
+	}
+	c.JSON(http.StatusOK, httpx.SuccessWithMeta(
+		detailResponse{toResponse(service.View{Playlist: d.Playlist, CoverURL: d.CoverURL}), trackIDs, d.Tracks},
+		httpx.CursorMeta{NextCursor: next, PageSize: req.PageSize},
+	))
 }
 
 // @Summary Edit playlist

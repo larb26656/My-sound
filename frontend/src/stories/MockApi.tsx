@@ -15,6 +15,7 @@ const member: CollectionTrack = {
 };
 export const populated = {
 	...album,
+	track_ids: ["track-1", "track-2"],
 	tracks: [
 		member,
 		{ ...member, id: "track-2", title: "After Hours", position: 1 },
@@ -49,7 +50,11 @@ export function MockApi({
 					data: { url: "data:audio/wav;base64," },
 				});
 			if (url.includes("/api/v1/collections/"))
-				return Response.json({ success: true, data: populated });
+				return Response.json({
+					success: true,
+					data: populated,
+					meta: { pageSize: 10 },
+				});
 			if (url.includes("/api/v1/tracks/"))
 				return Response.json({ success: true, data: track });
 			throw new Error(`Unexpected story request: ${url}`);

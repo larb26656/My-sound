@@ -35,6 +35,14 @@ type collectionData struct {
 	CoverURL    *string `json:"cover_url"`
 }
 
+type collectionPage struct {
+	Data []collectionData `json:"data"`
+	Meta struct {
+		PageSize   int    `json:"pageSize"`
+		NextCursor string `json:"nextCursor"`
+	} `json:"meta"`
+}
+
 type collectionHTTPFixture struct {
 	t      *testing.T
 	pool   *database.Pool
@@ -215,6 +223,22 @@ func TestListCollections(t *testing.T) {
 		require.Equal(t, []string{"newer", "older"}, []string{listed[0].ID, listed[1].ID})
 		require.Equal(t, "Newer", listed[0].Name)
 		require.Equal(t, "Older", listed[1].Name)
+	})
+
+	t.Run("should return the next page when a cursor is supplied", func(t *testing.T) {
+		api := newCollectionRouter(t).router
+		older := createCollection(t, api, map[string]any{"name": "Older", "type": "album"})
+		newer := createCollection(t, api, map[string]any{"name": "Newer", "type": "album"})
+
+		one := testkit.Decode[collectionPage](t, testkit.Request(t, api, http.MethodGet, collectionsPath+"?pageSize=1", nil, http.StatusOK))
+		two := testkit.Decode[collectionPage](t, testkit.Request(t, api, http.MethodGet, collectionsPath+"?pageSize=1&cursor="+one.Meta.NextCursor, nil, http.StatusOK))
+
+		require.Len(t, one.Data, 1)
+		require.Equal(t, newer.ID, one.Data[0].ID)
+		require.NotEmpty(t, one.Meta.NextCursor)
+		require.Len(t, two.Data, 1)
+		require.Equal(t, older.ID, two.Data[0].ID)
+		require.Empty(t, two.Meta.NextCursor)
 	})
 }
 

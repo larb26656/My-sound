@@ -17,7 +17,8 @@ type playlistResponse struct {
 }
 type detailResponse struct {
 	playlistResponse
-	Tracks []libraryapi.PlaylistTrack `json:"tracks"`
+	TrackIDs []string                   `json:"track_ids"`
+	Tracks   []libraryapi.PlaylistTrack `json:"tracks"`
 }
 
 func toResponse(v service.View) playlistResponse {

@@ -85,8 +85,27 @@ func (r *Repository) GetByID(ctx context.Context, id string) (*model.Collection,
 	return collection, nil
 }
 
-func (r *Repository) List(ctx context.Context) ([]*model.Collection, error) {
-	rows, err := r.db.QueryContext(ctx, selectCollection+` ORDER BY created_at DESC, id ASC`)
+func (r *Repository) ListAll(ctx context.Context) ([]*model.Collection, error) {
+	return r.list(ctx, nil, 0)
+}
+
+func (r *Repository) List(ctx context.Context, position *repository.CollectionListCursor, limit int) ([]*model.Collection, error) {
+	return r.list(ctx, position, limit)
+}
+
+func (r *Repository) list(ctx context.Context, position *repository.CollectionListCursor, limit int) ([]*model.Collection, error) {
+	query := selectCollection
+	args := []any{}
+	if position != nil {
+		query += ` WHERE (created_at < ? OR (created_at = ? AND id > ?))`
+		args = append(args, position.CreatedAt, position.CreatedAt, position.ID)
+	}
+	query += ` ORDER BY created_at DESC, id ASC`
+	if limit > 0 {
+		query += ` LIMIT ?`
+		args = append(args, limit)
+	}
+	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("query collections: %w", err)
 	}

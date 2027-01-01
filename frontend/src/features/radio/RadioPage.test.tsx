@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { RadioPage } from "./RadioPage";
 
 const server = setupServer();
@@ -12,6 +12,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => {
 	cleanup();
 	server.resetHandlers();
+	vi.unstubAllGlobals();
 });
 afterAll(() => server.close());
 
@@ -56,6 +57,7 @@ test("retries a failed station list and shows the empty state", async () => {
 });
 
 test("retains loaded stations when the next page fails and retries its cursor", async () => {
+	vi.stubGlobal("IntersectionObserver", undefined);
 	let nextCalls = 0;
 	server.use(
 		http.get("*/api/v1/radio-stations", ({ request }) => {
@@ -103,7 +105,64 @@ test("retains loaded stations when the next page fails and retries its cursor", 
 	await user.click(screen.getByRole("button", { name: "Load more" }));
 	expect(await screen.findByRole("alert")).toBeTruthy();
 	expect(screen.getByText("Jazz")).toBeTruthy();
-	await user.click(screen.getByRole("button", { name: "Load more" }));
+	await user.click(screen.getByRole("button", { name: "Try again" }));
 	expect(await screen.findByText("Classical")).toBeTruthy();
 	expect(nextCalls).toBe(2);
+});
+
+test("loads the next station page when the list sentinel intersects", async () => {
+	let intersect: (() => void) | undefined;
+	vi.stubGlobal(
+		"IntersectionObserver",
+		class {
+			constructor(callback: IntersectionObserverCallback) {
+				intersect = () =>
+					callback(
+						[{ isIntersecting: true } as IntersectionObserverEntry],
+						this as unknown as IntersectionObserver,
+					);
+			}
+			observe() {}
+			disconnect() {}
+		},
+	);
+	let nextCalls = 0;
+	server.use(
+		http.get("*/api/v1/radio-stations", ({ request }) => {
+			const cursor = new URL(request.url).searchParams.get("cursor");
+			if (!cursor)
+				return HttpResponse.json({
+					success: true,
+					data: [
+						{
+							id: "1",
+							name: "Jazz",
+							stream_url: "https://example.com/jazz",
+							created_at: "2026-01-01T00:00:00Z",
+						},
+					],
+					meta: { pageSize: 1, nextCursor: "next-page" },
+				});
+			expect(cursor).toBe("next-page");
+			nextCalls++;
+			return HttpResponse.json({
+				success: true,
+				data: [
+					{
+						id: "2",
+						name: "Classical",
+						stream_url: "https://example.com/classical",
+						created_at: "2026-01-01T00:00:00Z",
+					},
+				],
+				meta: { pageSize: 1 },
+			});
+		}),
+	);
+	renderPage();
+	expect(await screen.findByText("Jazz")).toBeTruthy();
+	expect(screen.queryByText("Classical")).toBeNull();
+	intersect?.();
+	expect(await screen.findByText("Classical")).toBeTruthy();
+	expect(nextCalls).toBe(1);
 });

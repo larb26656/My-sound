@@ -15,8 +15,10 @@ type Repository interface {
 	// Delete removes a Collection and its Memberships, keeping the Tracks.
 	Delete(ctx context.Context, id string) error
 	GetByID(ctx context.Context, id string) (*model.Collection, error)
-	// List returns every Collection, newest first.
-	List(ctx context.Context) ([]*model.Collection, error)
+	// ListAll returns every Collection, newest first.
+	ListAll(ctx context.Context) ([]*model.Collection, error)
+	// List returns Collections newest first, using ID to break creation-time ties.
+	List(ctx context.Context, position *CollectionListCursor, limit int) ([]*model.Collection, error)
 
 	// UpdateMembershipPositions stores the manual positions of existing Memberships.
 	UpdateMembershipPositions(ctx context.Context, memberships []model.Membership) error

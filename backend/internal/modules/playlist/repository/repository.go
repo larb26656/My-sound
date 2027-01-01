@@ -11,7 +11,8 @@ import (
 type Repository interface {
 	Create(context.Context, *model.Playlist) error
 	Get(context.Context, string) (*model.Playlist, error)
-	List(context.Context) ([]*model.Playlist, error)
+	ListAll(context.Context) ([]*model.Playlist, error)
+	List(context.Context, *PlaylistListCursor, int) ([]*model.Playlist, error)
 	Save(context.Context, *model.Playlist) error
 	Delete(context.Context, string) error
 }

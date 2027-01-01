@@ -33,5 +33,10 @@ func (h *Handler) reorderTracks(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	c.JSON(http.StatusOK, httpx.Success(toDetailResponse(detail)))
+	page, next, err := h.svc.PaginateDetail(detail, service.TrackSort{}, "", 10)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.JSON(http.StatusOK, httpx.SuccessWithMeta(toDetailResponse(page), httpx.CursorMeta{NextCursor: next, PageSize: 10}))
 }
