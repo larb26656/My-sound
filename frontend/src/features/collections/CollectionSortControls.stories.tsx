@@ -34,7 +34,10 @@ export const ReverseDirection: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(
-			canvas.getByRole("button", { name: /reverse sort direction/i }),
+			canvas.getByRole("combobox", { name: /sort direction/i }),
+		);
+		await userEvent.click(
+			within(document.body).getByRole("option", { name: "Z to A" }),
 		);
 		await expect(onChange).toHaveBeenCalledWith({
 			by: "titleSort",

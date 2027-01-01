@@ -20,6 +20,8 @@ import {
 	type MoveDirection,
 } from "./CollectionReorderButtons";
 import { CollectionSortControls } from "./CollectionSortControls";
+import { CollectionTrackFilter } from "./CollectionTrackFilter";
+import { filterCollectionTracks } from "./collection-filter";
 import {
 	defaultSort,
 	describeSort,
@@ -55,8 +57,10 @@ export function CollectionTracks({
 	const [removing, setRemoving] = useState<CollectionTrack>();
 	// Fixed for this visit, so a type change applies on the next opening.
 	const [sort, setSort] = useState(() => defaultSort[collection.type]);
+	const [query, setQuery] = useState("");
 	const memberCount = collection.track_ids.length;
 	const empty = memberCount === 0;
+	const filtered = query.trim() !== "";
 	const sorted = useSortedCollection(
 		collection.id,
 		empty ? undefined : sortQuery(sort),
@@ -66,16 +70,21 @@ export function CollectionTracks({
 	const manual = sort.by === "manual";
 	const refresh = useRefreshCollection(collection.id);
 	const tracks = manual ? collection.tracks : sortedTracks;
+	const visible = filterCollectionTracks(tracks, query);
 	const pageQuery = manual ? manualPages : sorted;
 	const [reorderMode, setReorderMode] = useState(false);
 	const [moved, setMoved] = useState<string>();
 	const reorder = useReorderCollectionTracks(collection.id);
-	const canReorder = manual && memberCount > 1;
+	const canReorder = manual && !filtered && memberCount > 1;
 	const reordering = reorderMode && canReorder;
 	const loadingAll =
 		reordering &&
 		!!manualPages &&
 		(manualPages.hasNextPage || manualPages.isFetchingNextPage);
+	const loadingFilter =
+		filtered &&
+		!!pageQuery &&
+		(pageQuery.hasNextPage || pageQuery.isFetchingNextPage);
 	const listRef = useRef<HTMLUListElement>(null);
 	const focusTarget = useRef<{
 		id: string;
@@ -92,6 +101,12 @@ export function CollectionTracks({
 			return;
 		void manualPages.fetchNextPage();
 	}, [reordering, manualPages]);
+
+	useEffect(() => {
+		if (!filtered || !pageQuery?.hasNextPage || pageQuery.isFetchingNextPage)
+			return;
+		void pageQuery.fetchNextPage();
+	}, [filtered, pageQuery]);
 
 	// Moving a row in the DOM can drop focus, so put it back on that row once
 	// the saved order is rendered.
@@ -182,6 +197,15 @@ export function CollectionTracks({
 						resetReorderFeedback();
 					}}
 				>
+					<CollectionTrackFilter
+						query={query}
+						disabled={reorder.isPending}
+						onChange={(next) => {
+							setQuery(next);
+							setReorderMode(false);
+							resetReorderFeedback();
+						}}
+					/>
 					{canReorder && (
 						<Button
 							variant={reordering ? "default" : "outline"}
@@ -225,6 +249,26 @@ export function CollectionTracks({
 						Sorting {items}...
 					</output>
 				)
+			) : visible.length === 0 ? (
+				loadingFilter ? (
+					<output className="block py-4 text-sm text-muted-foreground">
+						Loading {items} to filter...
+					</output>
+				) : (
+					<div className="rounded-xl border border-dashed px-4 py-8 text-center">
+						<p className="text-sm font-medium">No {items} match this filter</p>
+						<Button
+							variant="outline"
+							className="mt-3"
+							onClick={() => {
+								setQuery("");
+								resetReorderFeedback();
+							}}
+						>
+							Clear filter
+						</Button>
+					</div>
+				)
 			) : (
 				<>
 					<output className="block text-sm break-words text-muted-foreground">
@@ -232,11 +276,14 @@ export function CollectionTracks({
 							? "Saving order..."
 							: loadingAll
 								? `Loading ${items} to reorder...`
-								: (moved ??
-									(reordering
-										? `Use the arrows to arrange ${items}. Each move is saved.`
-										: describeSort(sort)))}
+								: loadingFilter
+									? `Loading ${items} to filter...`
+									: (moved ??
+										(reordering
+											? `Use the arrows to arrange ${items}. Each move is saved.`
+											: describeSort(sort)))}
 						{!manual && ` Switch to manual order to reorder ${items}.`}
+						{filtered && ` Showing ${items} that match this filter.`}
 					</output>
 					{reorder.isError && (
 						<p role="alert" className="text-sm text-destructive">
@@ -259,10 +306,10 @@ export function CollectionTracks({
 					>
 						<ul
 							ref={listRef}
-							aria-busy={reorder.isPending || loadingAll}
+							aria-busy={reorder.isPending || loadingAll || loadingFilter}
 							className="space-y-2 sm:space-y-1"
 						>
-							{tracks.map((track, index) => (
+							{visible.map((track, index) => (
 								<TrackRow
 									key={track.id}
 									track={track}
