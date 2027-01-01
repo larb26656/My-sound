@@ -1,4 +1,5 @@
 import { api } from "./client";
+import { cursorParams, nextCursor } from "./cursor";
 import type { components, paths } from "./schema";
 
 type Schemas = components["schemas"];
@@ -17,23 +18,11 @@ const radioStationPath = (id: string) =>
 	`/radio-stations/${encodeURIComponent(id)}`;
 
 export async function listRadioStations(options: RadioStationListOptions = {}) {
-	const params = new URLSearchParams();
-	if (options.cursor) params.set("cursor", options.cursor);
-	if (options.pageSize !== undefined)
-		params.set("pageSize", String(options.pageSize));
-	const query = params.toString();
+	const query = cursorParams(options).toString();
 	const result = await api<RadioStation[], unknown>(
 		`/radio-stations${query ? `?${query}` : ""}`,
 	);
-	const meta = result.meta;
-	const nextCursor =
-		typeof meta === "object" &&
-		meta !== null &&
-		"nextCursor" in meta &&
-		typeof meta.nextCursor === "string"
-			? meta.nextCursor
-			: undefined;
-	return { stations: result.data, nextCursor };
+	return { stations: result.data, nextCursor: nextCursor(result.meta) };
 }
 export async function createRadioStation(values: CreateRadioStationInput) {
 	return (

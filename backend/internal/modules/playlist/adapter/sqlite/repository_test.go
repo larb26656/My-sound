@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/larb26656/My-sound/backend/internal/modules/playlist/model"
+	"github.com/larb26656/My-sound/backend/internal/modules/playlist/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
@@ -146,7 +147,7 @@ func TestList(t *testing.T) {
 		repo := NewRepository(testkit.NewDatabase(t))
 
 		// Act
-		got, err := repo.List(context.Background())
+		got, err := repo.ListAll(context.Background())
 
 		// Assert
 		require.NoError(t, err)
@@ -161,7 +162,7 @@ func TestList(t *testing.T) {
 		persistPlaylist(t, repo, playlist("c", "C", createdAt.Add(time.Hour)))
 
 		// Act
-		got, err := repo.List(context.Background())
+		got, err := repo.ListAll(context.Background())
 
 		// Assert
 		require.NoError(t, err)
@@ -176,11 +177,26 @@ func TestList(t *testing.T) {
 		}
 
 		// Act
-		got, err := repo.List(context.Background())
+		got, err := repo.ListAll(context.Background())
 
 		// Assert
 		require.NoError(t, err)
 		require.Equal(t, []string{"a", "b", "c"}, playlistIDs(got))
+	})
+
+	t.Run("should continue after the cursor position", func(t *testing.T) {
+		repo := NewRepository(testkit.NewDatabase(t))
+		persistPlaylist(t, repo, playlist("a", "A", createdAt))
+		persistPlaylist(t, repo, playlist("b", "B", createdAt))
+		persistPlaylist(t, repo, playlist("c", "C", createdAt))
+
+		first, err := repo.List(context.Background(), nil, 1)
+		require.NoError(t, err)
+		rest, err := repo.List(context.Background(), &repository.PlaylistListCursor{CreatedAt: createdAt.UnixNano(), ID: first[0].ID}, 2)
+
+		require.NoError(t, err)
+		require.Equal(t, []string{"a"}, playlistIDs(first))
+		require.Equal(t, []string{"b", "c"}, playlistIDs(rest))
 	})
 }
 

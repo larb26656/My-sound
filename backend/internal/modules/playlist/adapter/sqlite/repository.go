@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/larb26656/My-sound/backend/internal/modules/playlist/model"
+	"github.com/larb26656/My-sound/backend/internal/modules/playlist/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 )
@@ -48,8 +49,27 @@ func (r *Repository) Get(ctx context.Context, id string) (*model.Playlist, error
 	return p, rows.Err()
 }
 
-func (r *Repository) List(ctx context.Context) ([]*model.Playlist, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT id,name,description,created_at,updated_at,cover_file_id FROM playlists ORDER BY created_at DESC,id ASC`)
+func (r *Repository) ListAll(ctx context.Context) ([]*model.Playlist, error) {
+	return r.list(ctx, nil, 0)
+}
+
+func (r *Repository) List(ctx context.Context, position *repository.PlaylistListCursor, limit int) ([]*model.Playlist, error) {
+	return r.list(ctx, position, limit)
+}
+
+func (r *Repository) list(ctx context.Context, position *repository.PlaylistListCursor, limit int) ([]*model.Playlist, error) {
+	query := `SELECT id,name,description,created_at,updated_at,cover_file_id FROM playlists`
+	args := []any{}
+	if position != nil {
+		query += ` WHERE (created_at < ? OR (created_at = ? AND id > ?))`
+		args = append(args, position.CreatedAt, position.CreatedAt, position.ID)
+	}
+	query += ` ORDER BY created_at DESC,id ASC`
+	if limit > 0 {
+		query += ` LIMIT ?`
+		args = append(args, limit)
+	}
+	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}

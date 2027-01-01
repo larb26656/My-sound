@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "#/components/EmptyState";
 import { ErrorState } from "#/components/ErrorState";
+import { InfiniteScroll, nextPageQuery } from "#/components/InfiniteScroll";
 import { AppBar, AppBarButton } from "#/components/layout/AppBar";
 import { AppMenuButton } from "#/components/layout/AppMenuButton";
 import { PageContainer } from "#/components/layout/PageContainer";
@@ -29,12 +30,17 @@ export function CollectionsPage({
 	const [unfinished, setUnfinished] = useState<Collection>();
 	const collectionsQuery = useCollections();
 	const createCollection = useCreateCollection();
-	const collections = collectionsQuery.data;
+	const collections =
+		collectionsQuery.data?.pages.flatMap((page) => page.collections) ?? [];
 	const lastRefreshError = useRef(0);
 	const { errorUpdatedAt, isError, refetch } = collectionsQuery;
 
 	useEffect(() => {
-		if (!collections || !isError || errorUpdatedAt === lastRefreshError.current)
+		if (
+			collections.length === 0 ||
+			!isError ||
+			errorUpdatedAt === lastRefreshError.current
+		)
 			return;
 		lastRefreshError.current = errorUpdatedAt;
 		toastManager.add({
@@ -43,7 +49,7 @@ export function CollectionsPage({
 			description: "What you see may be out of date.",
 			actionProps: { children: "Try again", onClick: () => void refetch() },
 		});
-	}, [collections, errorUpdatedAt, isError, refetch]);
+	}, [collections.length, errorUpdatedAt, isError, refetch]);
 
 	function openCreate() {
 		createCollection.reset();
@@ -115,18 +121,20 @@ export function CollectionsPage({
 								</Button>
 							}
 						/>
-					) : collectionsQuery.data.length === 0 ? (
+					) : collections.length === 0 ? (
 						<EmptyState
 							title="No collections yet"
 							description="Create an album or a show to group your tracks."
 							action={<Button onClick={openCreate}>Add album or show</Button>}
 						/>
 					) : (
-						<ul className="grid gap-2 sm:grid-cols-2">
-							{collectionsQuery.data.map((collection) => (
-								<CollectionRow key={collection.id} collection={collection} />
-							))}
-						</ul>
+						<InfiniteScroll next={nextPageQuery(collectionsQuery)}>
+							<ul className="grid gap-2 sm:grid-cols-2">
+								{collections.map((collection) => (
+									<CollectionRow key={collection.id} collection={collection} />
+								))}
+							</ul>
+						</InfiniteScroll>
 					)}
 				</PageContainer>
 			</LibraryPanel>

@@ -38,7 +38,8 @@ type coverUploadResponse struct {
 
 type collectionDetailResponse struct {
 	collectionResponse
-	Tracks []collectionTrackResponse `json:"tracks" binding:"required"`
+	TrackIDs []string                  `json:"track_ids" binding:"required"`
+	Tracks   []collectionTrackResponse `json:"tracks" binding:"required"`
 }
 
 type collectionTrackResponse struct {
@@ -62,7 +63,11 @@ func toDetailResponse(d *service.Detail) collectionDetailResponse {
 	for _, t := range d.Tracks {
 		tracks = append(tracks, toTrackResponse(t))
 	}
-	return collectionDetailResponse{collectionResponse: toResponse(service.View{Collection: d.Collection, CoverURL: d.CoverURL}), Tracks: tracks}
+	trackIDs := d.TrackIDs
+	if trackIDs == nil {
+		trackIDs = []string{}
+	}
+	return collectionDetailResponse{collectionResponse: toResponse(service.View{Collection: d.Collection, CoverURL: d.CoverURL}), TrackIDs: trackIDs, Tracks: tracks}
 }
 
 func toTrackResponse(t service.MemberTrack) collectionTrackResponse {

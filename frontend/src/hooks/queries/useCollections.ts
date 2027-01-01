@@ -1,8 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	type InfiniteData,
+	useInfiniteQuery,
+	useMutation,
+	useQueryClient,
+} from "@tanstack/react-query";
 import type {
 	AddCollectionTrackInput,
 	Collection,
-	CollectionDetail,
 	CreateCollectionInput,
 	EditCollectionInput,
 } from "#/lib/api/collections";
@@ -19,17 +23,26 @@ import { uploadCover } from "#/lib/api/covers";
 import { collectionKeys } from "#/lib/query-keys";
 import { invalidateLibrary } from "./invalidate-library";
 
-export function useCollections() {
-	return useQuery({
-		queryKey: collectionKeys.lists(),
-		queryFn: listCollections,
+type CollectionListPage = Awaited<ReturnType<typeof listCollections>>;
+type CollectionDetailPage = Awaited<ReturnType<typeof getCollection>>;
+
+export function useCollections(pageSize?: number) {
+	return useInfiniteQuery({
+		queryKey: collectionKeys.list(pageSize),
+		queryFn: ({ pageParam }) =>
+			listCollections({ pageSize, cursor: pageParam }),
+		initialPageParam: undefined as string | undefined,
+		getNextPageParam: (page) => page.nextCursor || undefined,
 	});
 }
 
-export function useCollection(id: string) {
-	return useQuery({
-		queryKey: collectionKeys.detail(id),
-		queryFn: () => getCollection(id),
+export function useCollection(id: string, pageSize?: number) {
+	return useInfiniteQuery({
+		queryKey: collectionKeys.detailPage(id, pageSize),
+		queryFn: ({ pageParam }) =>
+			getCollection(id, { pageSize, cursor: pageParam }),
+		initialPageParam: undefined as string | undefined,
+		getNextPageParam: (page) => page.nextCursor || undefined,
 		enabled: !!id,
 	});
 }
@@ -88,8 +101,16 @@ export function useEditCollection(collectionId: string) {
 			// Apply the edit to the manual and sorted views at once, so the next
 			// opening picks the new type's default sort even before a refetch.
 			await client.cancelQueries({ queryKey });
-			client.setQueriesData<CollectionDetail>({ queryKey }, (view) =>
-				view ? { ...view, ...saved } : view,
+			client.setQueriesData<InfiniteData<CollectionDetailPage>>(
+				{ queryKey },
+				(data) =>
+					data && {
+						...data,
+						pages: data.pages.map((page) => ({
+							...page,
+							detail: { ...page.detail, ...saved },
+						})),
+					},
 			);
 			// Tracks carry their Collection's name and type.
 			await invalidateLibrary(client);
@@ -109,8 +130,18 @@ export function useDeleteCollection(
 	return useMutation({
 		mutationFn: () => deleteCollection(collectionId),
 		onSuccess: async () => {
-			client.setQueryData<Collection[]>(collectionKeys.lists(), (list) =>
-				list?.filter((collection) => collection.id !== collectionId),
+			client.setQueriesData<InfiniteData<CollectionListPage>>(
+				{ queryKey: collectionKeys.lists() },
+				(data) =>
+					data && {
+						...data,
+						pages: data.pages.map((page) => ({
+							...page,
+							collections: page.collections.filter(
+								(collection) => collection.id !== collectionId,
+							),
+						})),
+					},
 			);
 			await invalidateLibrary(client, { collections: collectionKeys.lists() });
 			await onDeleted();

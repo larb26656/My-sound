@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/model"
+	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/repository"
 	"github.com/larb26656/My-sound/backend/internal/platform/apperr"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
@@ -103,10 +104,25 @@ func TestList(t *testing.T) {
 		second := f.collection("c", createdAt.Add(time.Hour))
 		first := f.collection("b", createdAt.Add(time.Hour))
 		// Act
-		got, err := f.repo.List(f.ctx)
+		got, err := f.repo.ListAll(f.ctx)
 		// Assert
 		require.NoError(t, err)
 		require.Equal(t, []*model.Collection{first, second, oldest}, got)
+	})
+
+	t.Run("ContinuesAfterTheCursorPosition", func(t *testing.T) {
+		f := newFixture(t)
+		first := f.collection("a", createdAt)
+		second := f.collection("b", createdAt)
+		third := f.collection("c", createdAt)
+
+		page, err := f.repo.List(f.ctx, nil, 1)
+		require.NoError(t, err)
+		rest, err := f.repo.List(f.ctx, &repository.CollectionListCursor{CreatedAt: createdAt.UnixNano(), ID: page[0].ID}, 2)
+
+		require.NoError(t, err)
+		require.Equal(t, []*model.Collection{first}, page)
+		require.Equal(t, []*model.Collection{second, third}, rest)
 	})
 }
 

@@ -38,7 +38,24 @@ type playlistTrackData struct {
 
 type playlistDetailData struct {
 	playlistData
-	Tracks []playlistTrackData `json:"tracks"`
+	TrackIDs []string            `json:"track_ids"`
+	Tracks   []playlistTrackData `json:"tracks"`
+}
+
+type playlistPage struct {
+	Data []playlistData `json:"data"`
+	Meta struct {
+		PageSize   int    `json:"pageSize"`
+		NextCursor string `json:"nextCursor"`
+	} `json:"meta"`
+}
+
+type playlistDetailPage struct {
+	Data playlistDetailData `json:"data"`
+	Meta struct {
+		PageSize   int    `json:"pageSize"`
+		NextCursor string `json:"nextCursor"`
+	} `json:"meta"`
 }
 
 type playlistHTTPFixture struct {
@@ -150,6 +167,22 @@ func TestListPlaylists(t *testing.T) {
 		require.Equal(t, "Newer", listed[0].Name)
 		require.Equal(t, "Older", listed[1].Name)
 	})
+
+	t.Run("should return the next page when a cursor is supplied", func(t *testing.T) {
+		client := newPlaylistRouter(t).router
+		older := createPlaylist(t, client, "Older")
+		newer := createPlaylist(t, client, "Newer")
+
+		one := testkit.Decode[playlistPage](t, testkit.Request(t, client, http.MethodGet, playlistsPath+"?pageSize=1", nil, http.StatusOK))
+		two := testkit.Decode[playlistPage](t, testkit.Request(t, client, http.MethodGet, playlistsPath+"?pageSize=1&cursor="+one.Meta.NextCursor, nil, http.StatusOK))
+
+		require.Len(t, one.Data, 1)
+		require.Equal(t, newer.ID, one.Data[0].ID)
+		require.NotEmpty(t, one.Meta.NextCursor)
+		require.Len(t, two.Data, 1)
+		require.Equal(t, older.ID, two.Data[0].ID)
+		require.Empty(t, two.Meta.NextCursor)
+	})
 }
 
 func TestGetPlaylist(t *testing.T) {
@@ -180,6 +213,26 @@ func TestGetPlaylist(t *testing.T) {
 
 		// Assert
 		require.Equal(t, []string{"b", "a"}, playlistTrackIDs(got.Tracks))
+		require.Equal(t, []string{"b", "a"}, got.TrackIDs)
+	})
+
+	t.Run("should return the next track page when a cursor is supplied", func(t *testing.T) {
+		fixture := newPlaylistRouter(t)
+		insertTrack(t, fixture.pool, "a", "ready")
+		insertTrack(t, fixture.pool, "b", "ready")
+		created := createPlaylist(t, fixture.router, "Mix")
+		path := playlistPath(created.ID)
+		testkit.Request(t, fixture.router, http.MethodPost, path+"/tracks", map[string]any{"track_id": "a"}, http.StatusCreated)
+		testkit.Request(t, fixture.router, http.MethodPost, path+"/tracks", map[string]any{"track_id": "b"}, http.StatusCreated)
+
+		one := testkit.Decode[playlistDetailPage](t, testkit.Request(t, fixture.router, http.MethodGet, path+"?pageSize=1", nil, http.StatusOK))
+		two := testkit.Decode[playlistDetailPage](t, testkit.Request(t, fixture.router, http.MethodGet, path+"?pageSize=1&cursor="+one.Meta.NextCursor, nil, http.StatusOK))
+
+		require.Equal(t, []string{"a"}, playlistTrackIDs(one.Data.Tracks))
+		require.Equal(t, []string{"a", "b"}, one.Data.TrackIDs)
+		require.NotEmpty(t, one.Meta.NextCursor)
+		require.Equal(t, []string{"b"}, playlistTrackIDs(two.Data.Tracks))
+		require.Empty(t, two.Meta.NextCursor)
 	})
 }
 

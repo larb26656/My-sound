@@ -1,5 +1,6 @@
 import { ArrowUpDown, Check, CircleMinus, Play, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { InfiniteScroll, nextPageQuery } from "#/components/InfiniteScroll";
 import { SectionHeader } from "#/components/SectionHeader";
 import { Button } from "#/components/ui/button";
 import { toastManager } from "#/components/ui/toaster";
@@ -31,15 +32,24 @@ import { collectionTypeInfo, countItems } from "./collection-types";
 import { RefreshError } from "./RefreshError";
 import { RemoveCollectionTrackDialog } from "./RemoveCollectionTrackDialog";
 
+type PageQuery = {
+	hasNextPage: boolean;
+	isFetchingNextPage: boolean;
+	isFetchNextPageError: boolean;
+	fetchNextPage: () => Promise<unknown>;
+};
+
 export function CollectionTracks({
 	collection,
 	pageRefreshFailed = false,
 	pageRefreshing = false,
+	manualPages,
 }: {
 	collection: CollectionDetail;
 	/** Whether refreshing `collection` failed and whether it is being retried. */
 	pageRefreshFailed?: boolean;
 	pageRefreshing?: boolean;
+	manualPages?: PageQuery;
 }) {
 	const { noun, items, itemsHeading } = collectionTypeInfo[collection.type];
 	const selectTrack = usePlayerStore((state) => state.selectTrack);
@@ -48,27 +58,55 @@ export function CollectionTracks({
 	// Fixed for this visit, so a type change applies on the next opening.
 	const [sort, setSort] = useState(() => defaultSort[collection.type]);
 	const [query, setQuery] = useState("");
-	const empty = collection.tracks.length === 0;
+	const memberCount = collection.track_ids.length;
+	const empty = memberCount === 0;
 	const filtered = query.trim() !== "";
 	const sorted = useSortedCollection(
 		collection.id,
 		empty ? undefined : sortQuery(sort),
 	);
+	const sortedPages = sorted.data?.pages ?? [];
+	const sortedTracks = sortedPages.flatMap((page) => page.detail.tracks);
 	const manual = sort.by === "manual";
 	const refresh = useRefreshCollection(collection.id);
-	const tracks = manual ? collection.tracks : sorted.data?.tracks;
-	const visible = tracks ? filterCollectionTracks(tracks, query) : undefined;
+	const tracks = manual ? collection.tracks : sortedTracks;
+	const visible = filterCollectionTracks(tracks, query);
+	const pageQuery = manual ? manualPages : sorted;
 	const [reorderMode, setReorderMode] = useState(false);
 	const [moved, setMoved] = useState<string>();
 	const reorder = useReorderCollectionTracks(collection.id);
-	const canReorder = manual && !filtered && collection.tracks.length > 1;
+	const canReorder = manual && !filtered && memberCount > 1;
 	const reordering = reorderMode && canReorder;
+	const loadingAll =
+		reordering &&
+		!!manualPages &&
+		(manualPages.hasNextPage || manualPages.isFetchingNextPage);
+	const loadingFilter =
+		filtered &&
+		!!pageQuery &&
+		(pageQuery.hasNextPage || pageQuery.isFetchingNextPage);
 	const listRef = useRef<HTMLUListElement>(null);
 	const focusTarget = useRef<{
 		id: string;
 		direction: MoveDirection;
 		to: number;
 	}>(undefined);
+
+	useEffect(() => {
+		if (
+			!reordering ||
+			!manualPages?.hasNextPage ||
+			manualPages.isFetchingNextPage
+		)
+			return;
+		void manualPages.fetchNextPage();
+	}, [reordering, manualPages]);
+
+	useEffect(() => {
+		if (!filtered || !pageQuery?.hasNextPage || pageQuery.isFetchingNextPage)
+			return;
+		void pageQuery.fetchNextPage();
+	}, [filtered, pageQuery]);
 
 	// Moving a row in the DOM can drop focus, so put it back on that row once
 	// the saved order is rendered.
@@ -82,8 +120,8 @@ export function CollectionTracks({
 	}, [reorder.isPending, reorder.isSuccess, collection.tracks]);
 
 	function move(index: number, offset: -1 | 1) {
-		if (reorder.isPending) return;
-		const ids = collection.tracks.map((track) => track.id);
+		if (reorder.isPending || loadingAll) return;
+		const ids = [...collection.track_ids];
 		const track = collection.tracks[index];
 		const to = index + offset;
 		[ids[index], ids[to]] = [ids[to], ids[index]];
@@ -196,7 +234,7 @@ export function CollectionTracks({
 						Add tracks from your library to listen to them here.
 					</p>
 				</div>
-			) : !tracks ? (
+			) : !manual && sortedTracks.length === 0 ? (
 				sorted.isError ? (
 					<div className="flex flex-wrap items-center gap-3">
 						<p role="alert" className="text-sm text-destructive">
@@ -211,29 +249,39 @@ export function CollectionTracks({
 						Sorting {items}...
 					</output>
 				)
-			) : visible?.length === 0 ? (
-				<div className="rounded-xl border border-dashed px-4 py-8 text-center">
-					<p className="text-sm font-medium">No {items} match this filter</p>
-					<Button
-						variant="outline"
-						className="mt-3"
-						onClick={() => {
-							setQuery("");
-							resetReorderFeedback();
-						}}
-					>
-						Clear filter
-					</Button>
-				</div>
+			) : visible.length === 0 ? (
+				loadingFilter ? (
+					<output className="block py-4 text-sm text-muted-foreground">
+						Loading {items} to filter...
+					</output>
+				) : (
+					<div className="rounded-xl border border-dashed px-4 py-8 text-center">
+						<p className="text-sm font-medium">No {items} match this filter</p>
+						<Button
+							variant="outline"
+							className="mt-3"
+							onClick={() => {
+								setQuery("");
+								resetReorderFeedback();
+							}}
+						>
+							Clear filter
+						</Button>
+					</div>
+				)
 			) : (
 				<>
 					<output className="block text-sm break-words text-muted-foreground">
 						{reorder.isPending
 							? "Saving order..."
-							: (moved ??
-								(reordering
-									? `Use the arrows to arrange ${items}. Each move is saved.`
-									: describeSort(sort)))}
+							: loadingAll
+								? `Loading ${items} to reorder...`
+								: loadingFilter
+									? `Loading ${items} to filter...`
+									: (moved ??
+										(reordering
+											? `Use the arrows to arrange ${items}. Each move is saved.`
+											: describeSort(sort)))}
 						{!manual && ` Switch to manual order to reorder ${items}.`}
 						{filtered && ` Showing ${items} that match this filter.`}
 					</output>
@@ -244,52 +292,65 @@ export function CollectionTracks({
 								: `Could not save the order. ${reorder.error.message}`}
 						</p>
 					)}
-					<ul
-						ref={listRef}
-						aria-busy={reorder.isPending}
-						className="space-y-2 sm:space-y-1"
+					<InfiniteScroll
+						next={
+							pageQuery
+								? nextPageQuery(pageQuery)
+								: {
+										hasPage: false,
+										isLoading: false,
+										isError: false,
+										load: async () => undefined,
+									}
+						}
 					>
-						{visible?.map((track, index) => (
-							<TrackRow
-								key={track.id}
-								track={track}
-								detail={sortedValue(sort, track)}
-							>
-								{reordering ? (
-									<CollectionReorderButtons
-										trackId={track.id}
-										title={track.title}
-										index={index}
-										count={tracks.length}
-										busy={reorder.isPending}
-										onMove={(offset) => move(index, offset)}
-									/>
-								) : (
-									<div className="flex shrink-0 items-center">
-										<Button
-											variant="ghost"
-											size="icon-lg"
-											aria-label={`Play ${track.title}`}
-											onClick={() => void selectTrack(track)}
-										>
-											<Play className="size-4" />
-										</Button>
-										<Button
-											variant="ghost"
-											size="icon-lg"
-											aria-label={`Remove ${track.title}`}
-											onClick={() => {
-												resetReorderFeedback();
-												setRemoving(track);
-											}}
-										>
-											<CircleMinus className="size-4" />
-										</Button>
-									</div>
-								)}
-							</TrackRow>
-						))}
-					</ul>
+						<ul
+							ref={listRef}
+							aria-busy={reorder.isPending || loadingAll || loadingFilter}
+							className="space-y-2 sm:space-y-1"
+						>
+							{visible.map((track, index) => (
+								<TrackRow
+									key={track.id}
+									track={track}
+									detail={sortedValue(sort, track)}
+								>
+									{reordering ? (
+										<CollectionReorderButtons
+											trackId={track.id}
+											title={track.title}
+											index={index}
+											count={memberCount}
+											busy={reorder.isPending || loadingAll}
+											onMove={(offset) => move(index, offset)}
+										/>
+									) : (
+										<div className="flex shrink-0 items-center">
+											<Button
+												variant="ghost"
+												size="icon-lg"
+												aria-label={`Play ${track.title}`}
+												onClick={() => void selectTrack(track)}
+											>
+												<Play className="size-4" />
+											</Button>
+											<Button
+												variant="ghost"
+												size="icon-lg"
+												aria-label={`Remove ${track.title}`}
+												onClick={() => {
+													resetReorderFeedback();
+													setRemoving(track);
+												}}
+											>
+												<CircleMinus className="size-4" />
+											</Button>
+										</div>
+									)}
+								</TrackRow>
+							))}
+						</ul>
+					</InfiniteScroll>
 				</>
 			)}
 			{adding && (

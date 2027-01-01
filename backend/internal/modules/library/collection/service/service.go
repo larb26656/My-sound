@@ -11,6 +11,7 @@ import (
 	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/model"
 	"github.com/larb26656/My-sound/backend/internal/modules/library/collection/repository"
 	trackapi "github.com/larb26656/My-sound/backend/internal/modules/library/track/api"
+	"github.com/larb26656/My-sound/backend/internal/platform/cursor"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 )
 
@@ -114,28 +115,40 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 	return nil
 }
 
-// List returns Collections newest first.
+// List returns every Collection newest first.
 func (s *Service) List(ctx context.Context) ([]*model.Collection, error) {
-	collections, err := s.repo.List(ctx)
+	collections, err := s.repo.ListAll(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list collections: %w", err)
 	}
 	return collections, nil
 }
 
-// ListViews returns Collections newest first with resolved cover URLs.
-func (s *Service) ListViews(ctx context.Context) ([]View, error) {
-	collections, err := s.List(ctx)
+// ListPage returns Collections newest first, using ID to break creation-time ties.
+func (s *Service) ListPage(ctx context.Context, token string, pageSize int) ([]*model.Collection, string, error) {
+	return cursor.Paginate(token, pageSize,
+		func(position *repository.CollectionListCursor, limit int) ([]*model.Collection, error) {
+			return s.repo.List(ctx, position, limit)
+		},
+		func(collection *model.Collection) repository.CollectionListCursor {
+			return repository.CollectionListCursor{CreatedAt: collection.CreatedAt.UnixNano(), ID: collection.ID}
+		},
+	)
+}
+
+// ListViews returns a page of Collections newest first with resolved cover URLs.
+func (s *Service) ListViews(ctx context.Context, token string, pageSize int) ([]View, string, error) {
+	collections, next, err := s.ListPage(ctx, token, pageSize)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	views := make([]View, 0, len(collections))
 	for _, collection := range collections {
 		view, err := s.view(ctx, collection)
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
 		views = append(views, view)
 	}
-	return views, nil
+	return views, next, nil
 }

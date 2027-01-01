@@ -1,4 +1,5 @@
 import { ApiError, api } from "./client";
+import { cursorParams, nextCursor } from "./cursor";
 import type { components, paths } from "./schema";
 
 type Schemas = components["schemas"];
@@ -26,23 +27,11 @@ const json = (method: string, body: unknown): RequestInit => ({
 });
 
 export async function listTracks(options: TrackListOptions = {}) {
-	const params = new URLSearchParams();
-	if (options.cursor) params.set("cursor", options.cursor);
-	if (options.pageSize !== undefined)
-		params.set("pageSize", String(options.pageSize));
-	const query = params.toString();
+	const query = cursorParams(options).toString();
 	const result = await api<Track[], unknown>(
 		`/tracks${query ? `?${query}` : ""}`,
 	);
-	const meta = result.meta;
-	const nextCursor =
-		typeof meta === "object" &&
-		meta !== null &&
-		"nextCursor" in meta &&
-		typeof meta.nextCursor === "string"
-			? meta.nextCursor
-			: undefined;
-	return { tracks: result.data, nextCursor };
+	return { tracks: result.data, nextCursor: nextCursor(result.meta) };
 }
 
 export async function getTrack(id: string) {

@@ -37,6 +37,12 @@ type trackSortQuery struct {
 	DurationSort sort.Direction `form:"durationSort"`
 }
 
+type collectionDetailQuery struct {
+	trackSortQuery
+	Cursor   string `form:"cursor"`
+	PageSize int    `form:"pageSize" binding:"min=1,max=100"`
+}
+
 type coverUploadRequest struct {
 	Filename string `json:"filename" binding:"required"`
 }

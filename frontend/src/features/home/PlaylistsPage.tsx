@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { EmptyState } from "#/components/EmptyState";
 import { ErrorState } from "#/components/ErrorState";
+import { InfiniteScroll, nextPageQuery } from "#/components/InfiniteScroll";
 import { AppBar, AppBarButton } from "#/components/layout/AppBar";
 import { AppMenuButton } from "#/components/layout/AppMenuButton";
 import { PageContainer } from "#/components/layout/PageContainer";
@@ -28,6 +29,8 @@ export function PlaylistsPage({
 	const client = useQueryClient();
 	const playlistsQuery = usePlaylists();
 	const createPlaylist = useCreatePlaylist();
+	const playlists =
+		playlistsQuery.data?.pages.flatMap((page) => page.playlists) ?? [];
 	const createError =
 		coverError ??
 		(createPlaylist.error instanceof Error
@@ -98,7 +101,7 @@ export function PlaylistsPage({
 								</Button>
 							}
 						/>
-					) : playlistsQuery.data.length === 0 ? (
+					) : playlists.length === 0 ? (
 						<EmptyState
 							title="No playlists yet"
 							description="Create one to start collecting tracks."
@@ -109,11 +112,13 @@ export function PlaylistsPage({
 							}
 						/>
 					) : (
-						<ul className="grid gap-2 sm:grid-cols-2">
-							{playlistsQuery.data.map((playlist, index) => (
-								<PlaylistRow key={playlist.id ?? index} playlist={playlist} />
-							))}
-						</ul>
+						<InfiniteScroll next={nextPageQuery(playlistsQuery)}>
+							<ul className="grid gap-2 sm:grid-cols-2">
+								{playlists.map((playlist, index) => (
+									<PlaylistRow key={playlist.id ?? index} playlist={playlist} />
+								))}
+							</ul>
+						</InfiniteScroll>
 					)}
 				</PageContainer>
 			</LibraryPanel>
