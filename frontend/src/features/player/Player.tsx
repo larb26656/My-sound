@@ -1,11 +1,10 @@
 import { ChevronDown, Pause, Play, Radio } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { AlbumArt } from "#/components/AlbumArt";
 import { Button } from "#/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "#/components/ui/drawer";
 import { useLiveTrack, useRadioStations } from "#/hooks/queries";
 import { usePlayerStore } from "#/stores/player";
-import GradientASCII from "./GradientASCII";
 import { LiveIndicator } from "./LiveIndicator";
 import { useRadioStream } from "./useRadioStream";
 import { useTrackStream } from "./useTrackStream";
@@ -26,16 +25,20 @@ function PlayerSubtitle({
 	live,
 	loading,
 	artist,
+	colored,
 }: {
 	view: PlayerView;
 	live: boolean;
 	loading: boolean;
 	artist: string;
+	colored: boolean;
 }) {
 	if (view === "mini") {
 		if (live) return <LiveIndicator />;
 		return (
-			<span className="block truncate text-sm text-muted-foreground">
+			<span
+				className={`block truncate text-xs ${colored ? "text-inherit opacity-70" : "text-muted-foreground"}`}
+			>
 				{loading ? "Loading audio..." : artist}
 			</span>
 		);
@@ -46,17 +49,25 @@ function PlayerSubtitle({
 				<LiveIndicator />
 			</div>
 		);
-	return <p className="text-muted-foreground">{artist}</p>;
+	return (
+		<p
+			className={colored ? "text-inherit opacity-70" : "text-muted-foreground"}
+		>
+			{artist}
+		</p>
+	);
 }
 
 function PlayerError({
 	view,
 	live,
 	onRetry,
+	colored,
 }: {
 	view: PlayerView;
 	live: boolean;
 	onRetry: () => void;
+	colored: boolean;
 }) {
 	const mini = view === "mini";
 	const Container = mini ? "div" : "p";
@@ -66,7 +77,11 @@ function PlayerError({
 	return (
 		<Container
 			role="alert"
-			className={mini ? "px-3 pb-2 text-sm text-destructive" : undefined}
+			className={
+				mini
+					? `relative px-3 pb-2 text-sm ${colored ? "text-inherit" : "text-destructive"}`
+					: undefined
+			}
 		>
 			{live ? radioError : trackError}{" "}
 			<button type="button" className="underline" onClick={onRetry}>
@@ -85,6 +100,9 @@ export function Player() {
 	const playing = usePlayerStore((state) => state.playing);
 	const currentTime = usePlayerStore((state) => state.currentTime);
 	const duration = usePlayerStore((state) => state.duration);
+	const coverColor = usePlayerStore((state) => state.coverColor);
+	const coverTextColor = usePlayerStore((state) => state.coverTextColor);
+	const setCover = usePlayerStore((state) => state.setCover);
 	// The store keeps a snapshot, so follow the live cover as it changes.
 	const trackCover = useLiveTrack(track)?.display_cover_url;
 	const radioQuery = useRadioStations();
@@ -96,6 +114,11 @@ export function Player() {
 			? matchingStation.cover_url
 			: radioStation.cover_url
 		: trackCover;
+
+	useEffect(() => {
+		setCover(cover);
+		return () => setCover(null);
+	}, [cover, setCover]);
 
 	const radioStream = useRadioStream(audioRef);
 	const trackStream = useTrackStream(audioRef);
@@ -118,11 +141,16 @@ export function Player() {
 		else setExpanded(false);
 	}
 	const title = radioStation?.name || track?.title || "Untitled track";
+	const playerColors =
+		coverColor && coverTextColor
+			? { backgroundColor: coverColor, color: coverTextColor }
+			: undefined;
 	const art = { url: cover, fallbackIcon: live ? Radio : undefined };
 	const subtitle = {
 		live,
 		loading: status === "loading",
 		artist: track?.artist || "Unknown artist",
+		colored: !!coverColor,
 	};
 	return (
 		<>
@@ -133,25 +161,22 @@ export function Player() {
 				{...(live ? undefined : trackStream.events)}
 			/>
 			{(track || radioStation) && (
-				<div className="fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto overflow-hidden rounded-2xl border border-border/70 bg-card/95 text-card-foreground shadow-xl shadow-black/10 backdrop-blur-xl md:inset-x-auto md:right-4 md:bottom-4 md:left-[calc(var(--sidebar-width,260px)+1rem)] md:w-[calc(100%-var(--sidebar-width,260px)-2rem)] md:mx-0">
-					{playing && (
-						<div
-							aria-hidden="true"
-							className="pointer-events-none absolute inset-0"
-						>
-							<GradientASCII style={{ opacity: 0.3 }} />
-						</div>
-					)}
-					<div className="relative flex items-center gap-3 p-3">
+				<div
+					style={playerColors}
+					className="fixed inset-x-4 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto overflow-hidden rounded-lg border border-border/70 bg-card/95 text-card-foreground shadow-xl shadow-black/10 backdrop-blur-xl md:inset-x-auto md:right-4 md:bottom-4 md:left-[calc(var(--sidebar-width,260px)+1rem)] md:w-[calc(100%-var(--sidebar-width,260px)-2rem)] md:mx-0"
+				>
+					<div className="relative flex items-center gap-2 px-2 pt-2 pb-1">
 						<button
 							type="button"
 							onClick={open}
-							className="flex min-w-0 flex-1 items-center gap-3 text-left"
+							className="flex min-w-0 flex-1 items-center gap-2 text-left"
 							aria-label={`Open player for ${title}`}
 						>
-							<AlbumArt {...art} className="size-12 rounded-xl" />
+							<AlbumArt {...art} className="size-9 rounded-md" />
 							<span className="min-w-0">
-								<span className="block truncate font-semibold">{title}</span>
+								<span className="block truncate text-sm font-semibold">
+									{title}
+								</span>
 								<PlayerSubtitle view="mini" {...subtitle} />
 							</span>
 						</button>
@@ -160,18 +185,27 @@ export function Player() {
 							onClick={toggle}
 							disabled={status !== "ready"}
 							aria-label={playing ? "Pause" : "Play"}
-							size="icon-lg"
+							size="icon"
+							style={
+								playerColors
+									? {
+											backgroundColor: playerColors.color,
+											color: playerColors.backgroundColor,
+										}
+									: undefined
+							}
 							className="shrink-0"
 						>
 							{playing ? <Pause /> : <Play />}
 						</Button>
 					</div>
 					{track && (
-						<div className="relative px-3 pb-3">
-							<div className="h-1 overflow-hidden rounded-full bg-muted">
+						<div className="relative px-2 pb-1">
+							<div className="h-0.5 overflow-hidden rounded-full bg-muted">
 								<div
 									className="h-full rounded-full bg-primary"
 									style={{
+										backgroundColor: playerColors?.color,
 										width: `${duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0}%`,
 									}}
 								/>
@@ -179,7 +213,12 @@ export function Player() {
 						</div>
 					)}
 					{status === "error" && (
-						<PlayerError view="mini" live={live} onRetry={retry} />
+						<PlayerError
+							view="mini"
+							live={live}
+							onRetry={retry}
+							colored={!!coverColor}
+						/>
 					)}
 				</div>
 			)}
@@ -191,9 +230,10 @@ export function Player() {
 			>
 				<DrawerContent
 					aria-describedby={undefined}
+					style={playerColors}
 					className="h-dvh max-h-dvh rounded-none border-0 bg-background px-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] pt-[calc(1rem+env(safe-area-inset-top,0px))] [--drawer-content-max-height:100dvh] [--drawer-content-height:100dvh]"
 				>
-					<div className="mx-auto flex w-full max-w-lg items-center">
+					<div className="relative mx-auto flex w-full max-w-lg items-center">
 						<Button
 							type="button"
 							onClick={close}
@@ -203,12 +243,12 @@ export function Player() {
 						>
 							<ChevronDown />
 						</Button>
-						<DrawerTitle className="flex-1 text-center text-sm font-medium">
+						<DrawerTitle className="flex-1 text-center text-sm font-medium text-inherit">
 							Now playing
 						</DrawerTitle>
 						<span className="w-10" />
 					</div>
-					<div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-8 py-8">
+					<div className="relative mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-8 py-8">
 						<AlbumArt
 							{...art}
 							className="mx-auto aspect-square w-full max-h-[45vh] max-w-[45vh] rounded-[2rem] shadow-xl"
@@ -227,13 +267,20 @@ export function Player() {
 									step="any"
 									value={Math.min(currentTime, duration || 0)}
 									disabled={!duration}
+									style={
+										{
+											"--seek-progress": `${duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0}%`,
+										} as CSSProperties
+									}
 									onChange={(event) => {
 										if (audioRef.current)
 											audioRef.current.currentTime = Number(event.target.value);
 									}}
-									className="w-full accent-primary"
+									className="player-seek"
 								/>
-								<div className="flex justify-between text-sm text-muted-foreground">
+								<div
+									className={`flex justify-between text-sm ${coverColor ? "text-inherit" : "text-muted-foreground"}`}
+								>
 									<span>{formatTime(currentTime)}</span>
 									<span>{formatTime(duration)}</span>
 								</div>
@@ -246,6 +293,14 @@ export function Player() {
 								disabled={status !== "ready"}
 								aria-label={playing ? "Pause" : "Play"}
 								size="icon-lg"
+								style={
+									playerColors
+										? {
+												backgroundColor: playerColors.color,
+												color: playerColors.backgroundColor,
+											}
+										: undefined
+								}
 								className="size-14"
 							>
 								{playing ? <Pause /> : <Play />}
@@ -253,7 +308,12 @@ export function Player() {
 						</div>
 						{status === "loading" && <output>Loading audio...</output>}
 						{status === "error" && (
-							<PlayerError view="full" live={live} onRetry={retry} />
+							<PlayerError
+								view="full"
+								live={live}
+								onRetry={retry}
+								colored={!!coverColor}
+							/>
 						)}
 					</div>
 				</DrawerContent>

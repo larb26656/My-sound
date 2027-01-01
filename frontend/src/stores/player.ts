@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import type { RadioStation } from "#/lib/api/radio";
 import { getTrackAudio, type Track } from "#/lib/api/tracks";
+import { getContrastColor } from "#/lib/contrast-color";
+import { extractImageColors } from "#/lib/extract-image-colors";
 
 /** The selected Radio Station. Its active stream URL is held in `url`. */
 type SelectedRadioStation = Pick<RadioStation, "id" | "name" | "cover_url">;
@@ -18,6 +20,9 @@ type PlayerState = {
 	playing: boolean;
 	currentTime: number;
 	duration: number;
+	coverColor: string | null;
+	coverTextColor: string | null;
+	setCover: (url: string | null | undefined) => void;
 	selectTrack: (track: Track) => Promise<void>;
 	selectRadioStation: (station: RadioStation) => void;
 	/** Opens a fresh connection to the selected station's active stream URL. */
@@ -32,6 +37,7 @@ type PlayerState = {
 };
 let requestId = 0;
 let connectionId = 0;
+let coverRequestId = 0;
 
 function openRadioConnection() {
 	return {
@@ -50,8 +56,31 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 	playing: false,
 	currentTime: 0,
 	duration: 0,
+	coverColor: null,
+	coverTextColor: null,
+	setCover: (url) => {
+		const request = ++coverRequestId;
+		set({ coverColor: null, coverTextColor: null });
+		if (!url) return;
+		extractImageColors(url, 1).then(
+			(colors) => {
+				if (request === coverRequestId) {
+					const color = colors[0]?.color ?? null;
+					set({
+						coverColor: color,
+						coverTextColor: color ? getContrastColor(color) : null,
+					});
+				}
+			},
+			() => {
+				if (request === coverRequestId)
+					set({ coverColor: null, coverTextColor: null });
+			},
+		);
+	},
 	selectTrack: async (track) => {
 		if (!track.id) return;
+		get().setCover(track.display_cover_url);
 		const request = ++requestId;
 		set({
 			track,
@@ -74,6 +103,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 	},
 	selectRadioStation: (station) => {
 		requestId++;
+		get().setCover(station.cover_url);
 		set({
 			track: null,
 			radioStation: {
@@ -103,6 +133,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 	},
 	clearRadioStation: (id) => {
 		if (get().radioStation?.id !== id) return;
+		get().setCover(null);
 		set({
 			radioStation: null,
 			radioConnection: null,

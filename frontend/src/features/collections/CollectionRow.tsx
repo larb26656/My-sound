@@ -10,7 +10,7 @@ export function CollectionRow({ collection }: { collection: Collection }) {
 			<Link
 				to="/collections/$collectionId"
 				params={{ collectionId: collection.id }}
-				className="flex min-h-14 items-center gap-3 rounded-xl transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring sm:gap-4"
+				className="flex min-h-14 items-center gap-3 p-1.5 rounded-xl transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring sm:gap-4"
 			>
 				<CollectionArt
 					collection={collection}

@@ -23,6 +23,7 @@ import {
 	DrawerTitle,
 	DrawerTrigger,
 } from "#/components/ui/drawer";
+import { Switch } from "#/components/ui/switch";
 import { type HomePreference, homeSections, useHomeStore } from "./homeStore";
 
 function SortableSection({
@@ -74,18 +75,11 @@ function SortableSection({
 				<GripVertical size={20} />
 			</button>
 			<span className="flex-1 font-medium">{label}</span>
-			<button
-				type="button"
-				role="switch"
+			<Switch
 				aria-label={`Show ${label}`}
-				aria-checked={item.visible}
-				onClick={onToggle}
-				className={`relative h-7 w-12 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${item.visible ? "bg-green-500" : "bg-white/25"}`}
-			>
-				<span
-					className={`absolute top-1 size-5 rounded-full bg-white transition-transform ${item.visible ? "left-1 translate-x-5" : "left-1"}`}
-				/>
-			</button>
+				checked={item.visible}
+				onCheckedChange={onToggle}
+			/>
 		</div>
 	);
 }

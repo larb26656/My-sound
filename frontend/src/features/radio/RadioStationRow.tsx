@@ -20,7 +20,7 @@ type RadioStationRowProps = {
 export function RadioStationRow(props: RadioStationRowProps) {
 	const { station, onPlay } = props;
 	return (
-		<li className="flex min-h-14 items-center gap-3 sm:gap-4">
+		<li className="flex min-h-14 items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-muted sm:gap-4">
 			<AlbumArt
 				url={station.cover_url}
 				fallbackIcon={Radio}

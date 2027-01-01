@@ -2,7 +2,7 @@ import { Skeleton } from "#/components/ui/skeleton";
 
 export function CollectionRowSkeleton() {
 	return (
-		<li className="flex min-h-14 items-center gap-3 sm:gap-4">
+		<li className="flex min-h-14 items-center gap-3 p-1.5 sm:gap-4">
 			<Skeleton className="size-11 shrink-0 rounded-[4px]" />
 			<div className="flex-1">
 				<Skeleton className="h-4 w-36 max-w-full" />

@@ -153,3 +153,55 @@ body {
     @apply font-sans;
   }
 }
+
+
+/* Expanded player seek control. */
+.player-seek {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.player-seek:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.player-seek:disabled { cursor: default; opacity: 0.5; }
+.player-seek::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, currentColor var(--seek-progress), color-mix(in srgb, currentColor 33%, transparent) var(--seek-progress));
+}
+.player-seek::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 33%, transparent);
+}
+.player-seek::-moz-range-progress { height: 4px; border-radius: 999px; background: currentColor; }
+.player-seek::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 12px;
+  margin-top: -4px;
+  border: 0;
+  border-radius: 4px;
+  background: currentColor;
+  box-shadow: 0 2px 6px #0003;
+}
+.player-seek::-moz-range-thumb {
+  width: 18px;
+  height: 12px;
+  border: 0;
+  border-radius: 4px;
+  background: currentColor;
+  box-shadow: 0 2px 6px #0003;
+}
