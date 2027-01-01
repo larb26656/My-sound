@@ -80,3 +80,42 @@ func TestSaveProgressTransactionError(t *testing.T) {
 	require.Nil(t, got)
 	require.ErrorIs(t, err, sentinel)
 }
+
+func TestGetLatestProgress(t *testing.T) {
+	pool := testkit.NewDatabase(t)
+	_, err := pool.Exec(`INSERT INTO tracks(id,title,artist,audio_key,duration_seconds,state,created_at,updated_at) VALUES('track','Track','Artist','audio',180,'draft',1,1)`)
+	require.NoError(t, err)
+	repo := playbacksqlite.NewRepository(pool)
+	svc := service.New(repo, tracks{duration: 180}, pool)
+	ctx := context.Background()
+	_, err = svc.SaveProgress(ctx, "track", 42)
+	require.NoError(t, err)
+
+	got, err := svc.GetLatestProgress(ctx)
+
+	require.NoError(t, err)
+	require.Equal(t, "track", got.TrackID)
+	require.Equal(t, 42, got.PositionSeconds)
+}
+
+func TestDeleteProgress(t *testing.T) {
+	pool := testkit.NewDatabase(t)
+	_, err := pool.Exec(`INSERT INTO tracks(id,title,artist,audio_key,duration_seconds,state,created_at,updated_at) VALUES('track','Track','Artist','audio',180,'draft',1,1)`)
+	require.NoError(t, err)
+	repo := playbacksqlite.NewRepository(pool)
+	svc := service.New(repo, tracks{duration: 180}, pool)
+	ctx := context.Background()
+	_, err = svc.SaveProgress(ctx, "track", 42)
+	require.NoError(t, err)
+
+	require.NoError(t, svc.DeleteProgress(ctx, "track"))
+	_, err = repo.Get(ctx, "track")
+	var failure *apperr.AppError
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, apperr.ResourceNotFound.Code, failure.Code)
+
+	svc = service.New(repo, tracks{err: apperr.ResourceNotFound.New("Track not found")}, pool)
+	err = svc.DeleteProgress(ctx, "missing")
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, apperr.ResourceNotFound.Code, failure.Code)
+}

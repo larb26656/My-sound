@@ -18,6 +18,11 @@ export const radioStationKeys = {
 		[...radioStationKeys.lists(), { pageSize }] as const,
 };
 
+export const playbackKeys = {
+	all: ["playback"] as const,
+	latest: () => [...playbackKeys.all, "latest"] as const,
+};
+
 export const collectionKeys = {
 	all: ["collections"] as const,
 	lists: () => [...collectionKeys.all, "list"] as const,

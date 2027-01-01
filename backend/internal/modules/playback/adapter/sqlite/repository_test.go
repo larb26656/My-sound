@@ -60,6 +60,68 @@ func TestGet(t *testing.T) {
 	})
 }
 
+func TestLatest(t *testing.T) {
+	t.Run("should return the most recently updated progress", func(t *testing.T) {
+		ctx := context.Background()
+		pool := testkit.NewDatabase(t)
+		repo := NewRepository(pool)
+		insertTrack(t, pool, "older")
+		insertTrack(t, pool, "newer")
+		require.NoError(t, repo.Upsert(ctx, &model.Progress{TrackID: "older", PositionSeconds: 12, UpdatedAt: updatedAt}))
+		require.NoError(t, repo.Upsert(ctx, &model.Progress{TrackID: "newer", PositionSeconds: 42, UpdatedAt: updatedAt.Add(time.Hour)}))
+
+		got, err := repo.Latest(ctx)
+
+		require.NoError(t, err)
+		require.Equal(t, "newer", got.TrackID)
+		require.Equal(t, 42, got.PositionSeconds)
+	})
+
+	t.Run("should skip progress at the start of a track", func(t *testing.T) {
+		ctx := context.Background()
+		pool := testkit.NewDatabase(t)
+		repo := NewRepository(pool)
+		insertTrack(t, pool, "started")
+		insertTrack(t, pool, "unstarted")
+		require.NoError(t, repo.Upsert(ctx, &model.Progress{TrackID: "started", PositionSeconds: 8, UpdatedAt: updatedAt}))
+		require.NoError(t, repo.Upsert(ctx, &model.Progress{TrackID: "unstarted", PositionSeconds: 0, UpdatedAt: updatedAt.Add(time.Hour)}))
+
+		got, err := repo.Latest(ctx)
+
+		require.NoError(t, err)
+		require.Equal(t, "started", got.TrackID)
+	})
+
+	t.Run("should return not found when no resumable progress exists", func(t *testing.T) {
+		repo := NewRepository(testkit.NewDatabase(t))
+
+		_, err := repo.Latest(context.Background())
+
+		requireCode(t, err, apperr.ResourceNotFound)
+	})
+}
+
+func TestDelete(t *testing.T) {
+	t.Run("should remove stored playback progress", func(t *testing.T) {
+		ctx := context.Background()
+		pool := testkit.NewDatabase(t)
+		repo := NewRepository(pool)
+		insertTrack(t, pool, "track")
+		require.NoError(t, repo.Upsert(ctx, &model.Progress{TrackID: "track", PositionSeconds: 42, UpdatedAt: updatedAt}))
+
+		err := repo.Delete(ctx, "track")
+
+		require.NoError(t, err)
+		_, err = repo.Get(ctx, "track")
+		requireCode(t, err, apperr.ResourceNotFound)
+	})
+
+	t.Run("should succeed when progress is already missing", func(t *testing.T) {
+		err := NewRepository(testkit.NewDatabase(t)).Delete(context.Background(), "missing")
+		require.NoError(t, err)
+	})
+}
+
 func TestUpsert(t *testing.T) {
 	t.Run("should insert playback progress", func(t *testing.T) {
 		// Arrange

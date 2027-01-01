@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { getTrackProgress } from "#/lib/api/playback";
 import type { RadioStation } from "#/lib/api/radio";
 import { getTrackAudio, type Track } from "#/lib/api/tracks";
 import { getContrastColor } from "#/lib/contrast-color";
@@ -20,6 +21,7 @@ type PlayerState = {
 	playing: boolean;
 	currentTime: number;
 	duration: number;
+	resumeAt: number;
 	coverColor: string | null;
 	coverTextColor: string | null;
 	setCover: (url: string | null | undefined) => void;
@@ -56,6 +58,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 	playing: false,
 	currentTime: 0,
 	duration: 0,
+	resumeAt: 0,
 	coverColor: null,
 	coverTextColor: null,
 	setCover: (url) => {
@@ -91,12 +94,20 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 			playing: false,
 			currentTime: 0,
 			duration: 0,
+			resumeAt: 0,
 		});
 		try {
-			const result = await getTrackAudio(track.id);
+			const [result, progress] = await Promise.all([
+				getTrackAudio(track.id),
+				getTrackProgress(track.id).catch(() => null),
+			]);
 			if (request !== requestId) return;
 			if (!result.url) throw new Error("Missing audio URL");
-			set({ url: result.url, status: "ready" });
+			set({
+				url: result.url,
+				status: "ready",
+				resumeAt: progress?.positionSeconds ?? 0,
+			});
 		} catch {
 			if (request === requestId) set({ status: "error" });
 		}
@@ -114,6 +125,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 			url: station.stream_url,
 			currentTime: 0,
 			duration: 0,
+			resumeAt: 0,
 			...openRadioConnection(),
 		});
 	},
@@ -142,6 +154,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 			playing: false,
 			currentTime: 0,
 			duration: 0,
+			resumeAt: 0,
 		});
 	},
 }));

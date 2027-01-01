@@ -37,7 +37,9 @@ func newPlaybackRouter(t *testing.T) playbackHTTPFixture {
 	pool := testkit.NewDatabase(t)
 	library := librarysvc.New(tracksqlite.NewRepository(pool), collectionsqlite.NewRepository(pool), librarysqlite.NewTrackViews(pool), nil, pool)
 	router := httpx.NewRouter()
-	playbackhttp.NewHandler(service.New(playbacksqlite.NewRepository(pool), library, pool)).RegisterRoutes(router.Group(tracksPath))
+	handler := playbackhttp.NewHandler(service.New(playbacksqlite.NewRepository(pool), library, pool))
+	handler.RegisterRoutes(router.Group(tracksPath))
+	handler.RegisterLatestRoute(router.Group("/api/v1/playback"))
 	return playbackHTTPFixture{router: router, pool: pool}
 }
 
@@ -109,5 +111,45 @@ func TestSaveProgress(t *testing.T) {
 		require.Equal(t, "track", got.TrackID)
 		require.Equal(t, 42, got.PositionSeconds)
 		require.False(t, got.UpdatedAt.IsZero())
+	})
+}
+
+func TestGetLatestProgress(t *testing.T) {
+	t.Run("should return not found when no progress exists", func(t *testing.T) {
+		failure := testkit.DecodeFailure(t, testkit.Request(t, newPlaybackRouter(t).router, http.MethodGet, "/api/v1/playback", nil, http.StatusNotFound))
+		require.Equal(t, "NOT_FOUND", failure.Code)
+	})
+
+	t.Run("should return the most recently saved progress", func(t *testing.T) {
+		fixture := newPlaybackRouter(t)
+		insertTrack(t, fixture.pool, "first", 180)
+		insertTrack(t, fixture.pool, "second", 180)
+		testkit.Request(t, fixture.router, http.MethodPut, progressPath("first"), map[string]any{"positionSeconds": 10}, http.StatusOK)
+		testkit.Request(t, fixture.router, http.MethodPut, progressPath("second"), map[string]any{"positionSeconds": 20}, http.StatusOK)
+
+		got := testkit.DecodeSuccess[progressData](t, testkit.Request(t, fixture.router, http.MethodGet, "/api/v1/playback", nil, http.StatusOK))
+
+		require.Equal(t, "second", got.TrackID)
+		require.Equal(t, 20, got.PositionSeconds)
+	})
+}
+
+func TestDeleteProgress(t *testing.T) {
+	t.Run("should return not found when the track is missing", func(t *testing.T) {
+		failure := testkit.DecodeFailure(t, testkit.Request(t, newPlaybackRouter(t).router, http.MethodDelete, progressPath("missing"), nil, http.StatusNotFound))
+		require.Equal(t, "NOT_FOUND", failure.Code)
+	})
+
+	t.Run("should discard saved progress", func(t *testing.T) {
+		fixture := newPlaybackRouter(t)
+		insertTrack(t, fixture.pool, "track", 180)
+		testkit.Request(t, fixture.router, http.MethodPut, progressPath("track"), map[string]any{"positionSeconds": 42}, http.StatusOK)
+
+		testkit.Request(t, fixture.router, http.MethodDelete, progressPath("track"), nil, http.StatusNoContent)
+
+		failure := testkit.DecodeFailure(t, testkit.Request(t, fixture.router, http.MethodGet, progressPath("track"), nil, http.StatusNotFound))
+		require.Equal(t, "NOT_FOUND", failure.Code)
+		latest := testkit.DecodeFailure(t, testkit.Request(t, fixture.router, http.MethodGet, "/api/v1/playback", nil, http.StatusNotFound))
+		require.Equal(t, "NOT_FOUND", latest.Code)
 	})
 }

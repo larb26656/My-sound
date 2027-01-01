@@ -30,6 +30,14 @@ func (s *Service) GetProgress(ctx context.Context, trackID string) (*model.Progr
 	return p, nil
 }
 
+func (s *Service) GetLatestProgress(ctx context.Context) (*model.Progress, error) {
+	p, err := s.repo.Latest(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("get latest playback progress: %w", err)
+	}
+	return p, nil
+}
+
 func (s *Service) SaveProgress(ctx context.Context, trackID string, positionSeconds int) (*model.Progress, error) {
 	if positionSeconds < 0 {
 		return nil, apperr.InvalidInput.New("Position must be nonnegative")
@@ -53,4 +61,14 @@ func (s *Service) SaveProgress(ctx context.Context, trackID string, positionSeco
 		return nil, err
 	}
 	return p, nil
+}
+
+func (s *Service) DeleteProgress(ctx context.Context, trackID string) error {
+	if _, err := s.tracks.DurationSeconds(ctx, trackID); err != nil {
+		return fmt.Errorf("load track: %w", err)
+	}
+	if err := s.repo.Delete(ctx, trackID); err != nil {
+		return fmt.Errorf("delete playback progress: %w", err)
+	}
+	return nil
 }

@@ -6,6 +6,7 @@ import { Drawer, DrawerContent, DrawerTitle } from "#/components/ui/drawer";
 import { useLiveTrack, useRadioStations } from "#/hooks/queries";
 import { usePlayerStore } from "#/stores/player";
 import { LiveIndicator } from "./LiveIndicator";
+import { usePlaybackProgress } from "./usePlaybackProgress";
 import { useRadioStream } from "./useRadioStream";
 import { useTrackStream } from "./useTrackStream";
 
@@ -117,6 +118,7 @@ export function Player() {
 
 	const radioStream = useRadioStream(audioRef);
 	const trackStream = useTrackStream(audioRef);
+	usePlaybackProgress(audioRef);
 	const live = !!radioStation;
 	const { toggle, retry } = live ? radioStream : trackStream;
 
