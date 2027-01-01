@@ -82,9 +82,7 @@ test("recovers radio playback and keeps the station across navigation", async ({
 		await page
 			.locator("audio")
 			.evaluate((audio) => audio.dispatchEvent(new Event("error")));
-		await expect(page.getByRole("alert")).toContainText(
-			"Could not play this radio station",
-		);
+		await expect(page.getByRole("alert")).toHaveText("Couldn't play");
 		await page.getByRole("button", { name: "Try again" }).click();
 		await expect(
 			page.getByRole("button", { name: "Pause", exact: true }),
