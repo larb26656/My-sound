@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { AppLogo } from "#/components/AppLogo";
 import { AppBar } from "#/components/layout/AppBar";
 import { AppMenuButton } from "#/components/layout/AppMenuButton";
@@ -16,20 +16,13 @@ import { usePlayerStore } from "#/stores/player";
 import { CollectionSection } from "./CollectionSection";
 import { CreatePlaylistDialog } from "./CreatePlaylistDialog";
 import { CustomizeHome } from "./CustomizeHome";
-import { loadHomePreferences, preferenceKey } from "./homePreferences";
+import { useHomeStore } from "./homeStore";
 import { PlaylistSection } from "./PlaylistSection";
 import { RadioSection } from "./RadioSection";
 import { RecentSoundsSection } from "./RecentSoundsSection";
 
 export function HomePage() {
-	const [preferences, setPreferences] = useState(loadHomePreferences);
-	useEffect(() => {
-		try {
-			localStorage.setItem(preferenceKey, JSON.stringify(preferences));
-		} catch {
-			/* Storage can be unavailable. */
-		}
-	}, [preferences]);
+	const preferences = useHomeStore((state) => state.preferences);
 	const [createOpen, setCreateOpen] = useState(false);
 	const [trackOpen, setTrackOpen] = useState(false);
 	const [radioOpen, setRadioOpen] = useState(false);
@@ -91,13 +84,11 @@ export function HomePage() {
 				centerTitle
 				className="bg-background/90 backdrop-blur md:hidden"
 				left={<AppMenuButton />}
-				right={
-					<CustomizeHome preferences={preferences} onChange={setPreferences} />
-				}
+				right={<CustomizeHome />}
 			/>
 			<PageContainer className="space-y-9 pt-4 sm:pt-6">
 				<div className="hidden justify-end md:flex">
-					<CustomizeHome preferences={preferences} onChange={setPreferences} />
+					<CustomizeHome />
 				</div>
 				{preferences
 					.filter((item) => item.visible)

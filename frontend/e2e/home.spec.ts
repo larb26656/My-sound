@@ -89,6 +89,7 @@ test("customizes Home sections and remembers them after reload", async ({ page }
  await collectionsHandle.focus();
  await page.keyboard.press("ArrowUp");
  await page.keyboard.press("ArrowUp");
+ await expect(sheet.locator("output")).toHaveText("Your Collections moved to position 2 of 4.");
  await sheet.getByRole("button", { name: "Done" }).click();
  await expect(page.getByRole("heading", { name: "Radio", exact: true })).toHaveCount(0);
  await expect(page.locator("main section > div h2[id]")).toHaveText(["Your Collections", "Recent Tracks", "Your Playlists"]);
@@ -123,4 +124,21 @@ test("touch dragging reorders a section without dismissing the sheet", async ({ 
  await expect(sheet.locator("[data-section-id]").first()).toHaveAttribute("data-section-id", "radio");
  await page.reload();
  await expect(page.locator("main section > div h2[id]").first()).toHaveText("Radio");
+});
+
+test("retains existing Home preferences when upgrading storage", async ({ page }) => {
+ await page.setViewportSize({ width: 390, height: 844 });
+ await page.addInitScript(() => localStorage.setItem("my-sound.home.sections", JSON.stringify([
+  { id: "radio", visible: false },
+  { id: "collections", visible: true },
+  { id: "radio", visible: true },
+  { id: "obsolete", visible: true },
+ ])));
+ await openAuthenticated(page, "/");
+ await expect(page.locator("main section > div h2[id]")).toHaveText(["Your Collections", "Recent Tracks", "Your Playlists"]);
+ await page.getByRole("button", { name: "Customize Home" }).click();
+ await page.getByRole("switch", { name: "Show Radio" }).click();
+ await page.getByRole("button", { name: "Done" }).click();
+ await page.reload();
+ await expect(page.locator("main section > div h2[id]")).toHaveText(["Radio", "Your Collections", "Recent Tracks", "Your Playlists"]);
 });

@@ -6,7 +6,6 @@ import {
 	useSensors,
 } from "@dnd-kit/core";
 import {
-	arrayMove,
 	SortableContext,
 	useSortable,
 	verticalListSortingStrategy,
@@ -25,6 +24,7 @@ import {
 	DrawerTrigger,
 } from "#/components/ui/drawer";
 import { type HomePreference, homeSections } from "./homePreferences";
+import { useHomeStore } from "./homeStore";
 
 function SortableSection({
 	item,
@@ -91,13 +91,10 @@ function SortableSection({
 	);
 }
 
-export function CustomizeHome({
-	preferences,
-	onChange,
-}: {
-	preferences: HomePreference[];
-	onChange: (preferences: HomePreference[]) => void;
-}) {
+export function CustomizeHome() {
+	const preferences = useHomeStore((state) => state.preferences);
+	const move = useHomeStore((state) => state.move);
+	const toggle = useHomeStore((state) => state.toggle);
 	const sensors = useSensors(useSensor(PointerSensor));
 	const [announcement, setAnnouncement] = useState("");
 	return (
@@ -127,13 +124,10 @@ export function CustomizeHome({
 						}}
 						collisionDetection={closestCenter}
 						onDragEnd={({ active, over }) => {
-							if (!over || active.id === over.id) return;
-							const from = preferences.findIndex(
-								(item) => item.id === active.id,
-							);
-							const to = preferences.findIndex((item) => item.id === over.id);
-							if (from !== -1 && to !== -1)
-								onChange(arrayMove(preferences, from, to));
+							if (!over) return;
+							const from = preferences.find((item) => item.id === active.id);
+							const to = preferences.find((item) => item.id === over.id);
+							if (from && to) move(from.id, to.id);
 						}}
 					>
 						<SortableContext
@@ -148,7 +142,7 @@ export function CustomizeHome({
 										onMove={(direction) => {
 											const target = index + direction;
 											if (target < 0 || target >= preferences.length) return;
-											onChange(arrayMove(preferences, index, target));
+											move(item.id, preferences[target].id);
 											const label = homeSections.find(
 												(section) => section.id === item.id,
 											)?.label;
@@ -156,15 +150,7 @@ export function CustomizeHome({
 												`${label} moved to position ${target + 1} of ${preferences.length}.`,
 											);
 										}}
-										onToggle={() =>
-											onChange(
-												preferences.map((entry) =>
-													entry.id === item.id
-														? { ...entry, visible: !entry.visible }
-														: entry,
-												),
-											)
-										}
+										onToggle={() => toggle(item.id)}
 									/>
 								))}
 							</div>
