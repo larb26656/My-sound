@@ -28,6 +28,8 @@ function PlayerSubtitle({
 	artist,
 	colored,
 	error,
+	coverColor,
+	coverTextColor,
 }: {
 	view: PlayerView;
 	live: boolean;
@@ -35,6 +37,8 @@ function PlayerSubtitle({
 	artist: string;
 	colored: boolean;
 	error: boolean;
+	coverColor: string | null;
+	coverTextColor: string | null;
 }) {
 	if (view === "mini") {
 		if (error)
@@ -46,7 +50,13 @@ function PlayerSubtitle({
 					Couldn't play
 				</span>
 			);
-		if (live) return <LiveIndicator />;
+		if (live)
+			return (
+				<LiveIndicator
+					backgroundColor={coverColor}
+					textColor={coverTextColor}
+				/>
+			);
 		return (
 			<span
 				className={`block truncate text-xs ${colored ? "text-inherit opacity-70" : "text-muted-foreground"}`}
@@ -58,7 +68,10 @@ function PlayerSubtitle({
 	if (live)
 		return (
 			<div className="mt-2">
-				<LiveIndicator />
+				<LiveIndicator
+					backgroundColor={coverColor}
+					textColor={coverTextColor}
+				/>
 			</div>
 		);
 	return (
@@ -149,6 +162,8 @@ export function Player() {
 		artist: track?.artist || "Unknown artist",
 		colored: !!coverColor,
 		error: status === "error",
+		coverColor,
+		coverTextColor,
 	};
 	const failed = status === "error";
 	return (
