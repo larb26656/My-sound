@@ -15,11 +15,14 @@ import { playlistKeys } from "#/lib/query-keys";
 import { usePlayerStore } from "#/stores/player";
 import { CollectionSection } from "./CollectionSection";
 import { CreatePlaylistDialog } from "./CreatePlaylistDialog";
+import { CustomizeHome } from "./CustomizeHome";
+import { useHomeStore } from "./homeStore";
 import { PlaylistSection } from "./PlaylistSection";
 import { RadioSection } from "./RadioSection";
 import { RecentSoundsSection } from "./RecentSoundsSection";
 
 export function HomePage() {
+	const preferences = useHomeStore((state) => state.preferences);
 	const [createOpen, setCreateOpen] = useState(false);
 	const [trackOpen, setTrackOpen] = useState(false);
 	const [radioOpen, setRadioOpen] = useState(false);
@@ -81,41 +84,60 @@ export function HomePage() {
 				centerTitle
 				className="bg-background/90 backdrop-blur md:hidden"
 				left={<AppMenuButton />}
+				right={<CustomizeHome />}
 			/>
 			<PageContainer className="space-y-9 pt-4 sm:pt-6">
-				<RecentSoundsSection
-					sounds={recentSounds}
-					isPending={tracksQuery.isPending}
-					isError={tracksQuery.isError && !tracksQuery.data}
-					onRetry={() => void tracksQuery.refetch()}
-					onSelect={(track) => void selectTrack(track)}
-					onCreate={() => setTrackOpen(true)}
-				/>
-				<RadioSection
-					stations={
-						radioQuery.data?.pages
-							.flatMap((page) => page.stations)
-							.slice(0, 4) ?? []
-					}
-					isPending={radioQuery.isPending}
-					isError={radioQuery.isError && !radioQuery.data}
-					onRetry={() => void radioQuery.refetch()}
-					onPlay={selectRadioStation}
-					onCreate={() => setRadioOpen(true)}
-				/>
-				<PlaylistSection
-					playlists={playlistsQuery.data ?? []}
-					isPending={playlistsQuery.isPending}
-					isError={playlistsQuery.isError && !playlistsQuery.data}
-					onRetry={() => void playlistsQuery.refetch()}
-					onCreate={() => setCreateOpen(true)}
-				/>
-				<CollectionSection
-					collections={collectionsQuery.data ?? []}
-					isPending={collectionsQuery.isPending}
-					isError={collectionsQuery.isError && !collectionsQuery.data}
-					onRetry={() => void collectionsQuery.refetch()}
-				/>
+				<div className="hidden justify-end md:flex">
+					<CustomizeHome />
+				</div>
+				{preferences
+					.filter((item) => item.visible)
+					.map(({ id }) => {
+						const sections = {
+							recent: (
+								<RecentSoundsSection
+									sounds={recentSounds}
+									isPending={tracksQuery.isPending}
+									isError={tracksQuery.isError && !tracksQuery.data}
+									onRetry={() => void tracksQuery.refetch()}
+									onSelect={(track) => void selectTrack(track)}
+									onCreate={() => setTrackOpen(true)}
+								/>
+							),
+							radio: (
+								<RadioSection
+									stations={
+										radioQuery.data?.pages
+											.flatMap((page) => page.stations)
+											.slice(0, 4) ?? []
+									}
+									isPending={radioQuery.isPending}
+									isError={radioQuery.isError && !radioQuery.data}
+									onRetry={() => void radioQuery.refetch()}
+									onPlay={selectRadioStation}
+									onCreate={() => setRadioOpen(true)}
+								/>
+							),
+							playlists: (
+								<PlaylistSection
+									playlists={playlistsQuery.data ?? []}
+									isPending={playlistsQuery.isPending}
+									isError={playlistsQuery.isError && !playlistsQuery.data}
+									onRetry={() => void playlistsQuery.refetch()}
+									onCreate={() => setCreateOpen(true)}
+								/>
+							),
+							collections: (
+								<CollectionSection
+									collections={collectionsQuery.data ?? []}
+									isPending={collectionsQuery.isPending}
+									isError={collectionsQuery.isError && !collectionsQuery.data}
+									onRetry={() => void collectionsQuery.refetch()}
+								/>
+							),
+						};
+						return <div key={id}>{sections[id]}</div>;
+					})}
 			</PageContainer>
 			<CreateTrackDialog open={trackOpen} onOpenChange={setTrackOpen} />
 			<CreateRadioStationDialog open={radioOpen} onOpenChange={setRadioOpen} />

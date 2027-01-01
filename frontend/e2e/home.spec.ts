@@ -65,3 +65,84 @@ test("home shows collections and opens its creation action", async ({ page }) =>
  await page.getByRole("button", { name: "Create album" }).click();
  await expect(page.getByRole("link", { name: /Home album/ })).toBeVisible();
 });
+
+test("customizes Home sections and remembers them after reload", async ({ page }) => {
+ await page.setViewportSize({ width: 390, height: 844 });
+ await openAuthenticated(page, "/");
+ await page.getByRole("button", { name: "Customize Home" }).click();
+ const sheet = page.getByRole("dialog", { name: "Customize Home" });
+ await expect(sheet).toBeVisible();
+ const radioHandle = sheet.getByRole("button", { name: "Reorder Radio" });
+ const recentHandle = sheet.getByRole("button", { name: "Reorder Recent Tracks" });
+ await radioHandle.hover();
+ const from = await radioHandle.boundingBox();
+ const to = await recentHandle.boundingBox();
+ if (!from || !to) throw new Error("Missing reorder handles");
+ await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+ await page.mouse.down();
+ await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
+ await page.mouse.up();
+ await expect(sheet.locator("[data-section-id]").first()).toHaveAttribute("data-section-id", "radio");
+ // dnd-kit keeps a capture-phase click suppressor for 50ms after a drag.
+ await page.waitForTimeout(100);
+ const radioSwitch = sheet.getByRole("switch", { name: "Show Radio" });
+ await radioSwitch.click();
+ await expect(radioSwitch).not.toBeChecked();
+ const collectionsHandle = sheet.getByRole("button", { name: "Reorder Your Collections" });
+ await collectionsHandle.focus();
+ await page.keyboard.press("ArrowUp");
+ await page.keyboard.press("ArrowUp");
+ await expect(sheet.locator("output")).toHaveText("Your Collections moved to position 2 of 4.");
+ await sheet.getByRole("button", { name: "Done" }).click();
+ await expect(page.getByRole("heading", { name: "Radio", exact: true })).toHaveCount(0);
+ await expect(page.locator("main section > div h2[id]")).toHaveText(["Your Collections", "Recent Tracks", "Your Playlists"]);
+ await page.reload();
+ await expect(page.locator("main section > div h2[id]")).toHaveText(["Your Collections", "Recent Tracks", "Your Playlists"]);
+ await page.getByRole("button", { name: "Customize Home" }).click();
+ await expect(page.getByRole("switch", { name: "Show Radio" })).not.toBeChecked();
+});
+
+test("touch dragging reorders a section without dismissing the sheet", async ({ page }) => {
+ await page.setViewportSize({ width: 390, height: 844 });
+ await openAuthenticated(page, "/");
+ await page.getByRole("button", { name: "Customize Home" }).click();
+ const sheet = page.getByRole("dialog", { name: "Customize Home" });
+ const fromHandle = sheet.getByRole("button", { name: "Reorder Radio" });
+ const toHandle = sheet.getByRole("button", { name: "Reorder Recent Tracks" });
+ await fromHandle.hover();
+ const from = await fromHandle.boundingBox();
+ const to = await toHandle.boundingBox();
+ if (!from || !to) throw new Error("Missing reorder handles");
+ const cdp = await page.context().newCDPSession(page);
+ const x = from.x + from.width / 2;
+ const startY = from.y + from.height / 2;
+ const endY = to.y + to.height / 2;
+ await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: startY }] });
+ for (let step = 1; step <= 5; step++) {
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: startY + (endY - startY) * step / 5 }] });
+ }
+ await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+ await expect(sheet).toBeVisible();
+ await expect(sheet.locator("[data-section-id]").first()).toHaveAttribute("data-section-id", "radio");
+ await page.reload();
+ await expect(page.locator("main section > div h2[id]").first()).toHaveText("Radio");
+});
+
+test("restores saved Home preferences and includes new sections", async ({ page }) => {
+ await page.setViewportSize({ width: 390, height: 844 });
+ await page.addInitScript(() => {
+ if (!localStorage.getItem("my-sound.home.preferences")) localStorage.setItem("my-sound.home.preferences", JSON.stringify({ state: { preferences: [
+  { id: "radio", visible: false },
+  { id: "collections", visible: true },
+  { id: "radio", visible: true },
+  { id: "obsolete", visible: true },
+ ] }, version: 0 }));
+ });
+ await openAuthenticated(page, "/");
+ await expect(page.locator("main section > div h2[id]")).toHaveText(["Your Collections", "Recent Tracks", "Your Playlists"]);
+ await page.getByRole("button", { name: "Customize Home" }).click();
+ await page.getByRole("switch", { name: "Show Radio" }).click();
+ await page.getByRole("button", { name: "Done" }).click();
+ await page.reload();
+ await expect(page.locator("main section > div h2[id]")).toHaveText(["Radio", "Your Collections", "Recent Tracks", "Your Playlists"]);
+});
