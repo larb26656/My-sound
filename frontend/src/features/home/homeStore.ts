@@ -2,6 +2,7 @@ import { arrayMove } from "@dnd-kit/sortable";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 export const homeSections = [
+	{ id: "continue", label: "Continue" },
 	{ id: "recent", label: "Recent Tracks" },
 	{ id: "radio", label: "Radio" },
 	{ id: "playlists", label: "Your Playlists" },
@@ -24,9 +25,14 @@ export function normalizeHomePreferences(stored: unknown): HomePreference[] {
 			});
 		}
 	}
+	const missing = defaults.filter(
+		({ id }) => !result.some((item) => item.id === id),
+	);
+	const continueSection = missing.find(({ id }) => id === "continue");
 	return [
+		...(continueSection ? [continueSection] : []),
 		...result,
-		...defaults.filter(({ id }) => !result.some((item) => item.id === id)),
+		...missing.filter(({ id }) => id !== "continue"),
 	];
 }
 

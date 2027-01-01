@@ -39,6 +39,7 @@ beforeEach(() => {
 		playing: false,
 		currentTime: 0,
 		duration: 0,
+		resumeAt: 0,
 		coverColor: null,
 		coverTextColor: null,
 	});

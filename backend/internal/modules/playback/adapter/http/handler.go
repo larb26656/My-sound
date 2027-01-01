@@ -14,6 +14,28 @@ func NewHandler(svc *service.Service) *Handler { return &Handler{svc: svc} }
 func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	r.GET("/:id/progress", h.get)
 	r.PUT("/:id/progress", h.save)
+	r.DELETE("/:id/progress", h.delete)
+}
+
+func (h *Handler) RegisterLatestRoute(r *gin.RouterGroup) {
+	r.GET("", h.latest)
+}
+
+// @Summary Get latest playback progress
+// @Tags Playback
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} httpx.SuccessResponse[progressResponse]
+// @Failure 401 {object} httpx.ErrorResponse
+// @Failure 404 {object} httpx.ErrorResponse
+// @Router /api/v1/playback [get]
+func (h *Handler) latest(c *gin.Context) {
+	p, err := h.svc.GetLatestProgress(c.Request.Context())
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.JSON(http.StatusOK, httpx.Success(toResponse(p)))
 }
 
 // @Summary Get playback progress
@@ -57,4 +79,20 @@ func (h *Handler) save(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, httpx.Success(toResponse(p)))
+}
+
+// @Summary Discard playback progress
+// @Tags Playback
+// @Security BearerAuth
+// @Param id path string true "Track ID"
+// @Success 204
+// @Failure 401 {object} httpx.ErrorResponse
+// @Failure 404 {object} httpx.ErrorResponse
+// @Router /api/v1/tracks/{id}/progress [delete]
+func (h *Handler) delete(c *gin.Context) {
+	if err := h.svc.DeleteProgress(c.Request.Context(), c.Param("id")); err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.Status(http.StatusNoContent)
 }

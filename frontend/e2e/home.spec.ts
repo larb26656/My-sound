@@ -73,10 +73,10 @@ test("customizes Home sections and remembers them after reload", async ({ page }
  const sheet = page.getByRole("dialog", { name: "Customize Home" });
  await expect(sheet).toBeVisible();
  const radioHandle = sheet.getByRole("button", { name: "Reorder Radio" });
- const recentHandle = sheet.getByRole("button", { name: "Reorder Recent Tracks" });
+ const continueHandle = sheet.getByRole("button", { name: "Reorder Continue" });
  await radioHandle.hover();
  const from = await radioHandle.boundingBox();
- const to = await recentHandle.boundingBox();
+ const to = await continueHandle.boundingBox();
  if (!from || !to) throw new Error("Missing reorder handles");
  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
  await page.mouse.down();
@@ -92,7 +92,7 @@ test("customizes Home sections and remembers them after reload", async ({ page }
  await collectionsHandle.focus();
  await page.keyboard.press("ArrowUp");
  await page.keyboard.press("ArrowUp");
- await expect(sheet.locator("output")).toHaveText("Your Collections moved to position 2 of 4.");
+ await expect(sheet.locator("output")).toHaveText("Your Collections moved to position 3 of 5.");
  await sheet.getByRole("button", { name: "Done" }).click();
  await expect(page.getByRole("heading", { name: "Radio", exact: true })).toHaveCount(0);
  await expect(page.locator("main section > div h2[id]")).toHaveText(["Your Collections", "Recent Tracks", "Your Playlists"]);
@@ -108,7 +108,7 @@ test("touch dragging reorders a section without dismissing the sheet", async ({ 
  await page.getByRole("button", { name: "Customize Home" }).click();
  const sheet = page.getByRole("dialog", { name: "Customize Home" });
  const fromHandle = sheet.getByRole("button", { name: "Reorder Radio" });
- const toHandle = sheet.getByRole("button", { name: "Reorder Recent Tracks" });
+ const toHandle = sheet.getByRole("button", { name: "Reorder Continue" });
  await fromHandle.hover();
  const from = await fromHandle.boundingBox();
  const to = await toHandle.boundingBox();

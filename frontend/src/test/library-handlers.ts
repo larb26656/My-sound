@@ -4,9 +4,29 @@ import type { Collection, CollectionTrack } from "#/lib/api/collections";
 // Each worker instance owns its own state, so a fresh browser page starts clean.
 export function libraryHandlers() {
 	const tracks = [
-		{ id: "track-1", title: "First Light", artist: "Aster", state: "ready" },
-		{ id: "track-2", title: "Evening Sky", artist: "Aster", state: "ready" },
+		{
+			id: "track-1",
+			title: "First Light",
+			artist: "Aster",
+			state: "ready",
+			duration_seconds: 180,
+		},
+		{
+			id: "track-2",
+			title: "Evening Sky",
+			artist: "Aster",
+			state: "ready",
+			duration_seconds: 180,
+		},
 	];
+	const progress = new Map<
+		string,
+		{ trackId: string; positionSeconds: number; updatedAt: string }
+	>();
+	const latestProgress = () =>
+		[...progress.values()]
+			.filter((item) => item.positionSeconds > 0)
+			.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] ?? null;
 	const playlists: { id: string; name: string; description?: string }[] = [];
 	const playlistTracks = new Map<string, typeof tracks>();
 	const collectionTracks = new Map<string, typeof tracks>();
@@ -47,6 +67,62 @@ export function libraryHandlers() {
 		http.get("*/api/v1/tracks/:id/audio", () =>
 			HttpResponse.json({ success: true, data: { url: "/test-audio.mp3" } }),
 		),
+		http.get("*/api/v1/playback", () => {
+			const latest = latestProgress();
+			return latest
+				? HttpResponse.json({ success: true, data: latest })
+				: HttpResponse.json(
+						{
+							success: false,
+							error: { code: "NOT_FOUND", message: "Not found" },
+						},
+						{ status: 404 },
+					);
+		}),
+		http.get("*/api/v1/tracks/:id/progress", ({ params }) => {
+			const saved = progress.get(String(params.id));
+			return saved
+				? HttpResponse.json({ success: true, data: saved })
+				: HttpResponse.json(
+						{
+							success: false,
+							error: { code: "NOT_FOUND", message: "Not found" },
+						},
+						{ status: 404 },
+					);
+		}),
+		http.put("*/api/v1/tracks/:id/progress", async ({ params, request }) => {
+			const id = String(params.id);
+			if (!tracks.some((track) => track.id === id))
+				return HttpResponse.json(
+					{
+						success: false,
+						error: { code: "NOT_FOUND", message: "Not found" },
+					},
+					{ status: 404 },
+				);
+			const input = (await request.json()) as { positionSeconds: number };
+			const saved = {
+				trackId: id,
+				positionSeconds: input.positionSeconds,
+				updatedAt: new Date().toISOString(),
+			};
+			progress.set(id, saved);
+			return HttpResponse.json({ success: true, data: saved });
+		}),
+		http.delete("*/api/v1/tracks/:id/progress", ({ params }) => {
+			const id = String(params.id);
+			if (!tracks.some((track) => track.id === id))
+				return HttpResponse.json(
+					{
+						success: false,
+						error: { code: "NOT_FOUND", message: "Not found" },
+					},
+					{ status: 404 },
+				);
+			progress.delete(id);
+			return new HttpResponse(null, { status: 204 });
+		}),
 		http.get("*/api/v1/playlists", () =>
 			HttpResponse.json({ success: true, data: playlists }),
 		),
