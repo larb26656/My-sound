@@ -61,6 +61,8 @@ type transcriptSegment struct {
 }
 
 func (h *Handler) RegisterTools(s *mcp.Server) {
+	mcp.AddTool(s, &mcp.Tool{Name: "get_track_note", Description: "Read a track note as Markdown."}, h.getNote)
+	mcp.AddTool(s, &mcp.Tool{Name: "put_track_note", Description: "Replace a track note with Markdown."}, h.putNote)
 	mcp.AddTool(s, &mcp.Tool{Name: "create_track", Description: "Create a draft Track. Then request an audio upload URL, upload the audio bytes with HTTP PUT, and confirm the upload.", InputSchema: &jsonschema.Schema{Type: "object", Required: []string{"title", "artist"}, Properties: map[string]*jsonschema.Schema{"title": {Type: "string"}, "artist": {Type: "string"}}}}, h.createTrack)
 	mcp.AddTool(s, &mcp.Tool{Name: "start_track_audio_upload", Description: "Request a Presigned Put URL for a Track audio file. The caller must HTTP PUT the file bytes to upload_url before calling confirm_track_audio_upload.", InputSchema: &jsonschema.Schema{Type: "object", Required: []string{"track_id", "filename"}, Properties: map[string]*jsonschema.Schema{"track_id": {Type: "string"}, "filename": {Type: "string"}}}}, h.startUpload)
 	mcp.AddTool(s, &mcp.Tool{Name: "confirm_track_audio_upload", Description: "Confirm an audio upload after the file bytes were PUT to the Presigned Put URL. Confirmation verifies the file and sets the Track ready.", InputSchema: &jsonschema.Schema{Type: "object", Required: []string{"track_id", "file_id"}, Properties: map[string]*jsonschema.Schema{"track_id": {Type: "string"}, "file_id": {Type: "string"}}}}, h.confirmUpload)

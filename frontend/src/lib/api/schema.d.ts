@@ -2422,6 +2422,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tracks/{id}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a track note */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Track ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_track_adapter_http_noteResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        /** Replace a track note */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Track ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Note */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["internal_modules_library_track_adapter_http.noteRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_track_adapter_http_noteResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_larb26656_My-sound_backend_internal_platform_http.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tracks/{id}/progress": {
         parameters: {
             query?: never;
@@ -2847,6 +2959,11 @@ export interface components {
             meta?: unknown;
             success?: boolean;
         };
+        "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_track_adapter_http_noteResponse": {
+            data?: components["schemas"]["internal_modules_library_track_adapter_http.noteResponse"];
+            meta?: unknown;
+            success?: boolean;
+        };
         "github_com_larb26656_My-sound_backend_internal_platform_http.SuccessResponse-internal_modules_library_track_adapter_http_trackResponse": {
             data?: components["schemas"]["internal_modules_library_track_adapter_http.trackResponse"];
             meta?: unknown;
@@ -2986,6 +3103,12 @@ export interface components {
         "internal_modules_library_track_adapter_http.editMetadataRequest": {
             artist: string;
             title: string;
+        };
+        "internal_modules_library_track_adapter_http.noteRequest": {
+            content: string;
+        };
+        "internal_modules_library_track_adapter_http.noteResponse": {
+            content: string;
         };
         "internal_modules_library_track_adapter_http.startAudioUploadRequest": {
             filename: string;

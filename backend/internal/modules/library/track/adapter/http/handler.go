@@ -16,6 +16,8 @@ func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	r.GET("", h.list)
 	r.GET("/:id", h.get)
 	r.GET("/:id/audio", h.getAudio)
+	r.GET("/:id/note", h.getNote)
+	r.PUT("/:id/note", h.putNote)
 	r.GET("/:id/transcript", h.getTranscript)
 	r.PUT("/:id/transcript", h.putTranscript)
 	r.PUT("/:id/metadata", h.editMetadata)

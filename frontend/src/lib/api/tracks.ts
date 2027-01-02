@@ -86,3 +86,14 @@ export type TrackTranscript =
 export async function getTrackTranscript(id: string) {
 	return (await api<TrackTranscript>(`${trackPath(id)}/transcript`)).data;
 }
+
+export type TrackNote =
+	Schemas["internal_modules_library_track_adapter_http.noteResponse"];
+export async function getTrackNote(id: string) {
+	return (await api<TrackNote>(`${trackPath(id)}/note`)).data;
+}
+export async function putTrackNote(id: string, content: string) {
+	return (
+		await api<TrackNote>(`${trackPath(id)}/note`, json("PUT", { content }))
+	).data;
+}
