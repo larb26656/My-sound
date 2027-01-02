@@ -56,6 +56,14 @@ func (r *Repository) Upsert(ctx context.Context, p *model.Progress) error {
 	return nil
 }
 
+func (r *Repository) KeepLatest(ctx context.Context, limit int) error {
+	_, err := r.q.ExecContext(ctx, `DELETE FROM playback_progress WHERE track_id NOT IN (SELECT track_id FROM (SELECT track_id FROM playback_progress ORDER BY updated_at DESC, track_id ASC LIMIT ?))`, limit)
+	if err != nil {
+		return fmt.Errorf("keep latest playback progress: %w", err)
+	}
+	return nil
+}
+
 func (r *Repository) Delete(ctx context.Context, trackID string) error {
 	result, err := r.q.ExecContext(ctx, `DELETE FROM playback_progress WHERE track_id = ?`, trackID)
 	_, err = database.AffectedRows(result, err, "delete playback progress")

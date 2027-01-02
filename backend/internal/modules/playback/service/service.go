@@ -12,6 +12,8 @@ import (
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
 )
 
+const maxSavedProgress = 3
+
 type Service struct {
 	repo   repository.Repository
 	tracks libraryapi.Tracks
@@ -54,6 +56,9 @@ func (s *Service) SaveProgress(ctx context.Context, trackID string, positionSeco
 		p = &model.Progress{TrackID: trackID, PositionSeconds: positionSeconds, UpdatedAt: time.Now().UTC()}
 		if err := s.repo.Upsert(ctx, p); err != nil {
 			return fmt.Errorf("save playback progress: %w", err)
+		}
+		if err := s.repo.KeepLatest(ctx, maxSavedProgress); err != nil {
+			return fmt.Errorf("trim playback progress: %w", err)
 		}
 		return nil
 	})

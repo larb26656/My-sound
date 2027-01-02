@@ -101,6 +101,52 @@ func TestLatest(t *testing.T) {
 	})
 }
 
+func TestKeepLatest(t *testing.T) {
+	t.Run("should keep only the most recently updated progress", func(t *testing.T) {
+		ctx := context.Background()
+		pool := testkit.NewDatabase(t)
+		repo := NewRepository(pool)
+		insertTrack(t, pool, "oldest")
+		insertTrack(t, pool, "older")
+		insertTrack(t, pool, "newer")
+		insertTrack(t, pool, "newest")
+		require.NoError(t, repo.Upsert(ctx, &model.Progress{TrackID: "oldest", PositionSeconds: 10, UpdatedAt: updatedAt}))
+		require.NoError(t, repo.Upsert(ctx, &model.Progress{TrackID: "older", PositionSeconds: 20, UpdatedAt: updatedAt.Add(time.Hour)}))
+		require.NoError(t, repo.Upsert(ctx, &model.Progress{TrackID: "newer", PositionSeconds: 30, UpdatedAt: updatedAt.Add(2 * time.Hour)}))
+		require.NoError(t, repo.Upsert(ctx, &model.Progress{TrackID: "newest", PositionSeconds: 40, UpdatedAt: updatedAt.Add(3 * time.Hour)}))
+
+		err := repo.KeepLatest(ctx, 3)
+
+		require.NoError(t, err)
+		_, err = repo.Get(ctx, "oldest")
+		requireCode(t, err, apperr.ResourceNotFound)
+		for _, trackID := range []string{"older", "newer", "newest"} {
+			got, err := repo.Get(ctx, trackID)
+			require.NoError(t, err)
+			require.Equal(t, trackID, got.TrackID)
+		}
+	})
+
+	t.Run("should keep every row when fewer than the limit exist", func(t *testing.T) {
+		ctx := context.Background()
+		pool := testkit.NewDatabase(t)
+		repo := NewRepository(pool)
+		insertTrack(t, pool, "first")
+		insertTrack(t, pool, "second")
+		require.NoError(t, repo.Upsert(ctx, &model.Progress{TrackID: "first", PositionSeconds: 10, UpdatedAt: updatedAt}))
+		require.NoError(t, repo.Upsert(ctx, &model.Progress{TrackID: "second", PositionSeconds: 20, UpdatedAt: updatedAt.Add(time.Hour)}))
+
+		err := repo.KeepLatest(ctx, 3)
+
+		require.NoError(t, err)
+		for _, trackID := range []string{"first", "second"} {
+			got, err := repo.Get(ctx, trackID)
+			require.NoError(t, err)
+			require.Equal(t, trackID, got.TrackID)
+		}
+	})
+}
+
 func TestDelete(t *testing.T) {
 	t.Run("should remove stored playback progress", func(t *testing.T) {
 		ctx := context.Background()
