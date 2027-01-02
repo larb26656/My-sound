@@ -93,7 +93,11 @@ export function useConfirmTrackUpload() {
 			confirmTrackUpload(id, fileId),
 		onSuccess: async (_track, { id }) => {
 			await invalidateLibrary(client, {
-				tracks: [trackKeys.lists(), trackKeys.detail(id)],
+				tracks: [
+					trackKeys.lists(),
+					trackKeys.detail(id),
+					trackKeys.transcript(id),
+				],
 			});
 		},
 	});

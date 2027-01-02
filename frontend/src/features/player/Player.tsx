@@ -6,6 +6,7 @@ import { Drawer, DrawerContent, DrawerTitle } from "#/components/ui/drawer";
 import { useLiveTrack, useRadioStations } from "#/hooks/queries";
 import { usePlayerStore } from "#/stores/player";
 import { LiveIndicator } from "./LiveIndicator";
+import { Transcript } from "./Transcript";
 import { usePlaybackProgress } from "./usePlaybackProgress";
 import { useRadioStream } from "./useRadioStream";
 import { useTrackStream } from "./useTrackStream";
@@ -259,7 +260,7 @@ export function Player() {
 						</DrawerTitle>
 						<span className="w-10" />
 					</div>
-					<div className="relative mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-8 py-8">
+					<div className="relative mx-auto flex w-full max-w-lg flex-1 flex-col gap-8 overflow-y-auto py-8">
 						<AlbumArt
 							{...art}
 							className="mx-auto aspect-square w-full max-h-[45vh] max-w-[45vh] rounded-[2rem] shadow-xl"
@@ -317,6 +318,20 @@ export function Player() {
 								{playing ? <Pause /> : <Play />}
 							</Button>
 						</div>
+						{expanded && track?.id && !live && (
+							<Transcript
+								key={track.id}
+								trackId={track.id}
+								currentTime={currentTime}
+								duration={duration}
+								seek={(seconds) => {
+									if (audioRef.current) {
+										audioRef.current.currentTime = seconds;
+										usePlayerStore.setState({ currentTime: seconds });
+									}
+								}}
+							/>
+						)}
 						{status === "loading" && <output>Loading audio...</output>}
 						{status === "error" && <PlayerError live={live} onRetry={retry} />}
 					</div>

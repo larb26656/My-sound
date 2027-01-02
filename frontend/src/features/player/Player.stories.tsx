@@ -186,3 +186,14 @@ export const RetryPlayback: Story = {
 		).toBeVisible();
 	},
 };
+
+export const TranscriptPreview: Story = {
+	render: () => <PlayerHarness state="paused" />,
+	play: async () => {
+		const page = within(document.body);
+		await userEvent.click(
+			await page.findByRole("button", { name: /Open player/ }),
+		);
+		await page.findByRole("region", { name: "Transcript" });
+	},
+};

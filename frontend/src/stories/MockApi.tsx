@@ -44,6 +44,52 @@ export function MockApi({
 						{ status: 500 },
 					);
 			}
+			if (url.endsWith("/transcript"))
+				return Response.json({
+					success: true,
+					data: {
+						trackId: track.id,
+						revision: 1,
+						audioBindingCurrent: true,
+						segments: [
+							{
+								id: "intro",
+								text: "Welcome to the show.",
+								speaker: "Host",
+								startMs: 0,
+								endMs: 20000,
+							},
+							{
+								id: "start",
+								text: "Tonight, let’s take a closer listen.",
+								speaker: "Host",
+								startMs: 20000,
+								endMs: 40000,
+							},
+							{
+								id: "middle",
+								text: "Every sound has a story behind it.",
+								speaker: "Guest",
+								startMs: 40000,
+								endMs: 65000,
+							},
+							{
+								id: "next",
+								text: "Let’s find out where it begins.",
+								speaker: "Guest",
+								startMs: 65000,
+								endMs: 90000,
+							},
+							{
+								id: "end",
+								text: "Thanks for listening with us.",
+								speaker: "Host",
+								startMs: 90000,
+								endMs: 110000,
+							},
+						],
+					},
+				});
 			if (url.endsWith("/audio"))
 				return Response.json({
 					success: true,

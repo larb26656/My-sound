@@ -79,3 +79,10 @@ export async function confirmTrackUpload(id: string, fileId: string) {
 export async function getTrackAudio(id: string) {
 	return (await api<TrackAudio>(`${trackPath(id)}/audio`)).data;
 }
+
+export type TrackTranscript =
+	Schemas["github_com_larb26656_My-sound_backend_internal_modules_library_track_model.Transcript"];
+
+export async function getTrackTranscript(id: string) {
+	return (await api<TrackTranscript>(`${trackPath(id)}/transcript`)).data;
+}

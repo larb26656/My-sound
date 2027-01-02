@@ -10,6 +10,8 @@ import (
 
 // Repository persists tracks.
 type Repository interface {
+	GetTranscript(ctx context.Context, id string) (*model.Transcript, error)
+	SaveTranscript(ctx context.Context, transcript *model.Transcript) error
 	List(ctx context.Context, position *TrackListCursor, limit int) ([]*model.Track, error)
 	// ListByIDs returns the Tracks that exist among ids, in no particular order.
 	ListByIDs(ctx context.Context, ids []string) ([]*model.Track, error)
