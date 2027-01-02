@@ -55,7 +55,7 @@ func newTrackMCP(t *testing.T) trackMCPFixture {
 	return trackMCPFixture{t: t, pool: pool, store: store, session: session, svc: svc}
 }
 
-func (f trackMCPFixture) call(name string, args map[string]string) *mcp.CallToolResult {
+func (f trackMCPFixture) call(name string, args any) *mcp.CallToolResult {
 	f.t.Helper()
 	result, err := f.session.CallTool(context.Background(), &mcp.CallToolParams{Name: name, Arguments: args})
 	require.NoError(f.t, err)
@@ -92,11 +92,43 @@ func TestRegisterTools(t *testing.T) {
 				required[tool.Name] = schema["required"].([]any)
 			}
 		}
-		require.ElementsMatch(t, []string{"create_track", "start_track_audio_upload", "confirm_track_audio_upload"}, names)
+		require.ElementsMatch(t, []string{"create_track", "start_track_audio_upload", "confirm_track_audio_upload", "get_track_transcript", "put_track_transcript"}, names)
 		require.ElementsMatch(t, []any{"title", "artist"}, required["create_track"])
 		require.ElementsMatch(t, []any{"track_id", "filename"}, required["start_track_audio_upload"])
 		require.ElementsMatch(t, []any{"track_id", "file_id"}, required["confirm_track_audio_upload"])
+		require.ElementsMatch(t, []any{"track_id"}, required["get_track_transcript"])
+		require.ElementsMatch(t, []any{"track_id", "revision", "segments"}, required["put_track_transcript"])
 	})
+}
+
+func TestTranscriptTools(t *testing.T) {
+	f := newTrackMCP(t)
+	created := f.call("create_track", map[string]string{"title": "Song", "artist": "Artist"})
+	trackID := created.StructuredContent.(map[string]any)["track_id"].(string)
+	segments := []map[string]any{{"id": "one", "text": "Hello", "startMs": 0, "endMs": 500}}
+	args := map[string]any{"track_id": trackID, "revision": 0, "segments": segments}
+
+	require.True(t, f.call("put_track_transcript", args).IsError)
+	started := f.call("start_track_audio_upload", map[string]string{"track_id": trackID, "filename": "song.wav"})
+	upload := started.StructuredContent.(map[string]any)
+	f.put(upload["upload_url"].(string), testkit.ValidWAV())
+	require.False(t, f.call("confirm_track_audio_upload", map[string]string{"track_id": trackID, "file_id": upload["file_id"].(string)}).IsError)
+
+	saved := f.call("put_track_transcript", args)
+	require.False(t, saved.IsError, saved.Content)
+	read := f.call("get_track_transcript", map[string]string{"track_id": trackID})
+	require.False(t, read.IsError, read.Content)
+	content := read.StructuredContent.(map[string]any)
+	require.Equal(t, trackID, content["trackId"])
+	require.Equal(t, true, content["audioBindingCurrent"])
+	require.Len(t, content["segments"], 1)
+	args["revision"] = content["revision"]
+	args["segments"] = []map[string]any{{"id": "two", "text": "Updated"}}
+	updated := f.call("put_track_transcript", args)
+	require.False(t, updated.IsError, updated.Content)
+	args["segments"] = segments
+	require.True(t, f.call("put_track_transcript", args).IsError)
+	require.True(t, f.call("put_track_transcript", map[string]any{"track_id": trackID, "segments": segments}).IsError)
 }
 
 func TestCreateTrack(t *testing.T) {
