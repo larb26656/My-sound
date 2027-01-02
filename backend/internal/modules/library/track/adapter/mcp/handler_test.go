@@ -13,10 +13,12 @@ import (
 	filesqlite "github.com/larb26656/My-sound/backend/internal/modules/file/adapter/sqlite"
 	filesvc "github.com/larb26656/My-sound/backend/internal/modules/file/service"
 	librarysqlite "github.com/larb26656/My-sound/backend/internal/modules/library/adapter/sqlite"
+	trackhttp "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/http"
 	trackmcp "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/mcp"
 	tracksqlite "github.com/larb26656/My-sound/backend/internal/modules/library/track/adapter/sqlite"
 	tracksvc "github.com/larb26656/My-sound/backend/internal/modules/library/track/service"
 	"github.com/larb26656/My-sound/backend/internal/platform/database"
+	httpx "github.com/larb26656/My-sound/backend/internal/platform/http"
 	"github.com/larb26656/My-sound/backend/internal/testkit"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
@@ -92,7 +94,7 @@ func TestRegisterTools(t *testing.T) {
 				required[tool.Name] = schema["required"].([]any)
 			}
 		}
-		require.ElementsMatch(t, []string{"create_track", "start_track_audio_upload", "confirm_track_audio_upload", "get_track_transcript", "put_track_transcript"}, names)
+		require.ElementsMatch(t, []string{"create_track", "start_track_audio_upload", "confirm_track_audio_upload", "get_track_transcript", "put_track_transcript", "get_track_note", "put_track_note"}, names)
 		require.ElementsMatch(t, []any{"title", "artist"}, required["create_track"])
 		require.ElementsMatch(t, []any{"track_id", "filename"}, required["start_track_audio_upload"])
 		require.ElementsMatch(t, []any{"track_id", "file_id"}, required["confirm_track_audio_upload"])
@@ -268,4 +270,30 @@ func TestConfirmTrackAudioUpload(t *testing.T) {
 		require.True(t, result.IsError)
 		require.NotEmpty(t, result.Content)
 	})
+}
+
+func TestNoteToolsShareTrackStorage(t *testing.T) {
+	f := newTrackMCP(t)
+	track, err := f.svc.Create(context.Background(), tracksvc.CreateTrackInput{Title: "Song", Artist: "Artist"})
+	require.NoError(t, err)
+	result := f.call("put_track_note", map[string]string{"track_id": track.ID, "content": "# First"})
+	require.False(t, result.IsError)
+	note, err := f.svc.GetNote(context.Background(), track.ID)
+	require.NoError(t, err)
+	require.Equal(t, "# First", note.Content)
+	router := httpx.NewRouter()
+	trackhttp.NewHandler(f.svc).RegisterRoutes(router.Group("/api/v1/tracks"))
+	path := "/api/v1/tracks/" + track.ID + "/note"
+	read := testkit.DecodeSuccess[tracksvc.Note](t, testkit.Request(t, router, http.MethodGet, path, nil, http.StatusOK))
+	require.Equal(t, "# First", read.Content)
+	testkit.Request(t, router, http.MethodPut, path, map[string]string{"content": "Replacement"}, http.StatusOK)
+	result = f.call("get_track_note", map[string]string{"track_id": track.ID})
+	require.False(t, result.IsError)
+	require.Equal(t, "Replacement", result.StructuredContent.(map[string]any)["content"])
+	result = f.call("put_track_note", map[string]string{"track_id": track.ID, "content": ""})
+	require.False(t, result.IsError)
+	note, err = f.svc.GetNote(context.Background(), track.ID)
+	require.NoError(t, err)
+	require.Empty(t, note.Content)
+	require.True(t, f.call("get_track_note", map[string]string{"track_id": "missing"}).IsError)
 }

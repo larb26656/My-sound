@@ -85,6 +85,21 @@ func (mr *MockRepositoryMockRecorder) GetByID(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByID", reflect.TypeOf((*MockRepository)(nil).GetByID), ctx, id)
 }
 
+// GetNote mocks base method.
+func (m *MockRepository) GetNote(ctx context.Context, id string) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetNote", ctx, id)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetNote indicates an expected call of GetNote.
+func (mr *MockRepositoryMockRecorder) GetNote(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetNote", reflect.TypeOf((*MockRepository)(nil).GetNote), ctx, id)
+}
+
 // GetTranscript mocks base method.
 func (m *MockRepository) GetTranscript(ctx context.Context, id string) (*model.Transcript, error) {
 	m.ctrl.T.Helper()
@@ -128,6 +143,20 @@ func (m *MockRepository) ListByIDs(ctx context.Context, ids []string) ([]*model.
 func (mr *MockRepositoryMockRecorder) ListByIDs(ctx, ids any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListByIDs", reflect.TypeOf((*MockRepository)(nil).ListByIDs), ctx, ids)
+}
+
+// SaveNote mocks base method.
+func (m *MockRepository) SaveNote(ctx context.Context, id, content string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SaveNote", ctx, id, content)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SaveNote indicates an expected call of SaveNote.
+func (mr *MockRepositoryMockRecorder) SaveNote(ctx, id, content any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveNote", reflect.TypeOf((*MockRepository)(nil).SaveNote), ctx, id, content)
 }
 
 // SaveTranscript mocks base method.

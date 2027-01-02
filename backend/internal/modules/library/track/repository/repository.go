@@ -10,6 +10,8 @@ import (
 
 // Repository persists tracks.
 type Repository interface {
+	GetNote(ctx context.Context, id string) (string, error)
+	SaveNote(ctx context.Context, id, content string) error
 	GetTranscript(ctx context.Context, id string) (*model.Transcript, error)
 	SaveTranscript(ctx context.Context, transcript *model.Transcript) error
 	List(ctx context.Context, position *TrackListCursor, limit int) ([]*model.Track, error)
