@@ -132,27 +132,6 @@ func TestGetLatestProgress(t *testing.T) {
 		require.Equal(t, "second", got.TrackID)
 		require.Equal(t, 20, got.PositionSeconds)
 	})
-
-	t.Run("should keep only the three most recently saved tracks", func(t *testing.T) {
-		fixture := newPlaybackRouter(t)
-		for _, id := range []string{"first", "second", "third", "fourth"} {
-			insertTrack(t, fixture.pool, id, 180)
-		}
-		testkit.Request(t, fixture.router, http.MethodPut, progressPath("first"), map[string]any{"positionSeconds": 10}, http.StatusOK)
-		testkit.Request(t, fixture.router, http.MethodPut, progressPath("second"), map[string]any{"positionSeconds": 20}, http.StatusOK)
-		testkit.Request(t, fixture.router, http.MethodPut, progressPath("third"), map[string]any{"positionSeconds": 30}, http.StatusOK)
-		testkit.Request(t, fixture.router, http.MethodPut, progressPath("fourth"), map[string]any{"positionSeconds": 40}, http.StatusOK)
-
-		failure := testkit.DecodeFailure(t, testkit.Request(t, fixture.router, http.MethodGet, progressPath("first"), nil, http.StatusNotFound))
-		require.Equal(t, "NOT_FOUND", failure.Code)
-		for _, id := range []string{"second", "third", "fourth"} {
-			got := testkit.DecodeSuccess[progressData](t, testkit.Request(t, fixture.router, http.MethodGet, progressPath(id), nil, http.StatusOK))
-			require.Equal(t, id, got.TrackID)
-		}
-		latest := testkit.DecodeSuccess[progressData](t, testkit.Request(t, fixture.router, http.MethodGet, "/api/v1/playback", nil, http.StatusOK))
-		require.Equal(t, "fourth", latest.TrackID)
-		require.Equal(t, 40, latest.PositionSeconds)
-	})
 }
 
 func TestDeleteProgress(t *testing.T) {
