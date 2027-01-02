@@ -81,6 +81,34 @@ func TestSaveProgressTransactionError(t *testing.T) {
 	require.ErrorIs(t, err, sentinel)
 }
 
+func TestSaveProgressKeepsLatestThree(t *testing.T) {
+	pool := testkit.NewDatabase(t)
+	for _, id := range []string{"first", "second", "third", "fourth"} {
+		_, err := pool.Exec(`INSERT INTO tracks(id,title,artist,audio_key,duration_seconds,state,created_at,updated_at) VALUES(?,?,'Artist',?,180,'draft',1,1)`, id, id, id)
+		require.NoError(t, err)
+	}
+	repo := playbacksqlite.NewRepository(pool)
+	svc := service.New(repo, tracks{duration: 180}, pool)
+	ctx := context.Background()
+	for i, id := range []string{"first", "second", "third", "fourth"} {
+		_, err := svc.SaveProgress(ctx, id, 10+i)
+		require.NoError(t, err)
+	}
+
+	_, err := repo.Get(ctx, "first")
+	var failure *apperr.AppError
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, apperr.ResourceNotFound.Code, failure.Code)
+	for _, id := range []string{"second", "third", "fourth"} {
+		got, err := repo.Get(ctx, id)
+		require.NoError(t, err)
+		require.Equal(t, id, got.TrackID)
+	}
+	latest, err := svc.GetLatestProgress(ctx)
+	require.NoError(t, err)
+	require.Equal(t, "fourth", latest.TrackID)
+}
+
 func TestGetLatestProgress(t *testing.T) {
 	pool := testkit.NewDatabase(t)
 	_, err := pool.Exec(`INSERT INTO tracks(id,title,artist,audio_key,duration_seconds,state,created_at,updated_at) VALUES('track','Track','Artist','audio',180,'draft',1,1)`)
